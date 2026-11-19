@@ -12,6 +12,7 @@
 #' \code{Numeric vector} referring to the first years of the age groups of
 #' \code{population_macro}, \code{bhd_macro} and \code{population_micro},
 #' respectively. E.g. c(0, 20, 40, 60) means [0, 20), [20, 40), [40, 60), [60, ).
+#' The three data sets can have different age groups (see Details).
 #' @param sex_pop_macro,sex_bhd_macro,sex_micro
 #' \code{Character vector} referring to the sex of
 #' \code{population_macro}, \code{bhd_macro} and \code{population_micro},
@@ -47,6 +48,16 @@
 #' factors) are not reflected. This can lead to an over- or underestimation
 #' of the baseline health data (and consequently of the attributable health
 #' impacts) in the micro unit.
+#'
+#' \strong{Different age groups}
+#'
+#' \code{population_macro}, \code{bhd_macro} and \code{population_micro} can be
+#' entered with different age groups. Before the calculation, all three are
+#' aggregated to the finest age groups that are common to all of them, i.e.
+#' the age groups whose limits are present in all input data. E.g. age groups
+#' starting at c(0, 15, 65) and c(0, 10, 20, 65) result in age groups starting
+#' at c(0, 65). The youngest age group has to start at the same age in all
+#' input data.
 
 # VALUE ########################################################################
 #' @returns This function returns a \code{tibble} containing the columns:
@@ -94,66 +105,7 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro, population_macro,
                           age_group_bhd_macro, sex_bhd_macro, bhd_macro,
                           age_group_micro, sex_micro, population_micro){
 
-  # Create function to condense
-  # i.e. sum population (and bhd if applicable) in a data set (longer_df)
-  # across age groups of a second data set (shorter_df)
-  # and then join dfs
-  condense_and_join <- function(df_1, df_2){
-
-    # Only if df_1 and df_2 have different lengths
-    if(!nrow(df_1) == nrow(df_2)){
-
-      # First identify which df is longer
-      if(nrow(df_1) > nrow(df_2)){
-        longer_df <- df_1
-        shorter_df <- df_2
-
-      } else if (nrow(df_1) < nrow(df_2)) {
-
-        longer_df <- df_2
-        shorter_df <- df_1
-
-      }
-      # Ensure that the df are sorted in the same way
-      longer_df <- longer_df |>
-        dplyr::arrange(sex, age_group)
-      shorter_df <- shorter_df |>
-        dplyr::arrange(sex, age_group)
-
-      longer_df_condensed <- longer_df |>
-        # Add age group to aggregate
-        dplyr::mutate(
-          aggregated_age_group =
-            shorter_df$age_group[findInterval(age_group,
-                                              unique(shorter_df$age_group))]) |>
-        dplyr::select(-age_group) |>
-        # Sum across age groups
-        # If macro_input is longer (to be condensated)
-        dplyr::summarize(
-          .by = c(sex, aggregated_age_group),
-          dplyr::across(dplyr::everything(),  \(x) sum(x, na.rm = TRUE))) |>
-        # Keep back the standard name of column age_group
-        dplyr::rename(age_group = "aggregated_age_group")
-
-    } else {
-      # If df_1 and df_2 have the same length
-      # then assign values randomly
-      # e.g. let's assume that df_1 is longer and already condensed
-      longer_df_condensed <- df_1
-      shorter_df <- df_2
-    }
-
-    # Join data
-    joined_df <-
-      dplyr::left_join(
-        longer_df_condensed,
-        shorter_df,
-        by = c("sex", "age_group"))
-
-    return(joined_df)
-  }
-
-  # Compile input data in two different tables
+  # Compile input data in three different tables
 
   macro_input_pop <- tibble::tibble(
     sex = sex_pop_macro,
@@ -168,19 +120,77 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro, population_macro,
   )
 
 
-  macro_input  <- condense_and_join(macro_input_pop, macro_input_bhd)
-
-
-  # Now micro level
   micro_input <- tibble::tibble(
     sex = sex_micro,
     age_group = age_group_micro,
     population_micro = population_micro)
 
+  # Age groups of each data set and sex separately,
+  # because the age groups may differ between them
+  age_groups_by_subgroup <-
+    c(split(macro_input_pop$age_group, macro_input_pop$sex),
+      split(macro_input_bhd$age_group, macro_input_bhd$sex),
+      split(micro_input$age_group, micro_input$sex))
+
+  # Error if the youngest age group does not start at the same age
+  # Otherwise the ages below the youngest common age would not belong
+  # to any common age group
+  first_ages <- purrr::map_dbl(age_groups_by_subgroup, min)
+
+  if (dplyr::n_distinct(first_ages) != 1) {
+    stop(
+      paste0("The youngest age group must start at the same age in ",
+             "age_group_pop_macro, age_group_bhd_macro and age_group_micro ",
+             "(for all sexes)."),
+      call. = FALSE)
+  }
+
+  # The common age groups are those whose limits are present in all data sets.
+  # The intersection is taken for each data set and sex separately.
+  # Taking only the unique ages of the whole data set would not be enough:
+  # e.g. if males have c(0, 15) and females c(0, 10), the age group [0, 15)
+  # of males would be split at 10, which is not possible without assumptions.
+  # Because every common limit is also a limit in each subgroup, each age group
+  # of the input data lies entirely within one common age group
+  common_age_group <-
+    Reduce(intersect, age_groups_by_subgroup) |>
+    sort()
+
+  # Sum population (and bhd) across the age groups of the input data
+  # that belong to the same common age group
+  aggregate_to_common_age_group <- function(df){
+    df |>
+      dplyr::mutate(
+        # findInterval() returns the position of the common age group
+        # that contains the age group
+        age_group = common_age_group[findInterval(age_group, common_age_group)]) |>
+      dplyr::summarize(
+        .by = c(sex, age_group),
+        dplyr::across(dplyr::any_of(c("population_macro", "bhd_macro", "population_micro")),
+                      sum))
+  }
+
+  # After the aggregation, all data sets have the same age groups for each sex
+  # (all of them contain the common limits and start at the same age),
+  # so each row finds exactly one partner in the joins below.
+  # relationship makes the join fail instead of multiplying rows
+  macro_input <-
+    dplyr::left_join(
+      aggregate_to_common_age_group(macro_input_pop),
+      aggregate_to_common_age_group(macro_input_bhd),
+      by = c("sex", "age_group"),
+      relationship = "one-to-one")
+
   # Join micro_input and macro_input
 
   downscaled_bhd <-
-    condense_and_join(micro_input, macro_input) |>
+    dplyr::left_join(
+      aggregate_to_common_age_group(micro_input),
+      macro_input,
+      by = c("sex", "age_group"),
+      relationship = "one-to-one") |>
+    # Sort for lead() below
+    dplyr::arrange(sex, age_group) |>
     # And get ratio and downscaled bhd
     dplyr::mutate(
       pop_ratio = population_micro / population_macro,

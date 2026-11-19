@@ -19,7 +19,8 @@ downscale_bhd(
 \arguments{
 \item{age_group_pop_macro, age_group_bhd_macro, age_group_micro}{\code{Numeric vector} referring to the first years of the age groups of
 \code{population_macro}, \code{bhd_macro} and \code{population_micro},
-respectively. E.g. c(0, 20, 40, 60) means [0, 20), [20, 40), [40, 60), [60, ).}
+respectively. E.g. c(0, 20, 40, 60) means [0, 20), [20, 40), [40, 60), [60, ).
+The three data sets can have different age groups (see Details).}
 
 \item{sex_pop_macro, sex_bhd_macro, sex_micro}{\code{Character vector} referring to the sex of
 \code{population_macro}, \code{bhd_macro} and \code{population_micro},
@@ -73,6 +74,16 @@ population. Local differences in the rates (e.g. due to socio-economic
 factors) are not reflected. This can lead to an over- or underestimation
 of the baseline health data (and consequently of the attributable health
 impacts) in the micro unit.
+
+\strong{Different age groups}
+
+\code{population_macro}, \code{bhd_macro} and \code{population_micro} can be
+entered with different age groups. Before the calculation, all three are
+aggregated to the finest age groups that are common to all of them, i.e.
+the age groups whose limits are present in all input data. E.g. age groups
+starting at c(0, 15, 65) and c(0, 10, 20, 65) result in age groups starting
+at c(0, 65). The youngest age group has to start at the same age in all
+input data.
 }
 \examples{
 # Goal: Downscale deaths from a region to a municipality
