@@ -1,3 +1,95 @@
+#' Downscale baseline health data from a macro to a micro level
+
+# DESCRIPTION ##################################################################
+#' @description
+#' This function estimates the baseline health data (e.g. deaths) of a small
+#' geographic unit (micro level, e.g. a municipality) based on the baseline
+#' health data and the population of a larger geographic unit (macro level,
+#' e.g. region or country) and the population of the micro unit.
+
+# ARGUMENTS ####################################################################
+#' @param age_group_pop_macro,age_group_bhd_macro,age_group_micro
+#' \code{Numeric vector} referring to the first years of the age groups of
+#' \code{population_macro}, \code{bhd_macro} and \code{population_micro},
+#' respectively. E.g. c(0, 20, 40, 60) means [0, 20), [20, 40), [40, 60), [60, ).
+#' @param sex_pop_macro,sex_bhd_macro,sex_micro
+#' \code{Character vector} referring to the sex of
+#' \code{population_macro}, \code{bhd_macro} and \code{population_micro},
+#' respectively. E.g. c("female", "female", "male", "male").
+#' @param population_macro \code{Numeric vector} referring to the population
+#' at macro level by age group and sex.
+#' @param bhd_macro \code{Numeric vector} referring to the baseline health data
+#' (e.g. deaths) at macro level by age group and sex.
+#' @param population_micro \code{Numeric vector} referring to the population
+#' of the micro unit by age group and sex.
+
+# DETAILS ######################################################################
+#' @details
+#'
+#' \strong{Methodology}
+#'
+#' The baseline health data of the micro unit are obtained by applying the
+#' age- and sex-specific rates of the macro level to the population of the
+#' micro unit, i.e. for each age group and sex:
+#'
+#' \deqn{bhd_{micro} = bhd_{macro} \times \frac{population_{micro}}{population_{macro}}}
+#'
+#' This approach is used when baseline health data are not available at the
+#' level of the assessment, e.g. to apply city-level age-specific mortality
+#' rates to the population of grid cells \insertCite{Iungman2023_tl}{healthiar}.
+#'
+#' \strong{Assumption}
+#'
+#' The approach assumes that the age- and sex-specific rates are the same
+#' in the micro unit as in the macro unit. Differences between the micro
+#' and the macro unit only come from the age and sex structure of their
+#' population. Local differences in the rates (e.g. due to socio-economic
+#' factors) are not reflected. This can lead to an over- or underestimation
+#' of the baseline health data (and consequently of the attributable health
+#' impacts) in the micro unit.
+
+# VALUE ########################################################################
+#' @returns This function returns a \code{tibble} containing the columns:
+#' \itemize{
+#'  \item \code{bhd_micro} (\code{numeric}) containing the downscaled
+#'  baseline health data of the micro unit by age group and sex
+#'  \item \code{pop_ratio} (\code{numeric}) containing the ratio
+#'  \code{population_micro / population_macro}
+#'  \item and more columns containing input data or results, e.g.
+#'  \code{age_group_range}
+#' }
+
+# EXAMPLES #####################################################################
+#' @examples
+#' # Goal: Downscale deaths from a region to a municipality
+#' results <- downscale_bhd(
+#'   age_group_pop_macro = c(0, 65, 0, 65),
+#'   sex_pop_macro = c("female", "female", "male", "male"),
+#'   population_macro = c(400000, 150000, 400000, 100000),
+#'   age_group_bhd_macro = c(0, 65, 0, 65),
+#'   sex_bhd_macro = c("female", "female", "male", "male"),
+#'   bhd_macro = c(1000, 6000, 2000, 5000),
+#'   age_group_micro = c(0, 65, 0, 65),
+#'   sex_micro = c("female", "female", "male", "male"),
+#'   population_micro = c(4000, 1500, 4000, 1000)
+#' )
+#' results$bhd_micro
+#'
+#'
+#' @seealso
+#' \itemize{
+#'   \item Downstream: \code{\link{attribute_health}}
+#' }
+#'
+#'
+#' @references
+#'
+#' \insertAllCited{}
+#'
+#' @author Gianni Ardielli
+
+#' @export
+
 downscale_bhd <- function(age_group_pop_macro, sex_pop_macro, population_macro,
                           age_group_bhd_macro, sex_bhd_macro, bhd_macro,
                           age_group_micro, sex_micro, population_micro){

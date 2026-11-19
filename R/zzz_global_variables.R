@@ -15,6 +15,8 @@ utils::globalVariables(unique(c(
 "impact", "impact_scen_1", "impact_scen_2", 
 # compile_input: 
 "age_group", "age_start", "exp_length", "geo_id_micro", "max_age", "min_age", "sex", 
+# downscale_bhd: 
+"age_group", "age_group_first", "age_group_last", "aggregated_age_group", "bhd_macro", "pop_ratio", "population_macro", "population_micro", "sex", 
 # daly: 
 "impact", "impact_yld", "impact_yll", "population", "population_yld", "population_yll", 
 # get_impact: 
