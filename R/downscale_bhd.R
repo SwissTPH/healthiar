@@ -17,12 +17,14 @@
 #' \code{Character vector} referring to the sex of
 #' \code{population_macro}, \code{bhd_macro} and \code{population_micro},
 #' respectively. E.g. c("female", "female", "male", "male").
+#' Default: "all", i.e. no stratification by sex. If entered, all three
+#' have to be entered. \emph{Optional arguments.}
 #' @param population_macro \code{Numeric vector} referring to the population
-#' at macro level by age group and sex.
+#' at macro level by age group (and sex).
 #' @param bhd_macro \code{Numeric vector} referring to the baseline health data
-#' (e.g. deaths) at macro level by age group and sex.
+#' (e.g. deaths) at macro level by age group (and sex).
 #' @param population_micro \code{Numeric vector} referring to the population
-#' of the micro unit by age group and sex.
+#' of the micro unit by age group (and sex).
 
 # DETAILS ######################################################################
 #' @details
@@ -101,9 +103,9 @@
 
 #' @export
 
-downscale_bhd <- function(age_group_pop_macro, sex_pop_macro, population_macro,
-                          age_group_bhd_macro, sex_bhd_macro, bhd_macro,
-                          age_group_micro, sex_micro, population_micro){
+downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population_macro,
+                          age_group_bhd_macro, sex_bhd_macro = "all", bhd_macro,
+                          age_group_micro, sex_micro = "all", population_micro){
 
   # Compile input data in three different tables
 
@@ -173,22 +175,30 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro, population_macro,
   # After the aggregation, all data sets have the same age groups for each sex
   # (all of them contain the common limits and start at the same age),
   # so each row finds exactly one partner in the joins below.
-  # relationship makes the join fail instead of multiplying rows
+  # relationship makes the join fail instead of multiplying rows.
+  # unmatched makes the join fail instead of silently dropping rows or
+  # producing NA, e.g. if sex is entered for one data set but not for the
+  # others. inner_join() (and not left_join()) because only there unmatched
+  # can check the rows of both tables
   macro_input <-
-    dplyr::left_join(
+    dplyr::inner_join(
       aggregate_to_common_age_group(macro_input_pop),
       aggregate_to_common_age_group(macro_input_bhd),
       by = c("sex", "age_group"),
-      relationship = "one-to-one")
+      relationship = "one-to-one",
+      unmatched = "error")
 
   # Join micro_input and macro_input
-
+  # Every row of micro_input needs a partner in macro_input ("error"),
+  # but not the other way round ("drop"), e.g. if the micro unit is entered
+  # only for one sex
   downscaled_bhd <-
-    dplyr::left_join(
+    dplyr::inner_join(
       aggregate_to_common_age_group(micro_input),
       macro_input,
       by = c("sex", "age_group"),
-      relationship = "one-to-one") |>
+      relationship = "one-to-one",
+      unmatched = c("error", "drop")) |>
     # Sort for lead() below
     dplyr::arrange(sex, age_group) |>
     # And get ratio and downscaled bhd

@@ -6,13 +6,13 @@
 \usage{
 downscale_bhd(
   age_group_pop_macro,
-  sex_pop_macro,
+  sex_pop_macro = "all",
   population_macro,
   age_group_bhd_macro,
-  sex_bhd_macro,
+  sex_bhd_macro = "all",
   bhd_macro,
   age_group_micro,
-  sex_micro,
+  sex_micro = "all",
   population_micro
 )
 }
@@ -24,16 +24,18 @@ The three data sets can have different age groups (see Details).}
 
 \item{sex_pop_macro, sex_bhd_macro, sex_micro}{\code{Character vector} referring to the sex of
 \code{population_macro}, \code{bhd_macro} and \code{population_micro},
-respectively. E.g. c("female", "female", "male", "male").}
+respectively. E.g. c("female", "female", "male", "male").
+Default: "all", i.e. no stratification by sex. If entered, all three
+have to be entered. \emph{Optional arguments.}}
 
 \item{population_macro}{\code{Numeric vector} referring to the population
-at macro level by age group and sex.}
+at macro level by age group (and sex).}
 
 \item{bhd_macro}{\code{Numeric vector} referring to the baseline health data
-(e.g. deaths) at macro level by age group and sex.}
+(e.g. deaths) at macro level by age group (and sex).}
 
 \item{population_micro}{\code{Numeric vector} referring to the population
-of the micro unit by age group and sex.}
+of the micro unit by age group (and sex).}
 }
 \value{
 This function returns a \code{tibble} containing the columns:

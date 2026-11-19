@@ -50,3 +50,26 @@ testthat::test_that("results correct |downscale_bhd|different_age_groups|", {
         bhd_micro = c(1, 6, 2, 5))
   )
 })
+
+# Without sex, the default "all" is used, as in attribute_health().
+# Hand calculation, e.g. age group 0:
+#   bhd_micro = 100 * 2000 / 200000 = 1
+testthat::test_that("results correct |downscale_bhd|without_sex|", {
+
+  testthat::expect_equal(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, 1500, 7000),
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 3000)) |>
+      dplyr::select(sex, age_group, bhd_micro),
+    expected =
+      tibble::tibble(
+        sex = c("all", "all", "all"),
+        age_group = c(0, 15, 65),
+        bhd_micro = c(1, 15, 140))
+  )
+})
