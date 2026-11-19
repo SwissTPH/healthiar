@@ -1,6 +1,6 @@
-downscale_bhd <- function(macro_pop_sex, macro_pop_age_group, macro_pop_value,
-                      macro_bhd_sex, macro_bhd_age_group, macro_bhd_value,
-                      micro_pop_sex, micro_pop_age_group, micro_pop_value){
+downscale_bhd <- function(age_group_pop_macro, sex_pop_macro, population_macro,
+                          age_group_bhd_macro, sex_bhd_macro, bhd_macro,
+                          age_group_micro, sex_micro, population_micro){
 
   # Create function to condense
   # i.e. sum population (and bhd if applicable) in a data set (longer_df)
@@ -64,15 +64,15 @@ downscale_bhd <- function(macro_pop_sex, macro_pop_age_group, macro_pop_value,
   # Compile input data in two different tables
 
   macro_input_pop <- tibble::tibble(
-    sex = macro_pop_sex,
-    age_group = macro_pop_age_group,
-    macro_pop = macro_pop_value
+    sex = sex_pop_macro,
+    age_group = age_group_pop_macro,
+    population_macro = population_macro
   )
 
   macro_input_bhd <- tibble::tibble(
-    sex = macro_bhd_sex,
-    age_group = macro_bhd_age_group,
-    macro_bhd = macro_bhd_value
+    sex = sex_bhd_macro,
+    age_group = age_group_bhd_macro,
+    bhd_macro = bhd_macro
   )
 
 
@@ -81,9 +81,9 @@ downscale_bhd <- function(macro_pop_sex, macro_pop_age_group, macro_pop_value,
 
   # Now micro level
   micro_input <- tibble::tibble(
-    sex = micro_pop_sex,
-    age_group = micro_pop_age_group,
-    micro_pop = micro_pop_value)
+    sex = sex_micro,
+    age_group = age_group_micro,
+    population_micro = population_micro)
 
   # Join micro_input and macro_input
 
@@ -91,8 +91,8 @@ downscale_bhd <- function(macro_pop_sex, macro_pop_age_group, macro_pop_value,
     condense_and_join(micro_input, macro_input) |>
     # And get ratio and downscaled bhd
     dplyr::mutate(
-      pop_ratio = micro_pop / macro_pop,
-      micro_bhd_downscaled = macro_bhd * pop_ratio) |>
+      pop_ratio = population_micro / population_macro,
+      bhd_micro = bhd_macro * pop_ratio) |>
     # Add age_group_last and age_group_range
     # Group by sex to ensure that the last age group age is NA
     # .drop = FALSE ensures that NA is used as groping element in case of no sex provided
