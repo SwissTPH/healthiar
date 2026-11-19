@@ -96,7 +96,7 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro, population_macro,
     # Add age_group_last and age_group_range
     # Group by sex to ensure that the last age group age is NA
     # .drop = FALSE ensures that NA is used as groping element in case of no sex provided
-    dplyr::group_by(sex, .drop = FALSE) %>%
+    dplyr::group_by(sex, .drop = FALSE) |>
     dplyr::mutate(
       age_group_first = as.integer(age_group),
       age_group_last = as.integer(dplyr::lead(age_group, n = 1, default = NA)-1),
