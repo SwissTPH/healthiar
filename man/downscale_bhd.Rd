@@ -11,6 +11,7 @@ downscale_bhd(
   age_group_bhd_macro,
   sex_bhd_macro = "all",
   bhd_macro,
+  outcome = "all",
   age_group_micro,
   sex_micro = "all",
   population_micro,
@@ -35,6 +36,13 @@ at macro level by age group (and sex).}
 \item{bhd_macro}{\code{Numeric vector} referring to the baseline health data
 (e.g. deaths) at macro level by age group (and sex).}
 
+\item{outcome}{\code{String vector} specifying the health outcome of each
+value of \code{bhd_macro}, e.g.
+c("deaths", "deaths", "hospital_admissions", "hospital_admissions").
+It enables the downscaling of several health outcomes at once with the
+same population data. Default: "all", i.e. one single health outcome.
+\emph{Optional argument.}}
+
 \item{population_micro}{\code{Numeric vector} referring to the population
 of the micro units by age group (and sex).}
 
@@ -51,7 +59,7 @@ This function returns a \code{tibble} containing the columns:
  \item \code{pop_ratio} (\code{numeric}) containing the ratio
  \code{population_micro / population_macro}
  \item and more columns containing input data or results, e.g.
- \code{geo_id_micro} and \code{age_group_range}
+ \code{outcome}, \code{geo_id_micro} and \code{age_group_range}
 }
 }
 \description{
@@ -93,6 +101,10 @@ starting at c(0, 15, 65) and c(0, 10, 20, 65) result in age groups starting
 at c(0, 65). The youngest age group has to start at the same age in all
 input data.
 
+If several outcomes are entered, the common age groups are determined for
+each outcome separately. The age groups of one outcome therefore do not
+make the age groups of another one coarser.
+
 \strong{Several micro units}
 
 Several micro units can be entered at once with \code{geo_id_micro}.
@@ -126,6 +138,20 @@ results <- downscale_bhd(
   geo_id_micro = c("a", "a", "b", "b")
 )
 results[, c("geo_id_micro", "age_group_range", "bhd_micro")]
+
+# Goal: Downscale two health outcomes at once,
+# with deaths and hospital admissions available by different age groups
+results <- downscale_bhd(
+  age_group_pop_macro = c(0, 15, 65),
+  population_macro = c(200000, 600000, 150000),
+  age_group_bhd_macro = c(0, 15, 65, 0, 65),
+  bhd_macro = c(100, 1500, 7000, 3000, 9000),
+  outcome = c("deaths", "deaths", "deaths",
+              "hospital_admissions", "hospital_admissions"),
+  age_group_micro = c(0, 15, 65),
+  population_micro = c(2000, 7000, 1000)
+)
+results[, c("outcome", "age_group_range", "bhd_micro")]
 
 
 }

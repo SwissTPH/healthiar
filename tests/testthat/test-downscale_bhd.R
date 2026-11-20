@@ -128,3 +128,40 @@ testthat::test_that("results correct |downscale_bhd|micro_units_add_up_to_macro_
     expected = bhd_macro
   )
 })
+
+# Several outcomes at once have to give the same results as one call per
+# outcome. Hospital admissions are only available for c(0, 65), but the deaths
+# have to keep their finer age groups c(0, 15, 65), because the common age
+# groups are determined for each outcome separately
+testthat::test_that("results the same |downscale_bhd|outcome|", {
+
+  downscale_one <- function(age_group_bhd_macro, bhd_macro, outcome){
+    healthiar::downscale_bhd(
+      age_group_pop_macro = c(0, 15, 65),
+      population_macro = c(200000, 600000, 150000),
+      age_group_bhd_macro = age_group_bhd_macro,
+      bhd_macro = bhd_macro,
+      outcome = outcome,
+      age_group_micro = c(0, 15, 65, 0, 15, 65),
+      population_micro = c(2000, 7000, 1000, 5000, 12000, 4000),
+      geo_id_micro = c("a", "a", "a", "b", "b", "b"))
+  }
+
+  testthat::expect_equal(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65, 0, 65),
+        bhd_macro = c(100, 1500, 7000, 3000, 9000),
+        outcome = c("deaths", "deaths", "deaths",
+                    "hospital_admissions", "hospital_admissions"),
+        age_group_micro = c(0, 15, 65, 0, 15, 65),
+        population_micro = c(2000, 7000, 1000, 5000, 12000, 4000),
+        geo_id_micro = c("a", "a", "a", "b", "b", "b")),
+    expected =
+      dplyr::bind_rows(
+        downscale_one(c(0, 15, 65), c(100, 1500, 7000), "deaths"),
+        downscale_one(c(0, 65), c(3000, 9000), "hospital_admissions"))
+  )
+})
