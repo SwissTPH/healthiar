@@ -2288,6 +2288,27 @@ rm(pwm)
 
 To estimate the baseline health data (e.g. deaths) of small geographic units (e.g. municipalities) when these data are only available for a larger geographic unit (e.g. a region or a country).
 
+### Methods
+
+Baseline health data are often not available at the level of the assessment, e.g. for single municipalities or grid cells. In this case, the age-specific rates of a larger geographic unit can be applied to the population of the smaller units [@Iungman2023_tl]. The *healthiar* function `downscale_bhd()` makes this calculation for each age group (and sex):
+
+$$ bhd_{micro} = bhd_{macro} \times \frac{population_{micro}}{population_{macro}} $$
+
+where:
+
+- $bhd_{micro}$ is the downscaled baseline health data of the small geographic unit (micro level).
+- $bhd_{macro}$ is the baseline health data of the larger geographic unit (macro level).
+- $population_{micro}$ is the population of the micro unit.
+- $population_{macro}$ is the population of the macro unit.
+
+The approach assumes that the age- (and sex-) specific rates are the same in the micro units as in the macro unit. Differences between the micro units only come from the age (and sex) structure of their population. Local differences in the rates (e.g. due to socio-economic factors) are not reflected. This can lead to an over- or underestimation of the baseline health data (and consequently of the attributable health impacts) in single micro units.
+
+The population of the macro unit, its baseline health data and the population of the micro units can be entered with different age groups, e.g. if the deaths are only available for broader age groups than the population. Before the calculation, all three are aggregated to the finest age groups that are common to all of them, i.e. the age groups whose limits are present in all input data. E.g. age groups starting at 0, 15 and 65 years and age groups starting at 0, 10, 20 and 65 years result in age groups starting at 0 and 65 years.
+
+Several micro units can be downscaled at once with the argument `geo_id_micro` and several health outcomes (e.g. deaths and hospital admissions) with the argument `outcome`. The micro units are not required to cover the whole macro unit.
+
+The output columns `population_for_attribute` and `bhd_for_attribute` of `downscale_bhd()` can be entered in the arguments `population` and `bhd_central` of *healthiar* functions such as `attribute_health()`, together with the columns `geo_id_micro`, `sex` and `age_group_range`.
+
 
 
 
