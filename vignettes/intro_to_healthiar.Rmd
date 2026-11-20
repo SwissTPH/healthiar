@@ -2309,6 +2309,44 @@ Several micro units can be downscaled at once with the argument `geo_id_micro` a
 
 The output columns `population_for_attribute` and `bhd_for_attribute` of `downscale_bhd()` can be entered in the arguments `population` and `bhd_central` of *healthiar* functions such as `attribute_health()`, together with the columns `geo_id_micro`, `sex` and `age_group_range`.
 
+### Example
+
+In the example below, we downscale the deaths of a region to two of its municipalities. The population is available by sex in three age groups (0-14, 15-64 and 65+ years), whereas the deaths are only available by sex in two age groups (0-64 and 65+ years).
+
+#### Function call
+
+```{r}
+results <- healthiar::downscale_bhd(
+  # Population of the region
+  age_group_pop_macro = c(0, 15, 65, 0, 15, 65),
+  sex_pop_macro = c("female", "female", "female", "male", "male", "male"),
+  population_macro = c(70000, 310000, 95000, 73000, 315000, 75000),
+  # Deaths of the region
+  age_group_bhd_macro = c(0, 65, 0, 65),
+  sex_bhd_macro = c("female", "female", "male", "male"),
+  bhd_macro = c(310, 3900, 520, 3400),
+  # Population of the two municipalities
+  age_group_micro = rep(c(0, 15, 65), times = 4),
+  sex_micro = rep(c("female", "male"), each = 3, times = 2),
+  population_micro = c(2100, 9800, 3500, 2200, 9900, 2700,
+                       1300, 5100, 1200, 1350, 5200, 950),
+  geo_id_micro = rep(c("municipality_a", "municipality_b"), each = 6)
+)
+```
+
+#### Main results
+
+The population and the downscaled deaths of the municipalities by sex and (common) age group:
+
+```{r}
+knitr::kable(
+  as.data.frame(results[, c("geo_id_micro", "sex", "age_group_range",
+                            "population_for_attribute", "bhd_for_attribute")]))
+```
+
+```{r eval=TRUE, include=FALSE, echo=FALSE}
+rm(results)
+```
 
 
 
