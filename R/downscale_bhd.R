@@ -158,6 +158,105 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
                           age_group_micro, sex_micro = "all", population_micro,
                           geo_id_micro = "a"){
 
+  # DATA VALIDATION ######
+
+  input_args_value <- list(
+    age_group_pop_macro = age_group_pop_macro,
+    sex_pop_macro = sex_pop_macro,
+    population_macro = population_macro,
+    age_group_bhd_macro = age_group_bhd_macro,
+    sex_bhd_macro = sex_bhd_macro,
+    bhd_macro = bhd_macro,
+    outcome = outcome,
+    age_group_micro = age_group_micro,
+    sex_micro = sex_micro,
+    population_micro = population_micro,
+    geo_id_micro = geo_id_micro)
+
+  numeric_arg_names <-
+    c("age_group_pop_macro", "population_macro",
+      "age_group_bhd_macro", "bhd_macro",
+      "age_group_micro", "population_micro")
+
+  ## error_if_not_numeric
+  # Before the checks below, because they cannot handle text or NA
+  validate_args(
+    args = input_args_value,
+    arg_names = numeric_arg_names,
+    is_valid = function(x){is.numeric(x) && !anyNA(x)},
+    message = "The following arguments should be numeric without NAs: {arg}.",
+    report = "all")
+
+  ## error_if_na
+  # For the arguments that are not numeric
+  validate_args(
+    args = input_args_value,
+    arg_names = c("sex_pop_macro", "sex_bhd_macro", "outcome",
+                  "sex_micro", "geo_id_micro"),
+    is_valid = function(x){!anyNA(x)},
+    message = "The following arguments must not contain NA: {arg}.",
+    report = "all")
+
+  ## error_if_different_length
+  # Within each data set, all arguments must have the same length.
+  # The optional arguments can also have one single value,
+  # which then applies to all rows (e.g. the default sex = "all")
+  error_if_different_length <- function(var_names, optional_var_names){
+
+    lengths <- purrr::map_int(input_args_value[var_names], length)
+
+    is_valid_length <-
+      lengths == lengths[[1]] |
+      (names(lengths) %in% optional_var_names & lengths == 1)
+
+    if (!all(is_valid_length)) {
+      stop(
+        paste0("The following variables must all have the same length: ",
+               toString(var_names), ". ",
+               "The optional arguments (",
+               toString(optional_var_names),
+               ") can also have one single value."),
+        call. = FALSE)
+    }
+  }
+
+  error_if_different_length(
+    var_names = c("age_group_pop_macro", "population_macro", "sex_pop_macro"),
+    optional_var_names = "sex_pop_macro")
+  error_if_different_length(
+    var_names = c("age_group_bhd_macro", "bhd_macro", "sex_bhd_macro", "outcome"),
+    optional_var_names = c("sex_bhd_macro", "outcome"))
+  error_if_different_length(
+    var_names = c("age_group_micro", "population_micro", "sex_micro", "geo_id_micro"),
+    optional_var_names = c("sex_micro", "geo_id_micro"))
+
+  ## error_if_not_greater_than_or_equal_to_min
+  # Variables that must be 0 or greater
+  validate_args(
+    args = input_args_value,
+    arg_names = c("age_group_pop_macro", "age_group_bhd_macro", "age_group_micro",
+                  "bhd_macro", "population_micro"),
+    is_valid = function(x){x >= 0},
+    message = "The values of {arg} must be greater than or equal to 0.")
+
+  ## error_if_not_greater_than_min
+  # population_macro must be > 0 (zero is not accepted)
+  # because it is the denominator of pop_ratio
+  validate_args(
+    args = input_args_value,
+    arg_names = "population_macro",
+    is_valid = function(x){x > 0},
+    message = "The values of {arg} must be greater than 0.")
+
+  ## error_if_not_whole_number
+  # age_group_range assumes ages in whole years
+  validate_args(
+    args = input_args_value,
+    arg_names = c("age_group_pop_macro", "age_group_bhd_macro", "age_group_micro"),
+    is_valid = function(x){x == floor(x)},
+    message = "{arg} must contain whole numeric value(s).")
+
+
   # Compile input data in three different tables
 
   macro_input_pop <- tibble::tibble(

@@ -187,3 +187,129 @@ testthat::test_that("results the same |downscale_bhd|for_attribute|", {
                     bhd_for_attribute = bhd_micro)
   )
 })
+
+# ERROR OR WARNING ########
+## ERROR #########
+
+testthat::test_that("error if not numeric|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, 1500, 7000),
+        age_group_micro = c("0-14", "15-64", "65+"), # should be numeric
+        population_micro = c(2000, 6000, 3000)),
+    regexp = "The following arguments should be numeric without NAs: age_group_micro."
+  )
+})
+
+testthat::test_that("error if NA in numeric argument|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, NA, 7000), # NA should not be there
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 3000)),
+    regexp = "The following arguments should be numeric without NAs: bhd_macro."
+  )
+})
+
+testthat::test_that("error if NA in other argument|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, 1500, 7000),
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 3000),
+        geo_id_micro = c("a", NA, "a")), # NA should not be there
+    regexp = "The following arguments must not contain NA: geo_id_micro."
+  )
+})
+
+testthat::test_that("error if different length|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000), # one value missing
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, 1500, 7000),
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 3000)),
+    regexp = "The following variables must all have the same length: age_group_pop_macro, population_macro, sex_pop_macro."
+  )
+})
+
+testthat::test_that("error if optional argument has different length|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, 1500, 7000),
+        outcome = c("deaths", "deaths"), # neither 1 nor 3 values
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 3000)),
+    regexp = "The following variables must all have the same length: age_group_bhd_macro, bhd_macro, sex_bhd_macro, outcome."
+  )
+})
+
+testthat::test_that("error if lower than 0|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, -1500, 7000), # negative value should not be there
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 3000)),
+    regexp = "The values of bhd_macro must be greater than or equal to 0."
+  )
+})
+
+testthat::test_that("error if population_macro is 0|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(0, 600000, 150000), # 0 should not be there
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, 1500, 7000),
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 3000)),
+    regexp = "The values of population_macro must be greater than 0."
+  )
+})
+
+testthat::test_that("error if age group not whole number|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15.5, 65), # 15.5 is not a whole number
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, 1500, 7000),
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 3000)),
+    regexp = "age_group_pop_macro must contain whole numeric value"
+  )
+})
+
