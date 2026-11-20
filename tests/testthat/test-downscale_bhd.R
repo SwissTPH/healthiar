@@ -73,3 +73,58 @@ testthat::test_that("results correct |downscale_bhd|without_sex|", {
         bhd_micro = c(1, 15, 140))
   )
 })
+
+# Same hand calculation as for different age groups, but with two micro units.
+# Micro unit a is the one of the previous test, micro unit b is smaller, e.g.
+# micro unit b, female, age group 0:
+#   population_micro = 50 + 150 = 200
+#   population_macro = 1000 + 3000 = 4000
+#   bhd_micro = 10 * 200 / 4000 = 0.5
+testthat::test_that("results correct |downscale_bhd|geo_id_micro|", {
+
+  testthat::expect_equal(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65, 0, 15, 65),
+        sex_pop_macro = c("female", "female", "female", "male", "male", "male"),
+        population_macro = c(1000, 3000, 1500, 1000, 3000, 1000),
+        age_group_bhd_macro = c(0, 65, 0, 65),
+        sex_bhd_macro = c("female", "female", "male", "male"),
+        bhd_macro = c(10, 60, 20, 50),
+        age_group_micro = rep(c(0, 15, 65), times = 4),
+        sex_micro = rep(c("female", "male"), each = 3, times = 2),
+        population_micro = c(100, 300, 150, 100, 300, 100,
+                             50, 150, 30, 50, 150, 20),
+        geo_id_micro = rep(c("a", "b"), each = 6)) |>
+      dplyr::select(geo_id_micro, sex, age_group, age_group_range, bhd_micro),
+    expected =
+      tibble::tibble(
+        geo_id_micro = rep(c("a", "b"), each = 4),
+        sex = rep(c("female", "male"), each = 2, times = 2),
+        age_group = rep(c(0, 65), times = 4),
+        age_group_range = rep(c("0-64", "65+"), times = 4),
+        bhd_micro = c(1, 6, 2, 5, 0.5, 1.2, 1, 1))
+  )
+})
+
+# If the micro units cover the whole macro unit, the downscaled baseline
+# health data have to add up to the baseline health data of the macro unit
+testthat::test_that("results correct |downscale_bhd|micro_units_add_up_to_macro_unit|", {
+
+  bhd_macro <- c(100, 1500, 7000)
+
+  testthat::expect_equal(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(7000, 19000, 5000),
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = bhd_macro,
+        age_group_micro = c(0, 15, 65, 0, 15, 65),
+        population_micro = c(2000, 7000, 1000, 5000, 12000, 4000),
+        geo_id_micro = c("a", "a", "a", "b", "b", "b")) |>
+      dplyr::summarize(.by = age_group, bhd = sum(bhd_micro)) |>
+      dplyr::pull(bhd),
+    expected = bhd_macro
+  )
+})

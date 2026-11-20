@@ -13,7 +13,8 @@ downscale_bhd(
   bhd_macro,
   age_group_micro,
   sex_micro = "all",
-  population_micro
+  population_micro,
+  geo_id_micro = "a"
 )
 }
 \arguments{
@@ -35,24 +36,29 @@ at macro level by age group (and sex).}
 (e.g. deaths) at macro level by age group (and sex).}
 
 \item{population_micro}{\code{Numeric vector} referring to the population
-of the micro unit by age group (and sex).}
+of the micro units by age group (and sex).}
+
+\item{geo_id_micro}{\code{Numeric vector} or \code{string vector} specifying
+the unique ID codes of each micro unit (one value per element of
+\code{population_micro}). Default: "a", i.e. one single micro unit.
+\emph{Optional argument.}}
 }
 \value{
 This function returns a \code{tibble} containing the columns:
 \itemize{
  \item \code{bhd_micro} (\code{numeric}) containing the downscaled
- baseline health data of the micro unit by age group and sex
+ baseline health data of the micro units by age group (and sex)
  \item \code{pop_ratio} (\code{numeric}) containing the ratio
  \code{population_micro / population_macro}
  \item and more columns containing input data or results, e.g.
- \code{age_group_range}
+ \code{geo_id_micro} and \code{age_group_range}
 }
 }
 \description{
-This function estimates the baseline health data (e.g. deaths) of a small
-geographic unit (micro level, e.g. a municipality) based on the baseline
-health data and the population of a larger geographic unit (macro level,
-e.g. region or country) and the population of the micro unit.
+This function estimates the baseline health data (e.g. deaths) of one or
+more small geographic units (micro level, e.g. municipalities) based on the
+baseline health data and the population of a larger geographic unit
+(macro level, e.g. region or country) and the population of the micro units.
 }
 \details{
 \strong{Methodology}
@@ -86,6 +92,13 @@ the age groups whose limits are present in all input data. E.g. age groups
 starting at c(0, 15, 65) and c(0, 10, 20, 65) result in age groups starting
 at c(0, 65). The youngest age group has to start at the same age in all
 input data.
+
+\strong{Several micro units}
+
+Several micro units can be entered at once with \code{geo_id_micro}.
+The micro units are not required to cover the whole macro unit, i.e.
+the baseline health data of the micro units do not need to add up to
+\code{bhd_macro}.
 }
 \examples{
 # Goal: Downscale deaths from a region to a municipality
@@ -101,6 +114,18 @@ results <- downscale_bhd(
   population_micro = c(4000, 1500, 4000, 1000)
 )
 results$bhd_micro
+
+# Goal: Downscale deaths from a region to two municipalities at once
+results <- downscale_bhd(
+  age_group_pop_macro = c(0, 65),
+  population_macro = c(800000, 250000),
+  age_group_bhd_macro = c(0, 65),
+  bhd_macro = c(3000, 11000),
+  age_group_micro = c(0, 65, 0, 65),
+  population_micro = c(8000, 2500, 4000, 2000),
+  geo_id_micro = c("a", "a", "b", "b")
+)
+results[, c("geo_id_micro", "age_group_range", "bhd_micro")]
 
 
 }
