@@ -313,3 +313,84 @@ testthat::test_that("error if age group not whole number|downscale_bhd", {
   )
 })
 
+testthat::test_that("error if age group duplicated|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, 1500, 7000),
+        age_group_micro = c(0, 15, 15), # 15 twice
+        population_micro = c(2000, 6000, 3000)),
+    regexp = "Each age group must appear only once in population_micro"
+  )
+})
+
+testthat::test_that("error if sex categories of bhd_macro do not match|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 0),
+        sex_pop_macro = c("female", "male"),
+        population_macro = c(1000, 1000),
+        age_group_bhd_macro = 0,
+        sex_bhd_macro = "female", # male is missing
+        bhd_macro = 10,
+        age_group_micro = c(0, 0),
+        sex_micro = c("female", "male"),
+        population_micro = c(100, 100)),
+    regexp = "sex_bhd_macro must contain the same categories as sex_pop_macro"
+  )
+})
+
+testthat::test_that("error if sex categories of micro do not match|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 0),
+        sex_pop_macro = c("female", "male"),
+        population_macro = c(1000, 1000),
+        age_group_bhd_macro = c(0, 0),
+        sex_bhd_macro = c("female", "male"),
+        bhd_macro = c(10, 10),
+        age_group_micro = 0,
+        population_micro = 100), # sex_micro missing, i.e. "all"
+    regexp = "sex_micro must only contain categories of sex_pop_macro"
+  )
+})
+
+testthat::test_that("error if youngest age group differs|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, 1500, 7000),
+        age_group_micro = c(5, 15, 65), # starts at 5 instead of 0
+        population_micro = c(2000, 6000, 3000)),
+    regexp = "The youngest age group must start at the same age"
+  )
+})
+
+## WARNING #########
+
+testthat::test_that("warning if population_micro larger than population_macro|downscale_bhd", {
+
+  testthat::expect_warning(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, 1500, 7000),
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 300000)), # larger than macro
+    regexp = "population_micro is larger than population_macro"
+  )
+})

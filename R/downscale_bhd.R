@@ -279,6 +279,51 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
     age_group = age_group_micro,
     population_micro = population_micro)
 
+  ## error_if_duplicated
+  # Otherwise the values of the same age group would be silently summed below
+  error_if_duplicated <- function(df, arg_name){
+
+    id_cols <- dplyr::select(df, dplyr::any_of(c("outcome", "geo_id_micro", "sex", "age_group")))
+
+    if (anyDuplicated(id_cols) > 0) {
+      stop(
+        paste0("Each age group must appear only once in ", arg_name,
+               " (for each sex, geo_id_micro and outcome)."),
+        call. = FALSE)
+    }
+  }
+
+  error_if_duplicated(macro_input_pop, "population_macro")
+  error_if_duplicated(macro_input_bhd, "bhd_macro")
+  error_if_duplicated(micro_input, "population_micro")
+
+  ## error_if_sex_categories_do_not_match
+  # Otherwise the joins below would fail with a message that does not
+  # mention the arguments concerned
+  sex_categories <- unique(macro_input_pop$sex)
+
+  outcomes_with_other_sex_categories <-
+    macro_input_bhd |>
+    dplyr::summarize(
+      .by = outcome,
+      is_same_sex_categories = setequal(sex, sex_categories)) |>
+    dplyr::filter(!is_same_sex_categories) |>
+    dplyr::pull(outcome)
+
+  if (length(outcomes_with_other_sex_categories) > 0) {
+    stop(
+      paste0("sex_bhd_macro must contain the same categories as sex_pop_macro ",
+             "(for each outcome): ", toString(sex_categories), "."),
+      call. = FALSE)
+  }
+
+  if (!all(micro_input$sex %in% sex_categories)) {
+    stop(
+      paste0("sex_micro must only contain categories of sex_pop_macro: ",
+             toString(sex_categories), "."),
+      call. = FALSE)
+  }
+
   # The downscaling is done for each outcome separately, so that the common
   # age groups (see below) are determined for each outcome separately.
   # Otherwise an outcome with coarse age groups (e.g. hospital admissions
@@ -401,6 +446,15 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
       population_for_attribute = population_micro,
       bhd_for_attribute = bhd_micro)
 
+  ## warning_if_micro_larger_than_macro
+  # A micro unit is expected to be part of the macro unit
+  if (any(downscaled_bhd$pop_ratio > 1)) {
+    warning(
+      paste0("population_micro is larger than population_macro in at least ",
+             "one age group. Please check that the micro units are part of ",
+             "the macro unit."),
+      call. = FALSE)
+  }
 
   return(downscaled_bhd)
 
