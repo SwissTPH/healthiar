@@ -53,13 +53,13 @@
 #'
 #' \strong{Assumption}
 #'
-#' The approach assumes that the age- and sex-specific rates are the same
-#' in the micro unit as in the macro unit. Differences between the micro
-#' and the macro unit only come from the age and sex structure of their
-#' population. Local differences in the rates (e.g. due to socio-economic
-#' factors) are not reflected. This can lead to an over- or underestimation
-#' of the baseline health data (and consequently of the attributable health
-#' impacts) in the micro unit.
+#' The approach assumes that the age- (and sex-) specific rates are the same
+#' in the micro units as in the macro unit. Differences between the micro
+#' units only come from the age (and sex) structure of their population.
+#' Local differences in the rates (e.g. due to socio-economic factors) are not
+#' reflected. This can lead to an over- or underestimation of the baseline
+#' health data (and consequently of the attributable health impacts) in
+#' single micro units.
 #'
 #' \strong{Different age groups}
 #'
