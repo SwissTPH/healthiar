@@ -165,3 +165,25 @@ testthat::test_that("results the same |downscale_bhd|outcome|", {
         downscale_one(c(0, 65), c(3000, 9000), "hospital_admissions"))
   )
 })
+
+# The columns to be used in attribute_... functions have to be copies of the
+# population and the downscaled baseline health data of the micro units
+testthat::test_that("results the same |downscale_bhd|for_attribute|", {
+
+  output <-
+    healthiar::downscale_bhd(
+      age_group_pop_macro = c(0, 15, 65),
+      population_macro = c(200000, 600000, 150000),
+      age_group_bhd_macro = c(0, 65),
+      bhd_macro = c(1600, 7000),
+      age_group_micro = c(0, 15, 65),
+      population_micro = c(2000, 6000, 3000))
+
+  testthat::expect_equal(
+    object = output |>
+      dplyr::select(population_for_attribute, bhd_for_attribute),
+    expected = output |>
+      dplyr::select(population_for_attribute = population_micro,
+                    bhd_for_attribute = bhd_micro)
+  )
+})

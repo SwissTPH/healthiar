@@ -85,8 +85,10 @@
 # VALUE ########################################################################
 #' @returns This function returns a \code{tibble} containing the columns:
 #' \itemize{
-#'  \item \code{bhd_micro} (\code{numeric}) containing the downscaled
-#'  baseline health data of the micro units by age group (and sex)
+#'  \item \code{population_for_attribute} (\code{numeric}) containing the
+#'  population of the micro units by (common) age group (and sex)
+#'  \item \code{bhd_for_attribute} (\code{numeric}) containing the downscaled
+#'  baseline health data of the micro units by (common) age group (and sex)
 #'  \item \code{pop_ratio} (\code{numeric}) containing the ratio
 #'  \code{population_micro / population_macro}
 #'  \item and more columns containing input data or results, e.g.
@@ -107,7 +109,7 @@
 #'   sex_micro = c("female", "female", "male", "male"),
 #'   population_micro = c(4000, 1500, 4000, 1000)
 #' )
-#' results$bhd_micro
+#' results$bhd_for_attribute
 #'
 #' # Goal: Downscale deaths from a region to two municipalities at once
 #' results <- downscale_bhd(
@@ -119,7 +121,7 @@
 #'   population_micro = c(8000, 2500, 4000, 2000),
 #'   geo_id_micro = c("a", "a", "b", "b")
 #' )
-#' results[, c("geo_id_micro", "age_group_range", "bhd_micro")]
+#' results[, c("geo_id_micro", "age_group_range", "bhd_for_attribute")]
 #'
 #' # Goal: Downscale two health outcomes at once,
 #' # with deaths and hospital admissions available by different age groups
@@ -133,7 +135,7 @@
 #'   age_group_micro = c(0, 15, 65),
 #'   population_micro = c(2000, 7000, 1000)
 #' )
-#' results[, c("outcome", "age_group_range", "bhd_micro")]
+#' results[, c("outcome", "age_group_range", "bhd_for_attribute")]
 #'
 #'
 #' @seealso
@@ -293,7 +295,12 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
   downscaled_bhd <-
     split(dplyr::select(macro_input_bhd, -outcome), macro_input_bhd$outcome) |>
     purrr::map(downscale_one_outcome) |>
-    dplyr::bind_rows(.id = "outcome")
+    dplyr::bind_rows(.id = "outcome") |>
+    # Copy columns to indicate which ones are to be used in attribute_... functions
+    # (as in prepare_lifetable())
+    dplyr::mutate(
+      population_for_attribute = population_micro,
+      bhd_for_attribute = bhd_micro)
 
 
   return(downscaled_bhd)

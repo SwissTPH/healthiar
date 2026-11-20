@@ -54,8 +54,10 @@ the unique ID codes of each micro unit (one value per element of
 \value{
 This function returns a \code{tibble} containing the columns:
 \itemize{
- \item \code{bhd_micro} (\code{numeric}) containing the downscaled
- baseline health data of the micro units by age group (and sex)
+ \item \code{population_for_attribute} (\code{numeric}) containing the
+ population of the micro units by (common) age group (and sex)
+ \item \code{bhd_for_attribute} (\code{numeric}) containing the downscaled
+ baseline health data of the micro units by (common) age group (and sex)
  \item \code{pop_ratio} (\code{numeric}) containing the ratio
  \code{population_micro / population_macro}
  \item and more columns containing input data or results, e.g.
@@ -125,7 +127,7 @@ results <- downscale_bhd(
   sex_micro = c("female", "female", "male", "male"),
   population_micro = c(4000, 1500, 4000, 1000)
 )
-results$bhd_micro
+results$bhd_for_attribute
 
 # Goal: Downscale deaths from a region to two municipalities at once
 results <- downscale_bhd(
@@ -137,7 +139,7 @@ results <- downscale_bhd(
   population_micro = c(8000, 2500, 4000, 2000),
   geo_id_micro = c("a", "a", "b", "b")
 )
-results[, c("geo_id_micro", "age_group_range", "bhd_micro")]
+results[, c("geo_id_micro", "age_group_range", "bhd_for_attribute")]
 
 # Goal: Downscale two health outcomes at once,
 # with deaths and hospital admissions available by different age groups
@@ -151,7 +153,7 @@ results <- downscale_bhd(
   age_group_micro = c(0, 15, 65),
   population_micro = c(2000, 7000, 1000)
 )
-results[, c("outcome", "age_group_range", "bhd_micro")]
+results[, c("outcome", "age_group_range", "bhd_for_attribute")]
 
 
 }
