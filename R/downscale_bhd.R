@@ -61,6 +61,18 @@
 #' health data (and consequently of the attributable health impacts) in
 #' single micro units.
 #'
+#' These local differences can be large. In New York City, for instance, the
+#' rates of emergency department visits for asthma varied four-fold between
+#' counties but twenty-fold between neighbourhoods
+#' \insertCite{Kheirbek2013_aqah}{healthiar}. When the county rates were
+#' applied to the neighbourhoods, the attributable health impacts of the whole
+#' city hardly changed, but the differences between neighbourhoods, e.g. by
+#' poverty level, were not captured \insertCite{Kheirbek2013_aqah}{healthiar}.
+#' Downscaled baseline health data are therefore more suitable to estimate the
+#' health impacts of all micro units together than to compare single micro
+#' units, e.g. in analyses of social inequalities. Whenever baseline health
+#' data are available at the micro level, they should be preferred.
+#'
 #' \strong{Different age groups}
 #'
 #' \code{population_macro}, \code{bhd_macro} and \code{population_micro} can be
