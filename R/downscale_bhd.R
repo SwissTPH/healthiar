@@ -81,6 +81,12 @@
 #' The micro units are not required to cover the whole macro unit, i.e.
 #' the baseline health data of the micro units do not need to add up to
 #' \code{bhd_macro}.
+#'
+#' Detailed information about the methodology (including equations)
+#' is available in the package vignette.
+#' More specifically, see chapters:
+#' \itemize{
+#'  \item \href{https://swisstph.github.io/healthiar/articles/intro_to_healthiar.html#downscaling}{Downscaling}}
 
 # VALUE ########################################################################
 #' @returns This function returns a \code{tibble} containing the columns:
