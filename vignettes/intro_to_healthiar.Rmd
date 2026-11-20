@@ -2280,6 +2280,17 @@ rm(pwm)
 
 
 
+# Preparation of baseline health data
+
+## Downscaling
+
+### Goal
+
+To estimate the baseline health data (e.g. deaths) of small geographic units (e.g. municipalities) when these data are only available for a larger geographic unit (e.g. a region or a country).
+
+
+
+
 # Cut-off vs. threshold {#cutoff-vs-threshold}
 
 ### Goal
