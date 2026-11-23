@@ -41,6 +41,8 @@ utils::globalVariables(unique(c(
 "age_group_n_years", "age_interval_index", "bhd_1_year", "bhd_n_years", "entry_population_1_year", "fraction_lived_n_years", "hazard_rate", "hazard_rate_n_years", "population_1_year", "population_n_years", "prob_dying", "prob_dying_1_year", "prob_surviving_1_year", 
 # prepare_mdi: 
 "MDI", "MDI_index", 
+# project_bhd: 
+".fitted", ".lower", ".upper", "anchor_rate", "anchor_year", "bhd_lower", "bhd_rate_lower", "bhd_rate_upper", "bhd_upper", "data", "fit_anchor", "is_bhd_rate_available", "is_year_included_in_model", "model", "offset", "pred", "smear", "type", 
 # socialize: 
 "absolute_overall", "absolute_quantile", "age_order", "difference_compared_with", "difference_type", "first", "impact_rate", "impact_rate_std", "impact_sum", "is_attributable_from_deprivation", "is_paf_from_deprivation", "last", "overall", "parameter", "parameter_string", "population_sum", "social_ranking", "value", 
 # socialize : 

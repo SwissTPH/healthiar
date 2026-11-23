@@ -1,3 +1,15 @@
+#' Project baseline health data to future years
+
+# DESCRIPTION ##################################################################
+#' @description
+#' This function projects baseline health data (e.g. deaths) from observed
+#' years to later years by fitting a time trend, e.g. to bridge the gap between
+#' the last year with available data and the year of the assessment.
+
+#' @author Adrian Aebi
+
+#' @export
+
 project_bhd <-
   function(
     bhd = NULL,
