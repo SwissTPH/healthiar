@@ -107,6 +107,19 @@ The projection assumes that the trend of the observed years continues in
 the projected years. The further the projected years lie from the observed
 years, the more uncertain the projection is.
 }
+\examples{
+# Goal: Project deaths from 2015-2022 to the years 2023-2025
+results <- project_bhd(
+  bhd = c(820, 815, 830, 825, 840, 760, 870, 860),
+  population = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
+  year = 2015:2022,
+  projection_years = 2023:2025,
+  excluded_years = 2020 # e.g. year affected by the COVID-19 pandemic
+)
+results$main
+
+
+}
 \references{
 \insertAllCited{}
 }

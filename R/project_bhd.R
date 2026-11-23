@@ -83,6 +83,19 @@
 #' 2) \code{detailed} (\code{tibble}) containing the fitted models and the
 #' interim results of the projection.
 
+# EXAMPLES #####################################################################
+#' @examples
+#' # Goal: Project deaths from 2015-2022 to the years 2023-2025
+#' results <- project_bhd(
+#'   bhd = c(820, 815, 830, 825, 840, 760, 870, 860),
+#'   population = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
+#'   year = 2015:2022,
+#'   projection_years = 2023:2025,
+#'   excluded_years = 2020 # e.g. year affected by the COVID-19 pandemic
+#' )
+#' results$main
+#'
+#'
 #' @references
 #'
 #' \insertAllCited{}
