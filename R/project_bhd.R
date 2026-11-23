@@ -378,14 +378,14 @@ project_bhd <-
       dplyr::mutate(
         model = purrr::map(data, ~ {
           if (trend_shape == "log_linear") {
-            lm(log(bhd_rate) ~ year, data = .x)
+            stats::lm(log(bhd_rate) ~ year, data = .x)
           } else if (trend_shape == "negative_binomial") {
             MASS::glm.nb(
               bhd ~ year + offset(log(population)),
               data = .x
             )
           } else {
-              lm(bhd_rate ~ year, data = .x)
+              stats::lm(bhd_rate ~ year, data = .x)
           }
           }),
 
@@ -395,7 +395,7 @@ project_bhd <-
         # Smearing factor (Duan 1983) to correct back-transformation bias for log-linear;
         # set to 1 (no-op) for linear so the same downstream formula works for both
         smear = purrr::map_dbl(model, ~ {
-          if (trend_shape == "log_linear") mean(exp(residuals(.x))) else 1
+          if (trend_shape == "log_linear") mean(exp(stats::residuals(.x))) else 1
         })
       )
 
