@@ -68,7 +68,9 @@ testthat::test_that("results correct |project_bhd|linear|anchoring|", {
 })
 
 # The quasi-Poisson projection is the prediction of a quasi-Poisson
-# regression of the cases on the year with log(population) as offset.
+# regression of the cases on the year with log(population) as offset,
+# shifted so that it passes through the rate of the last observed year
+# (anchoring, as for "linear" and "log_linear").
 # The cases are overdispersed (variance > mean)
 testthat::test_that("results the same |project_bhd|quasi_poisson|", {
 
@@ -80,11 +82,21 @@ testthat::test_that("results the same |project_bhd|quasi_poisson|", {
   fit <-
     stats::glm(bhd ~ year + offset(log(population)),
                family = stats::quasipoisson)
-  expected_bhd <-
+
+  # Fitted and observed rate of the last observed year (2022)
+  fitted_rate_2022 <-
+    unname(stats::predict(
+      fit,
+      newdata = data.frame(year = 2022, population = population[8]),
+      type = "response")) / population[8] * 1E5
+  observed_rate_2022 <- bhd[8] / population[8] * 1E5
+
+  expected_rate <-
     unname(stats::predict(
       fit,
       newdata = data.frame(year = 2023:2025, population = population_projection),
-      type = "response"))
+      type = "response")) / population_projection * 1E5 +
+    (observed_rate_2022 - fitted_rate_2022)
 
   testthat::expect_equal(
     object =
@@ -97,7 +109,7 @@ testthat::test_that("results the same |project_bhd|quasi_poisson|", {
         trend_shape = "quasi_poisson")$bhd_main |>
       dplyr::filter(type == "projected") |>
       dplyr::pull(bhd_rate),
-    expected = expected_bhd / population_projection * 1E5
+    expected = expected_rate
   )
 })
 

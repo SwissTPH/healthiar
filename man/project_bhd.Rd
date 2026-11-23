@@ -97,11 +97,10 @@ available:
  \code{population_projection}.
  }
 
-With \code{"linear"} and \code{"log_linear"}, the projection is anchored to
-the last observed year used for the fit: the projected trend is shifted so
-that it passes through the rate observed in that year. The confidence
-interval is shifted accordingly. With \code{"quasi_poisson"}, the
-projection is not anchored.
+For all three shapes, the projection is anchored to the last observed year
+used for the fit: the projected trend is shifted so that it passes through
+the rate observed in that year. The confidence interval is shifted
+accordingly.
 
 \strong{Assumption}
 

@@ -60,11 +60,10 @@
 #'  \code{population_projection}.
 #'  }
 #'
-#' With \code{"linear"} and \code{"log_linear"}, the projection is anchored to
-#' the last observed year used for the fit: the projected trend is shifted so
-#' that it passes through the rate observed in that year. The confidence
-#' interval is shifted accordingly. With \code{"quasi_poisson"}, the
-#' projection is not anchored.
+#' For all three shapes, the projection is anchored to the last observed year
+#' used for the fit: the projected trend is shifted so that it passes through
+#' the rate observed in that year. The confidence interval is shifted
+#' accordingly.
 #'
 #' \strong{Assumption}
 #'
@@ -384,8 +383,32 @@ project_bhd <-
         population = population_projection
       )
 
+      # Projections anchored to the last observed value, as for "linear" and
+      # "log_linear": the projected rates are shifted by the difference
+      # between the observed and the fitted rate of the last observed year
       projections <- models |>
         dplyr::mutate(
+          # anchor point: last observed (year, rate) per stratum
+          anchor_year =
+            purrr::map_int(
+              .x = data,
+              ~ max(.x$year)),
+          anchor_rate =
+            purrr::map_dbl(
+              .x = data,
+              ~ .x$bhd_rate[.x$year == max(.x$year)]),
+          # Fitted rate of the anchor year, i.e. fitted cases (with the
+          # population of that year as offset) divided by that population
+          fit_anchor =
+            purrr::map2_dbl(
+              .x = model,
+              .y = data,
+              \(mod, d) {
+                anchor <- d[d$year == max(d$year), ]
+                stats::predict(mod, newdata = anchor, type = "response") /
+                  anchor$population * 1E5
+              }),
+          offset = anchor_rate - fit_anchor,
           pred =
             purrr::map(
               .x = model,
@@ -414,9 +437,13 @@ project_bhd <-
         ) |>
         tidyr::unnest(pred) |>
         dplyr::mutate(
-          bhd_rate = bhd / population * 1E5,
-          bhd_rate_lower = bhd_lower / population * 1E5,
-          bhd_rate_upper = bhd_upper / population * 1E5,
+          bhd_rate = bhd / population * 1E5 + offset,
+          bhd_rate_lower = pmax(0, bhd_lower / population * 1E5 + offset),
+          bhd_rate_upper = bhd_upper / population * 1E5 + offset,
+          # Cases consistent with the anchored rates
+          bhd = bhd_rate * population / 1E5,
+          bhd_lower = bhd_rate_lower * population / 1E5,
+          bhd_upper = bhd_rate_upper * population / 1E5,
           bhd_rate_metric = "cases_per_100k_inhab",
           type = "projected",
           year = as.integer(year),
