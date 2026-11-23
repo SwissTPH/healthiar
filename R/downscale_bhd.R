@@ -456,7 +456,10 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
   # because it is identical in all rows there
   downscaled_bhd <-
     split(dplyr::select(macro_input_bhd, -outcome), macro_input_bhd$outcome) |>
-    purrr::map(downscale_one_outcome) |>
+    # lapply() and not purrr::map(), because purrr::map() wraps the error
+    # messages of downscale_one_outcome() in technical information
+    # ("In index: 1. With name: all. Caused by error: ...")
+    lapply(downscale_one_outcome) |>
     dplyr::bind_rows(.id = "outcome") |>
     # Copy columns to indicate which ones are to be used in attribute_... functions
     # (as in prepare_lifetable())
