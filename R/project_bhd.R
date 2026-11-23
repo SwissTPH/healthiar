@@ -360,9 +360,6 @@ project_bhd <-
           }
           }),
 
-        # Model summaries from broom:: because already in tidy form
-        tidy = purrr::map(model, broom::tidy),
-        glance = purrr::map(model,broom::glance),
         # Smearing factor (Duan 1983) to correct back-transformation bias for log-linear;
         # set to 1 (no-op) for linear so the same downstream formula works for both
         smear = purrr::map_dbl(model, ~ {
@@ -450,11 +447,19 @@ project_bhd <-
           pred =
             purrr::map(
               .x = model,
-              ~ broom::augment(.x, newdata = bhd_projection, interval = "confidence") |>
+              ~ {
+                # Prediction with 95% confidence interval
+                prediction <-
+                  stats::predict(.x, newdata = bhd_projection, interval = "confidence")
                 # as.vector() removes the names that predict() gives to the
                 # predictions ("1", "2", ...), which would otherwise end up
                 # in the output columns
-                dplyr::mutate(dplyr::across(c(.fitted, .lower, .upper), as.vector)))) |>
+                tibble::tibble(
+                  year = bhd_projection$year,
+                  .fitted = as.vector(prediction[, "fit"]),
+                  .lower = as.vector(prediction[, "lwr"]),
+                  .upper = as.vector(prediction[, "upr"]))
+              })) |>
         tidyr::unnest(pred) |>
         dplyr::mutate(
           bhd_rate =
