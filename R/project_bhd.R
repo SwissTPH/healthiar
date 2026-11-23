@@ -123,18 +123,18 @@ project_bhd <-
     # Same structure as in healthiar functions, e.g. socialize()
 
     # year and projection_years have no default
-    if (base::missing(year) || base::missing(projection_years)) {
-      base::stop(
+    if (missing(year) || missing(projection_years)) {
+      stop(
         "year and projection_years have to be provided.",
         call. = FALSE)
     }
 
     # TODO when this function becomes a healthiar function: replace by
-    # get_input_args(environment = base::environment(), call = match.call())$value
-    input_args_value <- base::as.list(base::environment())
+    # get_input_args(environment = environment(), call = match.call())$value
+    input_args_value <- as.list(environment())
 
     available_vars <-
-      base::names(purrr::discard(input_args_value, ~ base::is.null(.x)))
+      names(purrr::discard(input_args_value, ~ is.null(.x)))
 
     # Argument names grouped by check
     numeric_vars <- c("bhd", "bhd_rate", "population", "population_projection")
@@ -143,24 +143,24 @@ project_bhd <-
     non_negative_vars <- c("bhd", "bhd_rate")
     positive_vars <- c("population", "population_projection")
 
-    available_numeric_vars <- base::intersect(numeric_vars, available_vars)
-    available_integer_vars <- base::intersect(integer_vars, available_vars)
+    available_numeric_vars <- intersect(numeric_vars, available_vars)
+    available_integer_vars <- intersect(integer_vars, available_vars)
     available_numeric_and_integer_vars <-
       c(available_numeric_vars, available_integer_vars)
     available_non_negative_vars <-
-      base::intersect(non_negative_vars, available_vars)
-    available_positive_vars <- base::intersect(positive_vars, available_vars)
+      intersect(non_negative_vars, available_vars)
+    available_positive_vars <- intersect(positive_vars, available_vars)
 
     error_if_not_numeric <- function(var_name) {
       var_value <- input_args_value[[var_name]]
-      if (base::any(!base::is.numeric(var_value))) {
-        base::stop(
-          base::paste0(var_name, " must contain numeric value(s)."),
+      if (any(!is.numeric(var_value))) {
+        stop(
+          paste0(var_name, " must contain numeric value(s)."),
           call. = FALSE)
       }
     }
 
-    if (base::length(available_numeric_and_integer_vars) > 0) {
+    if (length(available_numeric_and_integer_vars) > 0) {
       for (x in available_numeric_and_integer_vars) {
         error_if_not_numeric(var_name = x)
       }
@@ -169,14 +169,14 @@ project_bhd <-
     # na.rm = TRUE, i.e. NA values pass this check
     error_if_not_whole_number <- function(var_name) {
       var_value <- input_args_value[[var_name]]
-      if (base::any(var_value != base::floor(var_value), na.rm = TRUE)) {
-        base::stop(
-          base::paste0(var_name, " must contain whole numeric value(s)."),
+      if (any(var_value != floor(var_value), na.rm = TRUE)) {
+        stop(
+          paste0(var_name, " must contain whole numeric value(s)."),
           call. = FALSE)
       }
     }
 
-    if (base::length(available_integer_vars) > 0) {
+    if (length(available_integer_vars) > 0) {
       for (x in available_integer_vars) {
         error_if_not_whole_number(var_name = x)
       }
@@ -185,15 +185,15 @@ project_bhd <-
     # na.rm = TRUE, i.e. NA values pass these checks
     error_if_lower_than_0 <- function(var_name) {
       var_value <- input_args_value[[var_name]]
-      if (base::any(var_value < 0, na.rm = TRUE)) {
-        base::stop(
-          base::paste0(
+      if (any(var_value < 0, na.rm = TRUE)) {
+        stop(
+          paste0(
             "The value(s) of ", var_name, " cannot be lower than 0."),
           call. = FALSE)
       }
     }
 
-    if (base::length(available_non_negative_vars) > 0) {
+    if (length(available_non_negative_vars) > 0) {
       for (x in available_non_negative_vars) {
         error_if_lower_than_0(var_name = x)
       }
@@ -201,15 +201,15 @@ project_bhd <-
 
     error_if_not_higher_than_0 <- function(var_name) {
       var_value <- input_args_value[[var_name]]
-      if (base::any(var_value <= 0, na.rm = TRUE)) {
-        base::stop(
-          base::paste0(
+      if (any(var_value <= 0, na.rm = TRUE)) {
+        stop(
+          paste0(
             "The value(s) of ", var_name, " must be higher than 0."),
           call. = FALSE)
       }
     }
 
-    if (base::length(available_positive_vars) > 0) {
+    if (length(available_positive_vars) > 0) {
       for (x in available_positive_vars) {
         error_if_not_higher_than_0(var_name = x)
       }
@@ -218,29 +218,29 @@ project_bhd <-
     # trend_shape has to be one of the implemented options
     shape_options <- c("linear", "log_linear", "negative_binomial")
 
-    if (base::length(trend_shape) != 1 || !trend_shape %in% shape_options) {
-      base::stop(
-        base::paste0(
+    if (length(trend_shape) != 1 || !trend_shape %in% shape_options) {
+      stop(
+        paste0(
           "trend_shape has to be one of: ",
-          base::paste0(shape_options, collapse = ", "), "."),
+          paste0(shape_options, collapse = ", "), "."),
         call. = FALSE)
     }
 
     # Either cases or rates. Not both. Not none.
-    has_cases <- base::all(c("bhd", "population") %in% available_vars)
-    has_rates <- base::all(c("bhd_rate", "bhd_rate_metric") %in% available_vars)
+    has_cases <- all(c("bhd", "population") %in% available_vars)
+    has_rates <- all(c("bhd_rate", "bhd_rate_metric") %in% available_vars)
 
     if (has_cases && has_rates) {
-      base::stop(
-        base::paste0(
+      stop(
+        paste0(
           "Either bhd and population or bhd_rate and bhd_rate_metric have to ",
           "be provided, not both."),
         call. = FALSE)
     }
 
     if (!has_cases && !has_rates) {
-      base::stop(
-        base::paste0(
+      stop(
+        paste0(
           "Either bhd and population or bhd_rate and bhd_rate_metric have to ",
           "be provided. Both of a pair are needed, not only one of them."),
         call. = FALSE)
@@ -249,7 +249,7 @@ project_bhd <-
     # Compiled row-wise in one tibble below.
     # bhd_rate_metric excluded: usually one value for all observations
     observation_vars <-
-      base::intersect(
+      intersect(
         c("year", "age_group", "sex", "outcome",
           "bhd", "population", "bhd_rate"),
         available_vars)
@@ -259,62 +259,62 @@ project_bhd <-
     optional_observation_vars <- c("age_group", "sex", "outcome")
 
     observation_lengths <-
-      purrr::map_int(input_args_value[observation_vars], base::length)
+      purrr::map_int(input_args_value[observation_vars], length)
 
     # Number of observations, given by the arguments that are not optional
     n_observation <-
-      base::max(observation_lengths[!observation_vars %in% optional_observation_vars])
+      max(observation_lengths[!observation_vars %in% optional_observation_vars])
 
     is_valid_length <-
       observation_lengths == n_observation |
       (observation_vars %in% optional_observation_vars & observation_lengths == 1)
 
-    if (!base::all(is_valid_length)) {
-      base::stop(
-        base::paste0(
+    if (!all(is_valid_length)) {
+      stop(
+        paste0(
           "The vectors describing the observed data have to be identical in ",
           "length. Lengths entered: ",
-          base::paste0(
+          paste0(
             observation_vars, " = ", observation_lengths,
             collapse = ", "),
           ". ",
           "The optional arguments (",
-          base::paste0(optional_observation_vars, collapse = ", "),
+          paste0(optional_observation_vars, collapse = ", "),
           ") can also have one single value."),
         call. = FALSE)
     }
 
-    if (!base::length(bhd_rate_metric) %in% c(0, 1, n_observation)) {
-      base::stop(
-        base::paste0(
+    if (!length(bhd_rate_metric) %in% c(0, 1, n_observation)) {
+      stop(
+        paste0(
           "bhd_rate_metric has to be a single value or as long as the other ",
           "vectors describing the observed data (", n_observation, ")."),
         call. = FALSE)
     }
 
     # Compiled row-wise with projection_years below
-    if (!base::is.null(population_projection) &&
-        base::length(population_projection) != base::length(projection_years)) {
-      base::stop(
-        base::paste0(
+    if (!is.null(population_projection) &&
+        length(population_projection) != length(projection_years)) {
+      stop(
+        paste0(
           "population_projection has to be as long as projection_years. ",
           "Lengths entered: population_projection = ",
-          base::length(population_projection),
-          ", projection_years = ", base::length(projection_years), "."),
+          length(population_projection),
+          ", projection_years = ", length(projection_years), "."),
         call. = FALSE)
     }
 
     # Fitted on cases with a population offset
     if (trend_shape == "negative_binomial") {
       if (!has_cases) {
-        base::stop(
-          base::paste0(
+        stop(
+          paste0(
             "trend_shape = \"negative_binomial\" requires bhd and population ",
             "(cases), it cannot be fitted on bhd_rate."),
           call. = FALSE)
       }
-      if (base::is.null(population_projection)) {
-        base::stop(
+      if (is.null(population_projection)) {
+        stop(
           "trend_shape = \"negative_binomial\" requires population_projection.",
           call. = FALSE)
       }
@@ -322,188 +322,188 @@ project_bhd <-
 
     bhd_projection <- tibble::tibble(year = projection_years)
 
-  # all observed data
-  observed <- tibble::tibble(
-    # Compile some of the input data in one tibble
-    # tibble and not data frame to remove columns where the value is NULL
-    # (age_group, sex and outcome are always present, "all" if not entered)
-    year = year,
-    age_group = age_group,
-    sex = sex,
-    outcome = outcome,
-    bhd = bhd,
-    population = population,
-    bhd_rate = bhd_rate,
-    bhd_rate_metric = bhd_rate_metric) |>
-  # Modify/add bhd_rate and bhd_metric
-  # checking if the arguments were entered by the user
-  dplyr::mutate(
-    is_bhd_rate_available = !base::is.null(bhd_rate),
-    bhd_rate =
-      base::ifelse(
-        !is_bhd_rate_available,
-        bhd / population * 1E5,
-        bhd_rate),
-    bhd_rate_metric =
-      base::ifelse(
-        !is_bhd_rate_available,
-        "cases_per_100k_inhab",
-        bhd_rate_metric),
-    type = "observed") |>
-    # Now is_bhd_rate_available can be deleted (no needed anymore)
-    dplyr::select(-is_bhd_rate_available) |>
+    # all observed data
+    observed <- tibble::tibble(
+      # Compile some of the input data in one tibble
+      # tibble and not data frame to remove columns where the value is NULL
+      # (age_group, sex and outcome are always present, "all" if not entered)
+      year = year,
+      age_group = age_group,
+      sex = sex,
+      outcome = outcome,
+      bhd = bhd,
+      population = population,
+      bhd_rate = bhd_rate,
+      bhd_rate_metric = bhd_rate_metric) |>
+    # Modify/add bhd_rate and bhd_metric
+    # checking if the arguments were entered by the user
     dplyr::mutate(
-      is_year_included_in_model =
-        !year %in% excluded_years
-    )
+      is_bhd_rate_available = !is.null(bhd_rate),
+      bhd_rate =
+        ifelse(
+          !is_bhd_rate_available,
+          bhd / population * 1E5,
+          bhd_rate),
+      bhd_rate_metric =
+        ifelse(
+          !is_bhd_rate_available,
+          "cases_per_100k_inhab",
+          bhd_rate_metric),
+      type = "observed") |>
+      # Now is_bhd_rate_available can be deleted (no needed anymore)
+      dplyr::select(-is_bhd_rate_available) |>
+      dplyr::mutate(
+        is_year_included_in_model =
+          !year %in% excluded_years
+      )
 
-  # training subset (excludes years flagged as COVID-years)
-  training_data <- observed |>
-    dplyr::filter(is_year_included_in_model)
+    # training subset (excludes years flagged as COVID-years)
+    training_data <- observed |>
+      dplyr::filter(is_year_included_in_model)
 
-  # Define the grouping_variables
-  # This variable will be used often below
-  # Using intersect() to ignore variables that are not present
-  grouping_variables <- base::intersect(
-    c("outcome", "sex", "age_group"),
-    base::colnames(training_data)
-    )
+    # Define the grouping_variables
+    # This variable will be used often below
+    # Using intersect() to ignore variables that are not present
+    grouping_variables <- intersect(
+      c("outcome", "sex", "age_group"),
+      colnames(training_data)
+      )
 
 
-  # fits
-  models <- training_data |>
-    # Create nested tibble
-    tidyr::nest(
-      .by = dplyr::all_of(grouping_variables)) |>
-    dplyr::mutate(
-      model = purrr::map(data, ~ {
-        if (trend_shape == "log_linear") {
-          lm(log(bhd_rate) ~ year, data = .x)
-        } else if (trend_shape == "negative_binomial") {
-          MASS::glm.nb(
-            bhd ~ year + offset(log(population)),
-            data = .x
-          )
-        } else {
-            lm(bhd_rate ~ year, data = .x)
-        }
-        }),
-
-      # Model summaries from broom:: because already in tidy form
-      tidy = purrr::map(model, broom::tidy),
-      glance = purrr::map(model,broom::glance),
-      # Smearing factor (Duan 1983) to correct back-transformation bias for log-linear;
-      # set to 1 (no-op) for linear so the same downstream formula works for both
-      smear = purrr::map_dbl(model, ~ {
-        if (trend_shape == "log_linear") mean(exp(residuals(.x))) else 1
-      })
-    )
-
-  # Create projections (predictions) anchored to the last observed value
-  if (trend_shape == "negative_binomial") {
-
-  future_data <- tibble::tibble(
-    year = projection_years,
-    population = population_projection
-  )
-
-  projections <- models |>
-    dplyr::mutate(
-      pred =
-        purrr::map(
-          .x = model,
-          ~ {
-
-            prediction <- stats::predict(
-              .x,
-              newdata = future_data,
-              type = "link",
-              se.fit = TRUE
+    # fits
+    models <- training_data |>
+      # Create nested tibble
+      tidyr::nest(
+        .by = dplyr::all_of(grouping_variables)) |>
+      dplyr::mutate(
+        model = purrr::map(data, ~ {
+          if (trend_shape == "log_linear") {
+            lm(log(bhd_rate) ~ year, data = .x)
+          } else if (trend_shape == "negative_binomial") {
+            MASS::glm.nb(
+              bhd ~ year + offset(log(population)),
+              data = .x
             )
-            tibble::tibble(
-              year = future_data$year,
-              population = future_data$population,
-              bhd = exp(prediction$fit),
-              bhd_lower = exp(prediction$fit - 1.96 * prediction$se.fit),
-              bhd_upper = exp(prediction$fit + 1.96 * prediction$se.fit)
-            )
+          } else {
+              lm(bhd_rate ~ year, data = .x)
           }
-        )
-    ) |>
-    tidyr::unnest(pred) |>
-    dplyr::mutate(
-      bhd_rate = bhd / population * 1E5,
-      bhd_rate_lower = bhd_lower / population * 1E5,
-      bhd_rate_upper = bhd_upper / population * 1E5,
-      bhd_rate_metric = "cases_per_100k_inhab",
-      type = "projected",
-      year = as.integer(year),
-      is_year_included_in_model = FALSE
-    )
-  } else {
-    # Create projections (predictions) anchored to the last observed value
-    projections <- models |>
-      dplyr::mutate(
-        .by = dplyr::all_of(grouping_variables),
-        # anchor point: last observed (year, rate) per stratum
-        anchor_year =
-          purrr::map_int(
-            .x = data,
-            ~ base::max(.x$year)),
-        anchor_rate =
-          purrr::map_dbl(
-            .x = data,
-            ~ .x$bhd_rate[.x$year == anchor_year])) |>
-      dplyr::mutate(
-        fit_anchor = purrr::pmap_dbl(
-          list(model, anchor_year, smear),
-          function(mod, anchor_year,smear) {
-            pred <- stats::predict(mod, newdata = data.frame(year = anchor_year))
-            if (trend_shape == "log_linear") exp(pred) *smear else pred
           }),
-        offset = anchor_rate - fit_anchor,
-        pred =
-          purrr::map(
-            .x = model,
-            ~ broom::augment(.x, newdata = bhd_projection, interval = "confidence"))) |>
-      tidyr::unnest(pred) |>
-      dplyr::mutate(
-        bhd_rate =
-          (if (trend_shape == "log_linear") exp(.fitted) * smear else .fitted) + offset,
-        bhd_rate_lower =
-          base::pmax(0, (if (trend_shape == "log_linear") exp(.lower) * smear else .lower) + offset),
-        bhd_rate_upper =
-          (if (trend_shape == "log_linear") exp(.upper) * smear else .upper) + offset,
-        bhd_rate_metric = "cases_per_100k_inhab",
-        type = "projected",
-        year = as.integer(year),
-        is_year_included_in_model = FALSE)
-  }
+
+        # Model summaries from broom:: because already in tidy form
+        tidy = purrr::map(model, broom::tidy),
+        glance = purrr::map(model,broom::glance),
+        # Smearing factor (Duan 1983) to correct back-transformation bias for log-linear;
+        # set to 1 (no-op) for linear so the same downstream formula works for both
+        smear = purrr::map_dbl(model, ~ {
+          if (trend_shape == "log_linear") mean(exp(residuals(.x))) else 1
+        })
+      )
+
+    # Create projections (predictions) anchored to the last observed value
+    if (trend_shape == "negative_binomial") {
+
+      future_data <- tibble::tibble(
+        year = projection_years,
+        population = population_projection
+      )
+
+      projections <- models |>
+        dplyr::mutate(
+          pred =
+            purrr::map(
+              .x = model,
+              ~ {
+
+                prediction <- stats::predict(
+                  .x,
+                  newdata = future_data,
+                  type = "link",
+                  se.fit = TRUE
+                )
+                tibble::tibble(
+                  year = future_data$year,
+                  population = future_data$population,
+                  bhd = exp(prediction$fit),
+                  bhd_lower = exp(prediction$fit - 1.96 * prediction$se.fit),
+                  bhd_upper = exp(prediction$fit + 1.96 * prediction$se.fit)
+                )
+              }
+            )
+        ) |>
+        tidyr::unnest(pred) |>
+        dplyr::mutate(
+          bhd_rate = bhd / population * 1E5,
+          bhd_rate_lower = bhd_lower / population * 1E5,
+          bhd_rate_upper = bhd_upper / population * 1E5,
+          bhd_rate_metric = "cases_per_100k_inhab",
+          type = "projected",
+          year = as.integer(year),
+          is_year_included_in_model = FALSE
+        )
+    } else {
+      # Create projections (predictions) anchored to the last observed value
+      projections <- models |>
+        dplyr::mutate(
+          .by = dplyr::all_of(grouping_variables),
+          # anchor point: last observed (year, rate) per stratum
+          anchor_year =
+            purrr::map_int(
+              .x = data,
+              ~ max(.x$year)),
+          anchor_rate =
+            purrr::map_dbl(
+              .x = data,
+              ~ .x$bhd_rate[.x$year == anchor_year])) |>
+        dplyr::mutate(
+          fit_anchor = purrr::pmap_dbl(
+            list(model, anchor_year, smear),
+            function(mod, anchor_year,smear) {
+              pred <- stats::predict(mod, newdata = data.frame(year = anchor_year))
+              if (trend_shape == "log_linear") exp(pred) *smear else pred
+            }),
+          offset = anchor_rate - fit_anchor,
+          pred =
+            purrr::map(
+              .x = model,
+              ~ broom::augment(.x, newdata = bhd_projection, interval = "confidence"))) |>
+        tidyr::unnest(pred) |>
+        dplyr::mutate(
+          bhd_rate =
+            (if (trend_shape == "log_linear") exp(.fitted) * smear else .fitted) + offset,
+          bhd_rate_lower =
+            pmax(0, (if (trend_shape == "log_linear") exp(.lower) * smear else .lower) + offset),
+          bhd_rate_upper =
+            (if (trend_shape == "log_linear") exp(.upper) * smear else .upper) + offset,
+          bhd_rate_metric = "cases_per_100k_inhab",
+          type = "projected",
+          year = as.integer(year),
+          is_year_included_in_model = FALSE)
+    }
 
 
-  # combined
-  # includes observed and projected (predicted) rates
-  combined <-
-    dplyr::bind_rows(
-      observed,
-      projections) |>
-    dplyr::select(
-      dplyr::all_of(grouping_variables),
-      year,
-      type,
-      bhd_rate, bhd_rate_lower, bhd_rate_upper,
-      bhd_rate_metric,
-      is_year_included_in_model) |>
-    dplyr::mutate(age_group = factor(age_group, levels = base::unique({age_group}))) |>
-    dplyr::arrange(dplyr::across(dplyr::all_of(c(grouping_variables, "year"))))
+    # combined
+    # includes observed and projected (predicted) rates
+    combined <-
+      dplyr::bind_rows(
+        observed,
+        projections) |>
+      dplyr::select(
+        dplyr::all_of(grouping_variables),
+        year,
+        type,
+        bhd_rate, bhd_rate_lower, bhd_rate_upper,
+        bhd_rate_metric,
+        is_year_included_in_model) |>
+      dplyr::mutate(age_group = factor(age_group, levels = unique({age_group}))) |>
+      dplyr::arrange(dplyr::across(dplyr::all_of(c(grouping_variables, "year"))))
 
 
-  # Compile final output in a list
-  output <- list(
-    main = combined,
-    detailed = projections
-  )
+    # Compile final output in a list
+    output <- list(
+      main = combined,
+      detailed = projections
+    )
 
-  return(output)
+    return(output)
 
   }
