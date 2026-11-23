@@ -16,7 +16,7 @@ testthat::test_that("results correct |project_bhd|linear|hand_calculation|", {
       projection_years = 2023:2025)
 
   testthat::expect_equal(
-    object = output$main$bhd_rate[output$main$type == "projected"],
+    object = output$bhd_main$bhd_rate[output$bhd_main$type == "projected"],
     expected = c(880, 890, 900)
   )
 })
@@ -36,7 +36,7 @@ testthat::test_that("results correct |project_bhd|log_linear|hand_calculation|",
       trend_shape = "log_linear")
 
   testthat::expect_equal(
-    object = output$main$bhd_rate[output$main$type == "projected"],
+    object = output$bhd_main$bhd_rate[output$bhd_main$type == "projected"],
     expected = 800 * 1.02^(8:10)
   )
 })
@@ -60,7 +60,7 @@ testthat::test_that("results correct |project_bhd|linear|anchoring|", {
         bhd = bhd,
         population = rep(100000, 8),
         year = year,
-        projection_years = 2023:2025)$main |>
+        projection_years = 2023:2025)$bhd_main |>
       dplyr::filter(type == "projected") |>
       dplyr::pull(bhd_rate),
     expected = expected
@@ -94,7 +94,7 @@ testthat::test_that("results the same |project_bhd|negative_binomial|", {
         year = year,
         projection_years = 2023:2025,
         population_projection = population_projection,
-        trend_shape = "negative_binomial")$main |>
+        trend_shape = "negative_binomial")$bhd_main |>
       dplyr::filter(type == "projected") |>
       dplyr::pull(bhd_rate),
     expected = expected_bhd / population_projection * 1E5
@@ -109,7 +109,7 @@ testthat::test_that("results the same |project_bhd|excluded_years|", {
   year <- 2015:2022
 
   projected <- function(output){
-    output$main |> dplyr::filter(type == "projected") |> dplyr::pull(bhd_rate)
+    output$bhd_main |> dplyr::filter(type == "projected") |> dplyr::pull(bhd_rate)
   }
 
   testthat::expect_equal(
@@ -153,11 +153,11 @@ testthat::test_that("results the same |project_bhd|age_group|", {
 
   testthat::expect_equal(
     object =
-      output$main |>
+      output$bhd_main |>
       dplyr::filter(type == "projected", age_group == "65+") |>
       dplyr::pull(bhd_rate),
     expected =
-      output_old$main |>
+      output_old$bhd_main |>
       dplyr::filter(type == "projected") |>
       dplyr::pull(bhd_rate)
   )
@@ -170,7 +170,7 @@ testthat::test_that("results the same |project_bhd|bhd_rate|", {
   population <- seq(100000, 107000, 1000)
 
   projected <- function(output){
-    output$main |> dplyr::filter(type == "projected") |> dplyr::pull(bhd_rate)
+    output$bhd_main |> dplyr::filter(type == "projected") |> dplyr::pull(bhd_rate)
   }
 
   testthat::expect_equal(
@@ -202,9 +202,9 @@ testthat::test_that("results correct |project_bhd|default_all|", {
 
   testthat::expect_true(
     object =
-      all(output$main$outcome == "all") &&
-      all(output$main$sex == "all") &&
-      all(output$main$age_group == "all")
+      all(output$bhd_main$outcome == "all") &&
+      all(output$bhd_main$sex == "all") &&
+      all(output$bhd_main$age_group == "all")
   )
 })
 
@@ -222,7 +222,7 @@ testthat::test_that("results correct |project_bhd|confidence_interval|", {
         year = 2015:2022,
         projection_years = 2023:2025,
         population_projection = c(108000, 109000, 110000),
-        trend_shape = trend_shape)$main |>
+        trend_shape = trend_shape)$bhd_main |>
       dplyr::filter(type == "projected")
 
     testthat::expect_true(

@@ -74,13 +74,13 @@
 #' @returns
 #' This function returns a \code{list} containing:
 #'
-#' 1) \code{main} (\code{tibble}) containing the observed and the projected
+#' 1) \code{bhd_main} (\code{tibble}) containing the observed and the projected
 #' rates (column \code{type}) by outcome, sex, age group and year, with the
 #' columns \code{bhd_rate}, \code{bhd_rate_lower}, \code{bhd_rate_upper}
 #' (95\% confidence interval of the projected rates), \code{bhd_rate_metric}
 #' and \code{is_year_included_in_model}.
 #'
-#' 2) \code{detailed} (\code{tibble}) containing the fitted models and the
+#' 2) \code{bhd_detailed} (\code{tibble}) containing the fitted models and the
 #' interim results of the projection.
 
 # EXAMPLES #####################################################################
@@ -93,7 +93,7 @@
 #'   projection_years = 2023:2025,
 #'   excluded_years = 2020 # e.g. year affected by the COVID-19 pandemic
 #' )
-#' results$main
+#' results$bhd_main
 #'
 #'
 #' @references
@@ -512,8 +512,8 @@ project_bhd <-
 
     # Compile final output in a list
     output <- list(
-      main = combined,
-      detailed = projections
+      bhd_main = combined,
+      bhd_detailed = projections
     )
 
     return(output)
