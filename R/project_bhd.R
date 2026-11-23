@@ -421,6 +421,11 @@ project_bhd <-
                   type = "link",
                   se.fit = TRUE
                 )
+                # as.vector() removes the names that predict() gives to the
+                # predictions ("1", "2", ...), which would otherwise end up
+                # in the output columns
+                prediction$fit <- as.vector(prediction$fit)
+                prediction$se.fit <- as.vector(prediction$se.fit)
                 tibble::tibble(
                   year = future_data$year,
                   population = future_data$population,
@@ -466,7 +471,11 @@ project_bhd <-
           pred =
             purrr::map(
               .x = model,
-              ~ broom::augment(.x, newdata = bhd_projection, interval = "confidence"))) |>
+              ~ broom::augment(.x, newdata = bhd_projection, interval = "confidence") |>
+                # as.vector() removes the names that predict() gives to the
+                # predictions ("1", "2", ...), which would otherwise end up
+                # in the output columns
+                dplyr::mutate(dplyr::across(c(.fitted, .lower, .upper), as.vector)))) |>
         tidyr::unnest(pred) |>
         dplyr::mutate(
           bhd_rate =
