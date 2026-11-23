@@ -2,7 +2,7 @@ project_bhd <-
   function(
     bhd = NULL,
     bhd_rate = NULL, bhd_rate_metric = NULL,
-    age_group = NULL, sex = NULL, outcome = NULL,
+    age_group = "all", sex = "all", outcome = "all",
     population = NULL,
     population_projection = NULL,
     year, projection_years,
@@ -148,10 +148,22 @@ project_bhd <-
           "bhd", "population", "bhd_rate"),
         available_vars)
 
+    # The optional arguments can also have one single value, which then
+    # applies to all observations (e.g. the default age_group = "all")
+    optional_observation_vars <- c("age_group", "sex", "outcome")
+
     observation_lengths <-
       purrr::map_int(input_args_value[observation_vars], base::length)
 
-    if (base::length(base::unique(observation_lengths)) > 1) {
+    # Number of observations, given by the arguments that are not optional
+    n_observation <-
+      base::max(observation_lengths[!observation_vars %in% optional_observation_vars])
+
+    is_valid_length <-
+      observation_lengths == n_observation |
+      (observation_vars %in% optional_observation_vars & observation_lengths == 1)
+
+    if (!base::all(is_valid_length)) {
       base::stop(
         base::paste0(
           "The vectors describing the observed data have to be identical in ",
@@ -159,11 +171,12 @@ project_bhd <-
           base::paste0(
             observation_vars, " = ", observation_lengths,
             collapse = ", "),
-          "."),
+          ". ",
+          "The optional arguments (",
+          base::paste0(optional_observation_vars, collapse = ", "),
+          ") can also have one single value."),
         call. = FALSE)
     }
-
-    n_observation <- base::unique(observation_lengths)
 
     if (!base::length(bhd_rate_metric) %in% c(0, 1, n_observation)) {
       base::stop(
@@ -207,6 +220,7 @@ project_bhd <-
   observed <- tibble::tibble(
     # Compile some of the input data in one tibble
     # tibble and not data frame to remove columns where the value is NULL
+    # (age_group, sex and outcome are always present, "all" if not entered)
     year = year,
     age_group = age_group,
     sex = sex,
