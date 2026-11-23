@@ -1,0 +1,399 @@
+# QUANTITATIVE TEST ############################################################
+
+# Hand calculation with an exactly linear trend.
+# The population is 100 000 in all years, so the rate per 100 000 inhabitants
+# equals bhd, i.e. 800, 810, ..., 870 in 2015-2022 (+10 per year).
+# The linear trend fits the data exactly, so the anchoring to the last observed
+# year changes nothing and the projected rates continue the line:
+#   2023: 880, 2024: 890, 2025: 900
+testthat::test_that("results correct |project_bhd|linear|hand_calculation|", {
+
+  output <-
+    healthiar::project_bhd(
+      bhd = seq(800, 870, 10),
+      population = rep(100000, 8),
+      year = 2015:2022,
+      projection_years = 2023:2025)
+
+  testthat::expect_equal(
+    object = output$main$bhd_rate[output$main$type == "projected"],
+    expected = c(880, 890, 900)
+  )
+})
+
+# Hand calculation with an exactly log-linear trend (+2% per year).
+# The log-linear trend fits the data exactly, so all residuals are 0, the
+# smearing factor is exp(0) = 1 and the projected rates continue the trend:
+#   2023: 800 * 1.02^8, 2024: 800 * 1.02^9, 2025: 800 * 1.02^10
+testthat::test_that("results correct |project_bhd|log_linear|hand_calculation|", {
+
+  output <-
+    healthiar::project_bhd(
+      bhd = 800 * 1.02^(0:7),
+      population = rep(100000, 8),
+      year = 2015:2022,
+      projection_years = 2023:2025,
+      trend_shape = "log_linear")
+
+  testthat::expect_equal(
+    object = output$main$bhd_rate[output$main$type == "projected"],
+    expected = 800 * 1.02^(8:10)
+  )
+})
+
+# With noisy data, the linear projection is the fitted trend shifted so that
+# it passes through the rate of the last observed year (anchoring)
+testthat::test_that("results correct |project_bhd|linear|anchoring|", {
+
+  bhd <- c(820, 815, 830, 825, 840, 835, 870, 860)
+  year <- 2015:2022
+
+  # Linear trend fitted by hand and shifted to the last observed rate
+  fit <- stats::lm(bhd ~ year)
+  shift <- bhd[8] - stats::predict(fit, newdata = data.frame(year = 2022))
+  expected <-
+    unname(stats::predict(fit, newdata = data.frame(year = 2023:2025)) + shift)
+
+  testthat::expect_equal(
+    object =
+      healthiar::project_bhd(
+        bhd = bhd,
+        population = rep(100000, 8),
+        year = year,
+        projection_years = 2023:2025)$main |>
+      dplyr::filter(type == "projected") |>
+      dplyr::pull(bhd_rate),
+    expected = expected
+  )
+})
+
+# The negative binomial projection is the prediction of a negative binomial
+# regression of the cases on the year with log(population) as offset.
+# The cases are overdispersed (variance > mean), as expected for this model.
+# Otherwise the dispersion parameter cannot be estimated
+# (warning "iteration limit reached")
+testthat::test_that("results the same |project_bhd|negative_binomial|", {
+
+  bhd <- c(820, 740, 910, 780, 900, 790, 960, 850)
+  population <- seq(100000, 107000, 1000)
+  year <- 2015:2022
+  population_projection <- c(108000, 109000, 110000)
+
+  fit <- MASS::glm.nb(bhd ~ year + offset(log(population)))
+  expected_bhd <-
+    unname(stats::predict(
+      fit,
+      newdata = data.frame(year = 2023:2025, population = population_projection),
+      type = "response"))
+
+  testthat::expect_equal(
+    object =
+      healthiar::project_bhd(
+        bhd = bhd,
+        population = population,
+        year = year,
+        projection_years = 2023:2025,
+        population_projection = population_projection,
+        trend_shape = "negative_binomial")$main |>
+      dplyr::filter(type == "projected") |>
+      dplyr::pull(bhd_rate),
+    expected = expected_bhd / population_projection * 1E5
+  )
+})
+
+# An excluded year must not influence the projection, i.e. the result has to
+# be the same as if that year had not been entered
+testthat::test_that("results the same |project_bhd|excluded_years|", {
+
+  bhd <- c(820, 815, 830, 825, 840, 600, 870, 860) # 2020 is an outlier
+  year <- 2015:2022
+
+  projected <- function(output){
+    output$main |> dplyr::filter(type == "projected") |> dplyr::pull(bhd_rate)
+  }
+
+  testthat::expect_equal(
+    object =
+      projected(healthiar::project_bhd(
+        bhd = bhd,
+        population = rep(100000, 8),
+        year = year,
+        projection_years = 2023:2025,
+        excluded_years = 2020)),
+    expected =
+      projected(healthiar::project_bhd(
+        bhd = bhd[year != 2020],
+        population = rep(100000, 7),
+        year = year[year != 2020],
+        projection_years = 2023:2025))
+  )
+})
+
+# A separate trend is fitted for each age group, so the result for each age
+# group has to be the same as when projecting it alone
+testthat::test_that("results the same |project_bhd|age_group|", {
+
+  bhd_young <- c(820, 815, 830, 825, 840, 835, 870, 860)
+  bhd_old <- c(3000, 3100, 3050, 3200, 3150, 3300, 3250, 3400)
+
+  output <-
+    healthiar::project_bhd(
+      bhd = c(bhd_young, bhd_old),
+      population = rep(100000, 16),
+      year = rep(2015:2022, 2),
+      age_group = rep(c("0-64", "65+"), each = 8),
+      projection_years = 2023:2025)
+
+  output_old <-
+    healthiar::project_bhd(
+      bhd = bhd_old,
+      population = rep(100000, 8),
+      year = 2015:2022,
+      projection_years = 2023:2025)
+
+  testthat::expect_equal(
+    object =
+      output$main |>
+      dplyr::filter(type == "projected", age_group == "65+") |>
+      dplyr::pull(bhd_rate),
+    expected =
+      output_old$main |>
+      dplyr::filter(type == "projected") |>
+      dplyr::pull(bhd_rate)
+  )
+})
+
+# Entering the rates instead of the cases has to give the same projected rates
+testthat::test_that("results the same |project_bhd|bhd_rate|", {
+
+  bhd <- c(820, 815, 830, 825, 840, 835, 870, 860)
+  population <- seq(100000, 107000, 1000)
+
+  projected <- function(output){
+    output$main |> dplyr::filter(type == "projected") |> dplyr::pull(bhd_rate)
+  }
+
+  testthat::expect_equal(
+    object =
+      projected(healthiar::project_bhd(
+        bhd_rate = bhd / population * 1E5,
+        bhd_rate_metric = "cases_per_100k_inhab",
+        year = 2015:2022,
+        projection_years = 2023:2025)),
+    expected =
+      projected(healthiar::project_bhd(
+        bhd = bhd,
+        population = population,
+        year = 2015:2022,
+        projection_years = 2023:2025))
+  )
+})
+
+# Without age_group, sex and outcome, the default "all" is used,
+# as in attribute_health() and downscale_bhd()
+testthat::test_that("results correct |project_bhd|default_all|", {
+
+  output <-
+    healthiar::project_bhd(
+      bhd = seq(800, 870, 10),
+      population = rep(100000, 8),
+      year = 2015:2022,
+      projection_years = 2023:2025)
+
+  testthat::expect_true(
+    object =
+      all(output$main$outcome == "all") &&
+      all(output$main$sex == "all") &&
+      all(output$main$age_group == "all")
+  )
+})
+
+# The confidence interval of the projected rates has to contain the
+# projected rate, for all three shapes of the time trend
+testthat::test_that("results correct |project_bhd|confidence_interval|", {
+
+  for (trend_shape in c("linear", "log_linear", "negative_binomial")) {
+
+    projected <-
+      healthiar::project_bhd(
+        # Overdispersed cases (see negative binomial test above)
+        bhd = c(820, 740, 910, 780, 900, 790, 960, 850),
+        population = seq(100000, 107000, 1000),
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        population_projection = c(108000, 109000, 110000),
+        trend_shape = trend_shape)$main |>
+      dplyr::filter(type == "projected")
+
+    testthat::expect_true(
+      object =
+        all(projected$bhd_rate_lower <= projected$bhd_rate) &&
+        all(projected$bhd_rate <= projected$bhd_rate_upper)
+    )
+  }
+})
+
+# ERROR OR WARNING ########
+## ERROR #########
+
+testthat::test_that("error if year or projection_years missing|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population = rep(100000, 8),
+        year = 2015:2022), # projection_years missing
+    regexp = "year and projection_years have to be provided."
+  )
+})
+
+testthat::test_that("error if not numeric|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = as.character(seq(800, 870, 10)), # should be numeric
+        population = rep(100000, 8),
+        year = 2015:2022,
+        projection_years = 2023:2025),
+    regexp = "bhd must contain numeric value"
+  )
+})
+
+testthat::test_that("error if year not whole number|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population = rep(100000, 8),
+        year = 2015:2022,
+        projection_years = 2023.5), # not a whole number
+    regexp = "projection_years must contain whole numeric value"
+  )
+})
+
+testthat::test_that("error if bhd lower than 0|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = c(-800, seq(810, 870, 10)), # negative value
+        population = rep(100000, 8),
+        year = 2015:2022,
+        projection_years = 2023:2025),
+    regexp = "The value\\(s\\) of bhd cannot be lower than 0."
+  )
+})
+
+testthat::test_that("error if population is 0|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population = c(0, rep(100000, 7)), # 0 should not be there
+        year = 2015:2022,
+        projection_years = 2023:2025),
+    regexp = "The value\\(s\\) of population must be higher than 0."
+  )
+})
+
+testthat::test_that("error if trend_shape not an option|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population = rep(100000, 8),
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        trend_shape = "quadratic"), # not an option
+    regexp = "trend_shape has to be one of: linear, log_linear, negative_binomial."
+  )
+})
+
+testthat::test_that("error if both cases and rates|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population = rep(100000, 8),
+        bhd_rate = seq(800, 870, 10), # either cases or rates
+        bhd_rate_metric = "cases_per_100k_inhab",
+        year = 2015:2022,
+        projection_years = 2023:2025),
+    regexp = "not both"
+  )
+})
+
+testthat::test_that("error if neither cases nor rates|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10), # population missing
+        year = 2015:2022,
+        projection_years = 2023:2025),
+    regexp = "Both of a pair are needed"
+  )
+})
+
+testthat::test_that("error if different length|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population = rep(100000, 7), # one value missing
+        year = 2015:2022,
+        projection_years = 2023:2025),
+    regexp = "The vectors describing the observed data have to be identical in length"
+  )
+})
+
+testthat::test_that("error if population_projection has different length|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population = rep(100000, 8),
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        population_projection = c(100000, 100000), # one value missing
+        trend_shape = "negative_binomial"),
+    regexp = "population_projection has to be as long as projection_years"
+  )
+})
+
+testthat::test_that("error if negative_binomial without population_projection|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population = rep(100000, 8),
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        trend_shape = "negative_binomial"), # population_projection missing
+    regexp = "requires population_projection"
+  )
+})
+
+testthat::test_that("error if negative_binomial with rates|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd_rate = seq(800, 870, 10),
+        bhd_rate_metric = "cases_per_100k_inhab",
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        population_projection = rep(100000, 3),
+        trend_shape = "negative_binomial"), # requires cases
+    regexp = "it cannot be fitted on bhd_rate"
+  )
+})
