@@ -112,12 +112,19 @@ entered with different age groups. Before the calculation, all three are
 aggregated to the finest age groups that are common to all of them, i.e.
 the age groups whose limits are present in all input data. E.g. age groups
 starting at c(0, 15, 65) and c(0, 10, 20, 65) result in age groups starting
-at c(0, 65). The youngest age group has to start at the same age in all
-input data.
+at c(0, 65).
 
-If several outcomes are entered, the common age groups are determined for
-each outcome separately. The age groups of one outcome therefore do not
-make the age groups of another one coarser.
+The baseline health data can start at a higher age than the population,
+e.g. if they are only available for adults. The younger age groups of the
+population are then not used (with a warning). This requires that the
+youngest age of the baseline health data is the start of an age group of
+the population. The population of the macro and the micro units has to
+start at the same age, and it cannot start at a higher age than the
+baseline health data.
+
+If several outcomes are entered, the common age groups (and the age range)
+are determined for each outcome separately. The age groups of one outcome
+therefore do not make the age groups of another one coarser.
 
 \strong{Several micro units}
 

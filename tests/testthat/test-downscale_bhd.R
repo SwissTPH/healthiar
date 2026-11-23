@@ -188,6 +188,61 @@ testthat::test_that("results the same |downscale_bhd|for_attribute|", {
   )
 })
 
+# If bhd_macro starts at a higher age than the population, the younger age
+# groups of the population are not used. The result has to be the same as if
+# the population had been entered from that age on
+testthat::test_that("results the same |downscale_bhd|bhd_starts_later|", {
+
+  testthat::expect_equal(
+    object =
+      suppressWarnings(
+        healthiar::downscale_bhd(
+          age_group_pop_macro = c(0, 15, 65),
+          population_macro = c(200000, 600000, 150000),
+          age_group_bhd_macro = c(15, 65), # starts at 15
+          bhd_macro = c(1500, 7000),
+          age_group_micro = c(0, 15, 65),
+          population_micro = c(2000, 6000, 3000))),
+    expected =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(15, 65),
+        population_macro = c(600000, 150000),
+        age_group_bhd_macro = c(15, 65),
+        bhd_macro = c(1500, 7000),
+        age_group_micro = c(15, 65),
+        population_micro = c(6000, 3000))
+  )
+})
+
+# With several outcomes, the age range is determined for each outcome
+# separately: the deaths keep the age group 0, the hospital admissions
+# (from age 15) do not use the population below 15
+testthat::test_that("results the same |downscale_bhd|outcome_starts_later|", {
+
+  output <-
+    suppressWarnings(
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65, 15, 65),
+        bhd_macro = c(100, 1500, 7000, 3000, 9000),
+        outcome = c("deaths", "deaths", "deaths",
+                    "hospital_admissions", "hospital_admissions"),
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 3000)))
+
+  testthat::expect_equal(
+    object = output$age_group,
+    expected = c(0, 15, 65, 15, 65)
+  )
+
+  testthat::expect_equal(
+    object = output$bhd_micro,
+    expected = c(100 * 2000 / 200000, 1500 * 6000 / 600000, 7000 * 3000 / 150000,
+                 3000 * 6000 / 600000, 9000 * 3000 / 150000)
+  )
+})
+
 # ERROR OR WARNING ########
 ## ERROR #########
 
@@ -374,11 +429,56 @@ testthat::test_that("error if youngest age group differs|downscale_bhd", {
         bhd_macro = c(100, 1500, 7000),
         age_group_micro = c(5, 15, 65), # starts at 5 instead of 0
         population_micro = c(2000, 6000, 3000)),
-    regexp = "The youngest age group must start at the same age"
+    regexp = "The youngest age group must start at the same age in age_group_pop_macro and age_group_micro"
+  )
+})
+
+testthat::test_that("error if population starts later than bhd_macro|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(15, 65), # starts at 15
+        population_macro = c(600000, 150000),
+        age_group_bhd_macro = c(0, 15, 65), # starts at 0
+        bhd_macro = c(100, 1500, 7000),
+        age_group_micro = c(15, 65),
+        population_micro = c(6000, 3000)),
+    regexp = "The population starts at age 15, but bhd_macro starts at age 0"
+  )
+})
+
+testthat::test_that("error if bhd_macro starts within an age group of the population|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(30, 65), # 30 is within the age group 15-64
+        bhd_macro = c(1500, 7000),
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 3000)),
+    regexp = "bhd_macro starts at age 30, which is not the start of an age group"
   )
 })
 
 ## WARNING #########
+
+testthat::test_that("warning if population restricted to age range of bhd_macro|downscale_bhd", {
+
+  testthat::expect_warning(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, 600000, 150000),
+        age_group_bhd_macro = c(15, 65), # starts at 15
+        bhd_macro = c(1500, 7000),
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 3000)),
+    regexp = "bhd_macro starts at age 15. The age groups of population_macro and population_micro below 15 were not used."
+  )
+})
 
 testthat::test_that("warning if population_micro larger than population_macro|downscale_bhd", {
 

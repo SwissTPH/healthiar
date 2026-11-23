@@ -80,12 +80,19 @@
 #' aggregated to the finest age groups that are common to all of them, i.e.
 #' the age groups whose limits are present in all input data. E.g. age groups
 #' starting at c(0, 15, 65) and c(0, 10, 20, 65) result in age groups starting
-#' at c(0, 65). The youngest age group has to start at the same age in all
-#' input data.
+#' at c(0, 65).
 #'
-#' If several outcomes are entered, the common age groups are determined for
-#' each outcome separately. The age groups of one outcome therefore do not
-#' make the age groups of another one coarser.
+#' The baseline health data can start at a higher age than the population,
+#' e.g. if they are only available for adults. The younger age groups of the
+#' population are then not used (with a warning). This requires that the
+#' youngest age of the baseline health data is the start of an age group of
+#' the population. The population of the macro and the micro units has to
+#' start at the same age, and it cannot start at a higher age than the
+#' baseline health data.
+#'
+#' If several outcomes are entered, the common age groups (and the age range)
+#' are determined for each outcome separately. The age groups of one outcome
+#' therefore do not make the age groups of another one coarser.
 #'
 #' \strong{Several micro units}
 #'
@@ -346,29 +353,119 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
   # age groups (see below) are determined for each outcome separately.
   # Otherwise an outcome with coarse age groups (e.g. hospital admissions
   # only for c(0, 65)) would make the age groups of all other outcomes coarser
-  downscale_one_outcome <- function(macro_input_bhd){
+  downscale_one_outcome <- function(macro_input_bhd, outcome_name){
+
+    # Text to name the outcome in the messages below (only if entered)
+    for_outcome <-
+      if (outcome_name == "all") "" else paste0(" for outcome \"", outcome_name, "\"")
+
+    ## Age range of population and bhd ####
+
+    # Youngest age of each data set, sex and micro unit separately
+    first_ages_pop <-
+      c(tapply(macro_input_pop$age_group, macro_input_pop$sex, min),
+        tapply(micro_input$age_group,
+               paste(micro_input$geo_id_micro, micro_input$sex),
+               min))
+
+    first_ages_bhd <-
+      tapply(macro_input_bhd$age_group, macro_input_bhd$sex, min)
+
+    ## error_if_population_starts_at_different_ages
+    # The population of the macro and the micro units is expected to cover
+    # the same ages. A different start points to an error in the data
+    if (dplyr::n_distinct(first_ages_pop) != 1) {
+      stop(
+        paste0("The youngest age group must start at the same age in ",
+               "age_group_pop_macro and age_group_micro ",
+               "(for all sexes and micro units). ",
+               "The youngest age groups entered start at: ",
+               toString(sort(unique(first_ages_pop))), "."),
+        call. = FALSE)
+    }
+
+    ## error_if_bhd_starts_at_different_ages
+    if (dplyr::n_distinct(first_ages_bhd) != 1) {
+      stop(
+        paste0("The youngest age group of age_group_bhd_macro must start ",
+               "at the same age for all sexes", for_outcome, ". ",
+               "The youngest age groups entered start at: ",
+               toString(sort(unique(first_ages_bhd))), "."),
+        call. = FALSE)
+    }
+
+    # as.vector() because tapply() returns an array, which cannot be compared
+    # with the age groups (a vector) in dplyr::filter() below
+    first_age_pop <- unique(as.vector(first_ages_pop))
+    first_age_bhd <- unique(as.vector(first_ages_bhd))
+
+    ## error_if_population_starts_later_than_bhd
+    # No rates can be obtained for the ages without population.
+    # The bhd of these ages are not dropped automatically, because a later
+    # start of the population can also point to an error in the data
+    if (first_age_pop > first_age_bhd) {
+      stop(
+        paste0("The population starts at age ", first_age_pop,
+               ", but bhd_macro starts at age ", first_age_bhd, for_outcome, ". ",
+               "The population must start at the same age as bhd_macro or earlier. ",
+               "Please remove the age groups below ", first_age_pop,
+               " from bhd_macro or enter the population from age ",
+               first_age_bhd, " on."),
+        call. = FALSE)
+    }
+
+    ## Restrict the population to the age range of bhd
+    # bhd are often only available for some ages (e.g. adults), whereas the
+    # population is available from age 0. The younger age groups of the
+    # population are then not used for this outcome
+    if (first_age_pop < first_age_bhd) {
+
+      ## error_if_bhd_starts_within_age_group_of_population
+      # Otherwise an age group of the population would have to be split
+      is_limit_in_all_pop <-
+        all(c(tapply(macro_input_pop$age_group, macro_input_pop$sex,
+                     \(x) first_age_bhd %in% x),
+              tapply(micro_input$age_group,
+                     paste(micro_input$geo_id_micro, micro_input$sex),
+                     \(x) first_age_bhd %in% x)))
+
+      if (!is_limit_in_all_pop) {
+        stop(
+          paste0("bhd_macro starts at age ", first_age_bhd, for_outcome,
+                 ", which is not the start of an age group in ",
+                 "age_group_pop_macro and age_group_micro. ",
+                 "The population can only be restricted to the ages of ",
+                 "bhd_macro if age ", first_age_bhd,
+                 " is the start of an age group of the population."),
+          call. = FALSE)
+      }
+
+      ## warning_if_population_restricted
+      warning(
+        paste0("bhd_macro starts at age ", first_age_bhd, for_outcome, ". ",
+               "The age groups of population_macro and population_micro ",
+               "below ", first_age_bhd, " were not used",
+               if (outcome_name != "all") " for this outcome", "."),
+        call. = FALSE)
+
+      # Local copies, so that the other outcomes keep the whole population
+      macro_input_pop <-
+        dplyr::filter(macro_input_pop, age_group >= first_age_bhd)
+      micro_input <-
+        dplyr::filter(micro_input, age_group >= first_age_bhd)
+    }
+
+    ## Common age groups ####
 
     # Age groups of each data set, sex and micro unit separately,
-    # because the age groups may differ between them
+    # because the age groups may differ between them.
+    # After the checks above, all of them start at the same age
     age_groups_by_subgroup <-
       c(split(macro_input_pop$age_group, macro_input_pop$sex),
         split(macro_input_bhd$age_group, macro_input_bhd$sex),
         split(micro_input$age_group,
               list(micro_input$geo_id_micro, micro_input$sex),
               drop = TRUE))
-
-    # Error if the youngest age group does not start at the same age
-    # Otherwise the ages below the youngest common age would not belong
-    # to any common age group
-    first_ages <- purrr::map_dbl(age_groups_by_subgroup, min)
-
-    if (dplyr::n_distinct(first_ages) != 1) {
-      stop(
-        paste0("The youngest age group must start at the same age in ",
-               "age_group_pop_macro, age_group_bhd_macro and age_group_micro ",
-               "(for all sexes and micro units)."),
-        call. = FALSE)
-    }
 
     # The common age groups are those whose limits are present in all data sets.
     # The intersection is taken for each data set, sex and micro unit separately.
@@ -454,12 +551,18 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
   # .id adds the name of each table (i.e. the outcome) as first column.
   # The outcome column is removed from the input of downscale_one_outcome()
   # because it is identical in all rows there
+  macro_input_bhd_by_outcome <-
+    split(dplyr::select(macro_input_bhd, -outcome), macro_input_bhd$outcome)
+
   downscaled_bhd <-
-    split(dplyr::select(macro_input_bhd, -outcome), macro_input_bhd$outcome) |>
     # lapply() and not purrr::map(), because purrr::map() wraps the error
     # messages of downscale_one_outcome() in technical information
     # ("In index: 1. With name: all. Caused by error: ...")
-    lapply(downscale_one_outcome) |>
+    lapply(names(macro_input_bhd_by_outcome),
+           \(outcome_name) downscale_one_outcome(
+             macro_input_bhd = macro_input_bhd_by_outcome[[outcome_name]],
+             outcome_name = outcome_name)) |>
+    stats::setNames(names(macro_input_bhd_by_outcome)) |>
     dplyr::bind_rows(.id = "outcome") |>
     # Copy columns to indicate which ones are to be used in attribute_... functions
     # (as in prepare_lifetable())
