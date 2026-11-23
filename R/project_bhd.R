@@ -6,6 +6,35 @@
 #' years to later years by fitting a time trend, e.g. to bridge the gap between
 #' the last year with available data and the year of the assessment.
 
+# ARGUMENTS ####################################################################
+#' @param bhd \code{Numeric vector} referring to the observed baseline health
+#' data (e.g. number of deaths) by year (and age group, sex and outcome).
+#' To be entered together with \code{population}, as an alternative to
+#' \code{bhd_rate} and \code{bhd_rate_metric}.
+#' @param population \code{Numeric vector} referring to the population of the
+#' observed years (one value per element of \code{bhd}).
+#' @param bhd_rate \code{Numeric vector} referring to the observed baseline
+#' health data expressed as rates by year (and age group, sex and outcome).
+#' To be entered together with \code{bhd_rate_metric}, as an alternative to
+#' \code{bhd} and \code{population}.
+#' @param bhd_rate_metric \code{String} or \code{string vector} specifying the
+#' metric of \code{bhd_rate}, e.g. "cases_per_100k_inhab".
+#' @param age_group,sex,outcome \code{String vector} specifying the age group,
+#' sex and health outcome of each observation, respectively. A separate trend
+#' is fitted for each combination of them. Default: "all", i.e. no
+#' stratification. \emph{Optional arguments.}
+#' @param year \code{Numeric vector} referring to the year of each observation.
+#' @param projection_years \code{Numeric vector} specifying the years to be
+#' projected.
+#' @param excluded_years \code{Numeric vector} (optional) specifying observed
+#' years that are not used to fit the trend, e.g. years affected by the
+#' COVID-19 pandemic.
+#' @param population_projection \code{Numeric vector} referring to the
+#' population of the projected years (one value per element of
+#' \code{projection_years}). Required for \code{trend_shape = "negative_binomial"}.
+#' @param trend_shape \code{String} specifying the shape of the time trend.
+#' Options: "linear" (default), "log_linear", "negative_binomial" (see Details).
+
 #' @author Adrian Aebi
 
 #' @export

@@ -19,6 +19,44 @@ project_bhd(
   trend_shape = "linear"
 )
 }
+\arguments{
+\item{bhd}{\code{Numeric vector} referring to the observed baseline health
+data (e.g. number of deaths) by year (and age group, sex and outcome).
+To be entered together with \code{population}, as an alternative to
+\code{bhd_rate} and \code{bhd_rate_metric}.}
+
+\item{bhd_rate}{\code{Numeric vector} referring to the observed baseline
+health data expressed as rates by year (and age group, sex and outcome).
+To be entered together with \code{bhd_rate_metric}, as an alternative to
+\code{bhd} and \code{population}.}
+
+\item{bhd_rate_metric}{\code{String} or \code{string vector} specifying the
+metric of \code{bhd_rate}, e.g. "cases_per_100k_inhab".}
+
+\item{age_group, sex, outcome}{\code{String vector} specifying the age group,
+sex and health outcome of each observation, respectively. A separate trend
+is fitted for each combination of them. Default: "all", i.e. no
+stratification. \emph{Optional arguments.}}
+
+\item{population}{\code{Numeric vector} referring to the population of the
+observed years (one value per element of \code{bhd}).}
+
+\item{population_projection}{\code{Numeric vector} referring to the
+population of the projected years (one value per element of
+\code{projection_years}). Required for \code{trend_shape = "negative_binomial"}.}
+
+\item{year}{\code{Numeric vector} referring to the year of each observation.}
+
+\item{projection_years}{\code{Numeric vector} specifying the years to be
+projected.}
+
+\item{excluded_years}{\code{Numeric vector} (optional) specifying observed
+years that are not used to fit the trend, e.g. years affected by the
+COVID-19 pandemic.}
+
+\item{trend_shape}{\code{String} specifying the shape of the time trend.
+Options: "linear" (default), "log_linear", "negative_binomial" (see Details).}
+}
 \description{
 This function projects baseline health data (e.g. deaths) from observed
 years to later years by fitting a time trend, e.g. to bridge the gap between
