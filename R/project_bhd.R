@@ -2,13 +2,13 @@ project_bhd <-
   function(
     bhd = NULL,
     bhd_rate = NULL, bhd_rate_metric = NULL,
-    age_group = NULL, sex = NULL, health_outcome = NULL,
+    age_group = NULL, sex = NULL, outcome = NULL,
     population = NULL,
     population_projection = NULL,
     year, projection_years,
     excluded_years = NULL,
     shape = "linear"){
-    #shape takes the following options: "linear", "log-linear", "negative-binomial"
+    #shape takes the following options: "linear", "log_linear", "negative_binomial"
     #LINEAR: use if bhd values can be zero
     #LOG-LINEAR: use for strictly positive bhd values
     #NEGATIVE-BINOMIAL: use in data with many zeros and/or overdispersion, requires cases (not rates), population and population projections.
@@ -110,7 +110,7 @@ project_bhd <-
     }
 
     # shape has to be one of the implemented options
-    shape_options <- c("linear", "log-linear", "negative-binomial")
+    shape_options <- c("linear", "log_linear", "negative_binomial")
 
     if (base::length(shape) != 1 || !shape %in% shape_options) {
       base::stop(
@@ -144,7 +144,7 @@ project_bhd <-
     # bhd_rate_metric excluded: usually one value for all observations
     observation_vars <-
       base::intersect(
-        c("year", "age_group", "sex", "health_outcome",
+        c("year", "age_group", "sex", "outcome",
           "bhd", "population", "bhd_rate"),
         available_vars)
 
@@ -186,17 +186,17 @@ project_bhd <-
     }
 
     # Fitted on cases with a population offset
-    if (shape == "negative-binomial") {
+    if (shape == "negative_binomial") {
       if (!has_cases) {
         base::stop(
           base::paste0(
-            "shape = \"negative-binomial\" requires bhd and population ",
+            "shape = \"negative_binomial\" requires bhd and population ",
             "(cases), it cannot be fitted on bhd_rate."),
           call. = FALSE)
       }
       if (base::is.null(population_projection)) {
         base::stop(
-          "shape = \"negative-binomial\" requires population_projection.",
+          "shape = \"negative_binomial\" requires population_projection.",
           call. = FALSE)
       }
     }
@@ -210,7 +210,7 @@ project_bhd <-
     year = year,
     age_group = age_group,
     sex = sex,
-    health_outcome = health_outcome,
+    outcome = outcome,
     bhd = bhd,
     population = population,
     bhd_rate = bhd_rate,
@@ -245,7 +245,7 @@ project_bhd <-
   # This variable will be used often below
   # Using intersect() to ignore variables that are not present
   grouping_variables <- base::intersect(
-    c("health_outcome", "sex", "age_group"),
+    c("outcome", "sex", "age_group"),
     base::colnames(training_data)
     )
 
@@ -257,9 +257,9 @@ project_bhd <-
       .by = dplyr::all_of(grouping_variables)) |>
     dplyr::mutate(
       model = purrr::map(data, ~ {
-        if (shape == "log-linear") {
+        if (shape == "log_linear") {
           lm(log(bhd_rate) ~ year, data = .x)
-        } else if (shape == "negative-binomial") {
+        } else if (shape == "negative_binomial") {
           MASS::glm.nb(
             bhd ~ year + offset(log(population)),
             data = .x
@@ -275,12 +275,12 @@ project_bhd <-
       # Smearing factor (Duan 1983) to correct back-transformation bias for log-linear;
       # set to 1 (no-op) for linear so the same downstream formula works for both
       smear = purrr::map_dbl(model, ~ {
-        if (shape == "log-linear") mean(exp(residuals(.x))) else 1
+        if (shape == "log_linear") mean(exp(residuals(.x))) else 1
       })
     )
 
   # Create projections (predictions) anchored to the last observed value
-  if (shape == "negative-binomial") {
+  if (shape == "negative_binomial") {
 
   future_data <- tibble::tibble(
     year = projection_years,
@@ -339,7 +339,7 @@ project_bhd <-
           list(model, anchor_year, smear),
           function(mod, anchor_year,smear) {
             pred <- stats::predict(mod, newdata = data.frame(year = anchor_year))
-            if (shape == "log-linear") exp(pred) *smear else pred
+            if (shape == "log_linear") exp(pred) *smear else pred
           }),
         offset = anchor_rate - fit_anchor,
         pred =
@@ -349,11 +349,11 @@ project_bhd <-
       tidyr::unnest(pred) |>
       dplyr::mutate(
         bhd_rate =
-          (if (shape == "log-linear") exp(.fitted) * smear else .fitted) + offset,
+          (if (shape == "log_linear") exp(.fitted) * smear else .fitted) + offset,
         bhd_rate_lower =
-          base::pmax(0, (if (shape == "log-linear") exp(.lower) * smear else .lower) + offset),
+          base::pmax(0, (if (shape == "log_linear") exp(.lower) * smear else .lower) + offset),
         bhd_rate_upper =
-          (if (shape == "log-linear") exp(.upper) * smear else .upper) + offset,
+          (if (shape == "log_linear") exp(.upper) * smear else .upper) + offset,
         bhd_rate_metric = "cases_per_100k_inhab",
         type = "projected",
         year = as.integer(year),
