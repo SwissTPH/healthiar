@@ -457,3 +457,20 @@ testthat::test_that("error if several metrics in one group|project_bhd", {
     regexp = "bhd_rate_metric must be the same for all years"
   )
 })
+
+## WARNING #########
+
+# A straight line has no lower limit, so a small and falling rate is projected
+# below 0 with trend_shape = "linear" (10, 8, 7, 5, 3 → about -1.7 per year)
+testthat::test_that("warning if projected rates below 0|project_bhd", {
+
+  testthat::expect_warning(
+    object =
+      healthiar::project_bhd(
+        bhd = c(10, 8, 7, 5, 3),
+        population = rep(100000, 5),
+        year = 2018:2022,
+        projection_years = 2023:2025),
+    regexp = "Projected rates below 0 for: outcome = all, sex = all, age_group = all"
+  )
+})

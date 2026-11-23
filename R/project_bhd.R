@@ -46,7 +46,8 @@
 #' available:
 #' \itemize{
 #'  \item \code{"linear"}: linear regression of the rate on the year.
-#'  Applicable if the baseline health data can be zero.
+#'  Applicable if the baseline health data can be zero. Small and falling
+#'  rates can be projected below 0 (with a warning).
 #'  \item \code{"log_linear"}: linear regression of the logarithm of the rate
 #'  on the year, i.e. a constant relative change per year. Only applicable to
 #'  strictly positive rates. The back-transformation from the logarithm is
@@ -505,6 +506,33 @@ project_bhd <-
           type = "projected",
           year = as.integer(year),
           is_year_included_in_model = FALSE)
+    }
+
+    ## warning_if_negative_rates
+    # A straight line has no lower limit, so small and falling rates can be
+    # projected below 0 (mainly with "linear"). This is not a calculation
+    # error but a sign that the shape of the trend does not fit the data.
+    # The rates are not set to 0, because that would hide the problem
+    is_negative_rate <- projections$bhd_rate < 0
+
+    if (any(is_negative_rate)) {
+
+      negative_groups <-
+        projections[is_negative_rate, grouping_variables] |>
+        dplyr::distinct()
+
+      group_labels <-
+        apply(negative_groups, 1, \(x) paste0(names(x), " = ", x, collapse = ", "))
+
+      warning(
+        paste0("Projected rates below 0 for: ",
+               paste0(group_labels, collapse = "; "), ". ",
+               if (trend_shape == "linear") {
+                 "Consider trend_shape = \"log_linear\" or \"quasi_poisson\", which assume a relative change per year."
+               } else {
+                 "Please check the observed data."
+               }),
+        call. = FALSE)
     }
 
 

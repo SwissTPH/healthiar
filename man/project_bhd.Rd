@@ -83,7 +83,8 @@ the rates of \code{projection_years}. Three shapes of the time trend are
 available:
 \itemize{
  \item \code{"linear"}: linear regression of the rate on the year.
- Applicable if the baseline health data can be zero.
+ Applicable if the baseline health data can be zero. Small and falling
+ rates can be projected below 0 (with a warning).
  \item \code{"log_linear"}: linear regression of the logarithm of the rate
  on the year, i.e. a constant relative change per year. Only applicable to
  strictly positive rates. The back-transformation from the logarithm is
