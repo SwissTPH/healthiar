@@ -114,13 +114,8 @@ project_bhd <-
     year, projection_years,
     excluded_years = NULL,
     trend_shape = "linear"){
-    #trend_shape takes the following options: "linear", "log_linear", "negative_binomial"
-    #LINEAR: use if bhd values can be zero
-    #LOG-LINEAR: use for strictly positive bhd values
-    #NEGATIVE-BINOMIAL: use in data with many zeros and/or overdispersion, requires cases (not rates), population and population projections.
 
-    # Data validation ###########################################################
-    # Same structure as in healthiar functions, e.g. socialize()
+    # DATA VALIDATION ######
 
     # year and projection_years have no default
     if (missing(year) || missing(projection_years)) {
@@ -320,6 +315,8 @@ project_bhd <-
       }
     }
 
+    # COMPILE OBSERVED DATA ####
+
     bhd_projection <- tibble::tibble(year = projection_years)
 
     # all observed data
@@ -357,7 +354,7 @@ project_bhd <-
           !year %in% excluded_years
       )
 
-    # training subset (excludes years flagged as COVID-years)
+    # training subset (excludes excluded_years, e.g. years affected by COVID-19)
     training_data <- observed |>
       dplyr::filter(is_year_included_in_model)
 
@@ -370,7 +367,9 @@ project_bhd <-
       )
 
 
-    # fits
+    # FIT TRENDS ####
+
+    # One model per combination of outcome, sex and age group
     models <- training_data |>
       # Create nested tibble
       tidyr::nest(
@@ -399,7 +398,9 @@ project_bhd <-
         })
       )
 
-    # Create projections (predictions) anchored to the last observed value
+    # PROJECT ####
+
+    # Create projections (predictions)
     if (trend_shape == "negative_binomial") {
 
       future_data <- tibble::tibble(
@@ -480,6 +481,8 @@ project_bhd <-
           is_year_included_in_model = FALSE)
     }
 
+
+    # OUTPUT ####
 
     # combined
     # includes observed and projected (predicted) rates
