@@ -57,6 +57,18 @@ COVID-19 pandemic.}
 \item{trend_shape}{\code{String} specifying the shape of the time trend.
 Options: "linear" (default), "log_linear", "negative_binomial" (see Details).}
 }
+\value{
+This function returns a \code{list} containing:
+
+1) \code{main} (\code{tibble}) containing the observed and the projected
+rates (column \code{type}) by outcome, sex, age group and year, with the
+columns \code{bhd_rate}, \code{bhd_rate_lower}, \code{bhd_rate_upper}
+(95\% confidence interval of the projected rates), \code{bhd_rate_metric}
+and \code{is_year_included_in_model}.
+
+2) \code{detailed} (\code{tibble}) containing the fitted models and the
+interim results of the projection.
+}
 \description{
 This function projects baseline health data (e.g. deaths) from observed
 years to later years by fitting a time trend, e.g. to bridge the gap between

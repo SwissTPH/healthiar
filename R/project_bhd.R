@@ -70,6 +70,19 @@
 #' the projected years. The further the projected years lie from the observed
 #' years, the more uncertain the projection is.
 
+# VALUE ########################################################################
+#' @returns
+#' This function returns a \code{list} containing:
+#'
+#' 1) \code{main} (\code{tibble}) containing the observed and the projected
+#' rates (column \code{type}) by outcome, sex, age group and year, with the
+#' columns \code{bhd_rate}, \code{bhd_rate_lower}, \code{bhd_rate_upper}
+#' (95\% confidence interval of the projected rates), \code{bhd_rate_metric}
+#' and \code{is_year_included_in_model}.
+#'
+#' 2) \code{detailed} (\code{tibble}) containing the fitted models and the
+#' interim results of the projection.
+
 #' @references
 #'
 #' \insertAllCited{}
