@@ -131,84 +131,41 @@ project_bhd <-
     available_vars <-
       names(purrr::discard(input_args_value, ~ is.null(.x)))
 
-    # Argument names grouped by check
-    numeric_vars <- c("bhd", "bhd_rate", "population", "population_projection")
-    integer_vars <- c("year", "projection_years", "excluded_years")
-    # bhd can be zero, population cannot: denominator and log() offset
-    non_negative_vars <- c("bhd", "bhd_rate")
-    positive_vars <- c("population", "population_projection")
+    # The checks below use validate_args(), which skips the arguments that
+    # were not entered (NULL).
+    # all(..., na.rm = TRUE), i.e. NA values pass the checks
 
-    available_numeric_vars <- intersect(numeric_vars, available_vars)
-    available_integer_vars <- intersect(integer_vars, available_vars)
-    available_numeric_and_integer_vars <-
-      c(available_numeric_vars, available_integer_vars)
-    available_non_negative_vars <-
-      intersect(non_negative_vars, available_vars)
-    available_positive_vars <- intersect(positive_vars, available_vars)
+    ## error_if_not_numeric
+    # Before the checks below, because they cannot handle text
+    validate_args(
+      args = input_args_value,
+      arg_names = c("bhd", "bhd_rate", "population", "population_projection",
+                    "year", "projection_years", "excluded_years"),
+      is_valid = is.numeric,
+      message = "{arg} must contain numeric value(s).")
 
-    error_if_not_numeric <- function(var_name) {
-      var_value <- input_args_value[[var_name]]
-      if (any(!is.numeric(var_value))) {
-        stop(
-          paste0(var_name, " must contain numeric value(s)."),
-          call. = FALSE)
-      }
-    }
+    ## error_if_not_whole_number
+    validate_args(
+      args = input_args_value,
+      arg_names = c("year", "projection_years", "excluded_years"),
+      is_valid = function(x){all(x == floor(x), na.rm = TRUE)},
+      message = "{arg} must contain whole numeric value(s).")
 
-    if (length(available_numeric_and_integer_vars) > 0) {
-      for (x in available_numeric_and_integer_vars) {
-        error_if_not_numeric(var_name = x)
-      }
-    }
+    ## error_if_lower_than_0
+    # bhd can be zero, population cannot (see below)
+    validate_args(
+      args = input_args_value,
+      arg_names = c("bhd", "bhd_rate"),
+      is_valid = function(x){all(x >= 0, na.rm = TRUE)},
+      message = "The value(s) of {arg} cannot be lower than 0.")
 
-    # na.rm = TRUE, i.e. NA values pass this check
-    error_if_not_whole_number <- function(var_name) {
-      var_value <- input_args_value[[var_name]]
-      if (any(var_value != floor(var_value), na.rm = TRUE)) {
-        stop(
-          paste0(var_name, " must contain whole numeric value(s)."),
-          call. = FALSE)
-      }
-    }
-
-    if (length(available_integer_vars) > 0) {
-      for (x in available_integer_vars) {
-        error_if_not_whole_number(var_name = x)
-      }
-    }
-
-    # na.rm = TRUE, i.e. NA values pass these checks
-    error_if_lower_than_0 <- function(var_name) {
-      var_value <- input_args_value[[var_name]]
-      if (any(var_value < 0, na.rm = TRUE)) {
-        stop(
-          paste0(
-            "The value(s) of ", var_name, " cannot be lower than 0."),
-          call. = FALSE)
-      }
-    }
-
-    if (length(available_non_negative_vars) > 0) {
-      for (x in available_non_negative_vars) {
-        error_if_lower_than_0(var_name = x)
-      }
-    }
-
-    error_if_not_higher_than_0 <- function(var_name) {
-      var_value <- input_args_value[[var_name]]
-      if (any(var_value <= 0, na.rm = TRUE)) {
-        stop(
-          paste0(
-            "The value(s) of ", var_name, " must be higher than 0."),
-          call. = FALSE)
-      }
-    }
-
-    if (length(available_positive_vars) > 0) {
-      for (x in available_positive_vars) {
-        error_if_not_higher_than_0(var_name = x)
-      }
-    }
+    ## error_if_not_higher_than_0
+    # The population is the denominator of the rate and enters log() as offset
+    validate_args(
+      args = input_args_value,
+      arg_names = c("population", "population_projection"),
+      is_valid = function(x){all(x > 0, na.rm = TRUE)},
+      message = "The value(s) of {arg} must be higher than 0.")
 
     # trend_shape has to be one of the implemented options
     shape_options <- c("linear", "log_linear", "negative_binomial")
