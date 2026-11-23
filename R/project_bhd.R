@@ -31,9 +31,9 @@
 #' COVID-19 pandemic.
 #' @param population_projection \code{Numeric vector} referring to the
 #' population of the projected years (one value per element of
-#' \code{projection_years}). Required for \code{trend_shape = "negative_binomial"}.
+#' \code{projection_years}). Required for \code{trend_shape = "quasi_poisson"}.
 #' @param trend_shape \code{String} specifying the shape of the time trend.
-#' Options: "linear" (default), "log_linear", "negative_binomial" (see Details).
+#' Options: "linear" (default), "log_linear", "quasi_poisson" (see Details).
 
 # DETAILS ######################################################################
 #' @details
@@ -51,17 +51,19 @@
 #'  on the year, i.e. a constant relative change per year. Only applicable to
 #'  strictly positive rates. The back-transformation from the logarithm is
 #'  corrected with the smearing estimate \insertCite{Duan1983_jasa}{healthiar}.
-#'  \item \code{"negative_binomial"}: negative binomial regression of the cases
-#'  on the year with the logarithm of the population as offset
-#'  \insertCite{Hilbe2011_book}{healthiar}. Applicable to data with many zeros
-#'  and/or overdispersion. It requires \code{bhd}, \code{population} and
+#'  \item \code{"quasi_poisson"}: quasi-Poisson regression of the cases
+#'  on the year with the logarithm of the population as offset, i.e. a
+#'  constant relative change per year. The confidence interval accounts for
+#'  overdispersion of the cases \insertCite{VerHoef2007_e}{healthiar}.
+#'  Applicable to data with few cases and zeros. It requires \code{bhd},
+#'  \code{population} and
 #'  \code{population_projection}.
 #'  }
 #'
 #' With \code{"linear"} and \code{"log_linear"}, the projection is anchored to
 #' the last observed year used for the fit: the projected trend is shifted so
 #' that it passes through the rate observed in that year. The confidence
-#' interval is shifted accordingly. With \code{"negative_binomial"}, the
+#' interval is shifted accordingly. With \code{"quasi_poisson"}, the
 #' projection is not anchored.
 #'
 #' \strong{Assumption}
@@ -168,7 +170,7 @@ project_bhd <-
       message = "The value(s) of {arg} must be higher than 0.")
 
     # trend_shape has to be one of the implemented options
-    shape_options <- c("linear", "log_linear", "negative_binomial")
+    shape_options <- c("linear", "log_linear", "quasi_poisson")
 
     if (length(trend_shape) != 1 || !trend_shape %in% shape_options) {
       stop(
@@ -257,17 +259,17 @@ project_bhd <-
     }
 
     # Fitted on cases with a population offset
-    if (trend_shape == "negative_binomial") {
+    if (trend_shape == "quasi_poisson") {
       if (!has_cases) {
         stop(
           paste0(
-            "trend_shape = \"negative_binomial\" requires bhd and population ",
+            "trend_shape = \"quasi_poisson\" requires bhd and population ",
             "(cases), it cannot be fitted on bhd_rate."),
           call. = FALSE)
       }
       if (is.null(population_projection)) {
         stop(
-          "trend_shape = \"negative_binomial\" requires population_projection.",
+          "trend_shape = \"quasi_poisson\" requires population_projection.",
           call. = FALSE)
       }
     }
@@ -350,9 +352,14 @@ project_bhd <-
         model = purrr::map(data, ~ {
           if (trend_shape == "log_linear") {
             stats::lm(log(bhd_rate) ~ year, data = .x)
-          } else if (trend_shape == "negative_binomial") {
-            MASS::glm.nb(
+          } else if (trend_shape == "quasi_poisson") {
+            # Quasi-Poisson and not negative binomial regression, because
+            # the latter requires the package MASS and its dispersion
+            # parameter cannot be estimated (warnings) if the cases are
+            # not overdispersed
+            stats::glm(
               bhd ~ year + offset(log(population)),
+              family = stats::quasipoisson,
               data = .x
             )
           } else {
@@ -370,7 +377,7 @@ project_bhd <-
     # PROJECT ####
 
     # Create projections (predictions)
-    if (trend_shape == "negative_binomial") {
+    if (trend_shape == "quasi_poisson") {
 
       future_data <- tibble::tibble(
         year = projection_years,

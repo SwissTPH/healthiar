@@ -67,19 +67,19 @@ testthat::test_that("results correct |project_bhd|linear|anchoring|", {
   )
 })
 
-# The negative binomial projection is the prediction of a negative binomial
+# The quasi-Poisson projection is the prediction of a quasi-Poisson
 # regression of the cases on the year with log(population) as offset.
-# The cases are overdispersed (variance > mean), as expected for this model.
-# Otherwise the dispersion parameter cannot be estimated
-# (warning "iteration limit reached")
-testthat::test_that("results the same |project_bhd|negative_binomial|", {
+# The cases are overdispersed (variance > mean)
+testthat::test_that("results the same |project_bhd|quasi_poisson|", {
 
   bhd <- c(820, 740, 910, 780, 900, 790, 960, 850)
   population <- seq(100000, 107000, 1000)
   year <- 2015:2022
   population_projection <- c(108000, 109000, 110000)
 
-  fit <- MASS::glm.nb(bhd ~ year + offset(log(population)))
+  fit <-
+    stats::glm(bhd ~ year + offset(log(population)),
+               family = stats::quasipoisson)
   expected_bhd <-
     unname(stats::predict(
       fit,
@@ -94,10 +94,27 @@ testthat::test_that("results the same |project_bhd|negative_binomial|", {
         year = year,
         projection_years = 2023:2025,
         population_projection = population_projection,
-        trend_shape = "negative_binomial")$bhd_main |>
+        trend_shape = "quasi_poisson")$bhd_main |>
       dplyr::filter(type == "projected") |>
       dplyr::pull(bhd_rate),
     expected = expected_bhd / population_projection * 1E5
+  )
+})
+
+# With cases that are not overdispersed (variance < mean), the quasi-Poisson
+# trend has to work without warnings. The negative binomial regression used
+# before gave the warning "iteration limit reached" in this case
+testthat::test_that("results correct |project_bhd|quasi_poisson|no_overdispersion|", {
+
+  testthat::expect_no_warning(
+    object =
+      healthiar::project_bhd(
+        bhd = c(820, 815, 830, 825, 840, 835, 870, 860), # variance < mean
+        population = seq(100000, 107000, 1000),
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        population_projection = c(108000, 109000, 110000),
+        trend_shape = "quasi_poisson")
   )
 })
 
@@ -230,11 +247,10 @@ testthat::test_that("results correct |project_bhd|default_all|", {
 # projected rate, for all three shapes of the time trend
 testthat::test_that("results correct |project_bhd|confidence_interval|", {
 
-  for (trend_shape in c("linear", "log_linear", "negative_binomial")) {
+  for (trend_shape in c("linear", "log_linear", "quasi_poisson")) {
 
     projected <-
       healthiar::project_bhd(
-        # Overdispersed cases (see negative binomial test above)
         bhd = c(820, 740, 910, 780, 900, 790, 960, 850),
         population = seq(100000, 107000, 1000),
         year = 2015:2022,
@@ -328,7 +344,7 @@ testthat::test_that("error if trend_shape not an option|project_bhd", {
         year = 2015:2022,
         projection_years = 2023:2025,
         trend_shape = "quadratic"), # not an option
-    regexp = "trend_shape has to be one of: linear, log_linear, negative_binomial."
+    regexp = "trend_shape has to be one of: linear, log_linear, quasi_poisson."
   )
 })
 
@@ -382,12 +398,12 @@ testthat::test_that("error if population_projection has different length|project
         year = 2015:2022,
         projection_years = 2023:2025,
         population_projection = c(100000, 100000), # one value missing
-        trend_shape = "negative_binomial"),
+        trend_shape = "quasi_poisson"),
     regexp = "population_projection has to be as long as projection_years"
   )
 })
 
-testthat::test_that("error if negative_binomial without population_projection|project_bhd", {
+testthat::test_that("error if quasi_poisson without population_projection|project_bhd", {
 
   testthat::expect_error(
     object =
@@ -396,12 +412,12 @@ testthat::test_that("error if negative_binomial without population_projection|pr
         population = rep(100000, 8),
         year = 2015:2022,
         projection_years = 2023:2025,
-        trend_shape = "negative_binomial"), # population_projection missing
+        trend_shape = "quasi_poisson"), # population_projection missing
     regexp = "requires population_projection"
   )
 })
 
-testthat::test_that("error if negative_binomial with rates|project_bhd", {
+testthat::test_that("error if quasi_poisson with rates|project_bhd", {
 
   testthat::expect_error(
     object =
@@ -411,7 +427,7 @@ testthat::test_that("error if negative_binomial with rates|project_bhd", {
         year = 2015:2022,
         projection_years = 2023:2025,
         population_projection = rep(100000, 3),
-        trend_shape = "negative_binomial"), # requires cases
+        trend_shape = "quasi_poisson"), # requires cases
     regexp = "it cannot be fitted on bhd_rate"
   )
 })

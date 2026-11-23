@@ -43,7 +43,7 @@ observed years (one value per element of \code{bhd}).}
 
 \item{population_projection}{\code{Numeric vector} referring to the
 population of the projected years (one value per element of
-\code{projection_years}). Required for \code{trend_shape = "negative_binomial"}.}
+\code{projection_years}). Required for \code{trend_shape = "quasi_poisson"}.}
 
 \item{year}{\code{Numeric vector} referring to the year of each observation.}
 
@@ -55,7 +55,7 @@ years that are not used to fit the trend, e.g. years affected by the
 COVID-19 pandemic.}
 
 \item{trend_shape}{\code{String} specifying the shape of the time trend.
-Options: "linear" (default), "log_linear", "negative_binomial" (see Details).}
+Options: "linear" (default), "log_linear", "quasi_poisson" (see Details).}
 }
 \value{
 This function returns a \code{list} containing:
@@ -88,17 +88,19 @@ available:
  on the year, i.e. a constant relative change per year. Only applicable to
  strictly positive rates. The back-transformation from the logarithm is
  corrected with the smearing estimate \insertCite{Duan1983_jasa}{healthiar}.
- \item \code{"negative_binomial"}: negative binomial regression of the cases
- on the year with the logarithm of the population as offset
- \insertCite{Hilbe2011_book}{healthiar}. Applicable to data with many zeros
- and/or overdispersion. It requires \code{bhd}, \code{population} and
+ \item \code{"quasi_poisson"}: quasi-Poisson regression of the cases
+ on the year with the logarithm of the population as offset, i.e. a
+ constant relative change per year. The confidence interval accounts for
+ overdispersion of the cases \insertCite{VerHoef2007_e}{healthiar}.
+ Applicable to data with few cases and zeros. It requires \code{bhd},
+ \code{population} and
  \code{population_projection}.
  }
 
 With \code{"linear"} and \code{"log_linear"}, the projection is anchored to
 the last observed year used for the fit: the projected trend is shifted so
 that it passes through the rate observed in that year. The confidence
-interval is shifted accordingly. With \code{"negative_binomial"}, the
+interval is shifted accordingly. With \code{"quasi_poisson"}, the
 projection is not anchored.
 
 \strong{Assumption}
