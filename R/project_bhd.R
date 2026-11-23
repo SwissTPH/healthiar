@@ -323,6 +323,21 @@ project_bhd <-
       colnames(training_data)
       )
 
+    ## error_if_several_metrics_in_one_group
+    # One trend is fitted per group, which is only meaningful if all rates of
+    # the group have the same metric (e.g. not per 1 000 and per 100 000 mixed)
+    n_metrics_by_group <-
+      observed |>
+      dplyr::summarize(
+        .by = dplyr::all_of(grouping_variables),
+        n_metrics = dplyr::n_distinct(bhd_rate_metric))
+
+    if (any(n_metrics_by_group$n_metrics > 1)) {
+      stop(
+        paste0("bhd_rate_metric must be the same for all years of the same ",
+               "outcome, sex and age group."),
+        call. = FALSE)
+    }
 
     # FIT TRENDS ####
 
@@ -408,6 +423,13 @@ project_bhd <-
       projections <- models |>
         dplyr::mutate(
           .by = dplyr::all_of(grouping_variables),
+          # The rates are projected in the metric in which they were entered
+          # (cases_per_100k_inhab if bhd and population were entered).
+          # Unique within the group (see error_if_several_metrics_in_one_group)
+          bhd_rate_metric =
+            purrr::map_chr(
+              .x = data,
+              ~ unique(.x$bhd_rate_metric)),
           # anchor point: last observed (year, rate) per stratum
           anchor_year =
             purrr::map_int(
@@ -441,7 +463,6 @@ project_bhd <-
             pmax(0, (if (trend_shape == "log_linear") exp(.lower) * smear else .lower) + offset),
           bhd_rate_upper =
             (if (trend_shape == "log_linear") exp(.upper) * smear else .upper) + offset,
-          bhd_rate_metric = "cases_per_100k_inhab",
           type = "projected",
           year = as.integer(year),
           is_year_included_in_model = FALSE)

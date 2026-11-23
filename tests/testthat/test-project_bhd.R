@@ -189,6 +189,24 @@ testthat::test_that("results the same |project_bhd|bhd_rate|", {
   )
 })
 
+# Rates entered with another metric are projected in that metric, so the
+# projected rows have to keep the metric of the observed rows.
+# Previously they were always labelled "cases_per_100k_inhab"
+testthat::test_that("results correct |project_bhd|bhd_rate_metric|", {
+
+  output <-
+    healthiar::project_bhd(
+      bhd_rate = seq(8.0, 8.7, 0.1),
+      bhd_rate_metric = "cases_per_1000_inhab",
+      year = 2015:2022,
+      projection_years = 2023:2025)
+
+  testthat::expect_equal(
+    object = unique(output$bhd_main$bhd_rate_metric),
+    expected = "cases_per_1000_inhab"
+  )
+})
+
 # Without age_group, sex and outcome, the default "all" is used,
 # as in attribute_health() and downscale_bhd()
 testthat::test_that("results correct |project_bhd|default_all|", {
@@ -395,5 +413,19 @@ testthat::test_that("error if negative_binomial with rates|project_bhd", {
         population_projection = rep(100000, 3),
         trend_shape = "negative_binomial"), # requires cases
     regexp = "it cannot be fitted on bhd_rate"
+  )
+})
+
+testthat::test_that("error if several metrics in one group|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd_rate = c(8.0, 8.1, 8.2, 8.3, 840, 850, 860, 870),
+        bhd_rate_metric = rep(c("cases_per_1000_inhab", "cases_per_100k_inhab"),
+                              each = 4), # two metrics in one time series
+        year = 2015:2022,
+        projection_years = 2023:2025),
+    regexp = "bhd_rate_metric must be the same for all years"
   )
 })
