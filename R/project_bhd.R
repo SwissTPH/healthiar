@@ -35,6 +35,45 @@
 #' @param trend_shape \code{String} specifying the shape of the time trend.
 #' Options: "linear" (default), "log_linear", "negative_binomial" (see Details).
 
+# DETAILS ######################################################################
+#' @details
+#'
+#' \strong{Methodology}
+#'
+#' For each combination of age group, sex and outcome, a time trend is fitted
+#' to the observed years (excluding \code{excluded_years}) and used to obtain
+#' the rates of \code{projection_years}. Three shapes of the time trend are
+#' available:
+#' \itemize{
+#'  \item \code{"linear"}: linear regression of the rate on the year.
+#'  Applicable if the baseline health data can be zero.
+#'  \item \code{"log_linear"}: linear regression of the logarithm of the rate
+#'  on the year, i.e. a constant relative change per year. Only applicable to
+#'  strictly positive rates. The back-transformation from the logarithm is
+#'  corrected with the smearing estimate \insertCite{Duan1983_jasa}{healthiar}.
+#'  \item \code{"negative_binomial"}: negative binomial regression of the cases
+#'  on the year with the logarithm of the population as offset
+#'  \insertCite{Hilbe2011_book}{healthiar}. Applicable to data with many zeros
+#'  and/or overdispersion. It requires \code{bhd}, \code{population} and
+#'  \code{population_projection}.
+#'  }
+#'
+#' With \code{"linear"} and \code{"log_linear"}, the projection is anchored to
+#' the last observed year used for the fit: the projected trend is shifted so
+#' that it passes through the rate observed in that year. The confidence
+#' interval is shifted accordingly. With \code{"negative_binomial"}, the
+#' projection is not anchored.
+#'
+#' \strong{Assumption}
+#'
+#' The projection assumes that the trend of the observed years continues in
+#' the projected years. The further the projected years lie from the observed
+#' years, the more uncertain the projection is.
+
+#' @references
+#'
+#' \insertAllCited{}
+#'
 #' @author Adrian Aebi
 
 #' @export
