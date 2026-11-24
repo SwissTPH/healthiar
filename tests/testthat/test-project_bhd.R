@@ -158,6 +158,42 @@ testthat::test_that("results the same |project_bhd|excluded_years|", {
   )
 })
 
+# If the last observed year has no value (NA), the projection is anchored to
+# the last year with a value. The result has to be the same as if the last
+# year had not been entered, for all three shapes of the time trend
+testthat::test_that("results the same |project_bhd|na_in_last_year|", {
+
+  bhd <- c(820, 740, 910, 780, 900, 790, 960, NA) # no value in 2022
+  population <- seq(100000, 107000, 1000)
+  year <- 2015:2022
+
+  projected <- function(output){
+    output$bhd_main |> dplyr::filter(type == "projected") |> dplyr::pull(bhd_rate)
+  }
+
+  for (trend_shape in c("linear", "log_linear", "quasi_poisson")) {
+
+    testthat::expect_equal(
+      object =
+        projected(suppressWarnings(healthiar::project_bhd(
+          bhd = bhd,
+          population = population,
+          year = year,
+          projection_years = 2023:2025,
+          population_projection = c(108000, 109000, 110000),
+          trend_shape = trend_shape))),
+      expected =
+        projected(healthiar::project_bhd(
+          bhd = bhd[1:7],
+          population = population[1:7],
+          year = year[1:7],
+          projection_years = 2023:2025,
+          population_projection = c(108000, 109000, 110000),
+          trend_shape = trend_shape))
+    )
+  }
+})
+
 # A separate trend is fitted for each age group, so the result for each age
 # group has to be the same as when projecting it alone
 testthat::test_that("results the same |project_bhd|age_group|", {
@@ -472,5 +508,19 @@ testthat::test_that("warning if projected rates below 0|project_bhd", {
         year = 2018:2022,
         projection_years = 2023:2025),
     regexp = "Projected rates below 0 for: outcome = all, sex = all, age_group = all"
+  )
+})
+
+testthat::test_that("warning if last observed year has no value|project_bhd", {
+
+  testthat::expect_warning(
+    object =
+      healthiar::project_bhd(
+        bhd = c(820, 740, 910, 780, 900, 790, 960, NA), # no value in 2022
+        population = seq(100000, 107000, 1000),
+        year = 2015:2022,
+        projection_years = 2023:2025),
+    regexp = "the last observed year (2022) has no value. The projection is anchored to 2021.",
+    fixed = TRUE
   )
 })

@@ -103,6 +103,10 @@ used for the fit: the projected trend is shifted so that it passes through
 the rate observed in that year. The confidence interval is shifted
 accordingly.
 
+Missing values (NA) are not used to fit the trend. If the last observed
+year has no value, the projection is anchored to the last year with a
+value (with a warning).
+
 \strong{Assumption}
 
 The projection assumes that the trend of the observed years continues in

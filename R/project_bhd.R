@@ -66,6 +66,10 @@
 #' the rate observed in that year. The confidence interval is shifted
 #' accordingly.
 #'
+#' Missing values (NA) are not used to fit the trend. If the last observed
+#' year has no value, the projection is anchored to the last year with a
+#' value (with a warning).
+#'
 #' \strong{Assumption}
 #'
 #' The projection assumes that the trend of the observed years continues in
@@ -341,6 +345,44 @@ project_bhd <-
         call. = FALSE)
     }
 
+    # Labels of the groups (e.g. "outcome = all, sex = all, age_group = 0-64")
+    # to name them in the warnings below
+    label_groups <- function(df){
+      apply(df[, grouping_variables, drop = FALSE], 1,
+            \(x) paste0(names(x), " = ", x, collapse = ", "))
+    }
+
+    # NA values are not used to fit the trend. The projection is anchored to
+    # the last year with a value, which is not the last observed year if that
+    # year has no value
+    last_year_with_value <- function(d){
+      max(d$year[!is.na(d$bhd_rate)])
+    }
+
+    ## warning_if_last_year_without_value
+    anchor_by_group <-
+      training_data |>
+      dplyr::summarize(
+        .by = dplyr::all_of(grouping_variables),
+        last_year = max(year),
+        anchor_year = max(year[!is.na(bhd_rate)]))
+
+    is_anchor_before_last_year <-
+      anchor_by_group$anchor_year < anchor_by_group$last_year
+
+    if (any(is_anchor_before_last_year)) {
+
+      groups_anchored_earlier <- anchor_by_group[is_anchor_before_last_year, ]
+
+      warning(
+        paste0("For ", label_groups(groups_anchored_earlier),
+               ", the last observed year (", groups_anchored_earlier$last_year,
+               ") has no value. The projection is anchored to ",
+               groups_anchored_earlier$anchor_year, ".",
+               collapse = " "),
+        call. = FALSE)
+    }
+
     # FIT TRENDS ####
 
     # One model per combination of outcome, sex and age group
@@ -389,15 +431,15 @@ project_bhd <-
       # between the observed and the fitted rate of the last observed year
       projections <- models |>
         dplyr::mutate(
-          # anchor point: last observed (year, rate) per stratum
+          # anchor point: last observed (year, rate) with a value per stratum
           anchor_year =
             purrr::map_int(
               .x = data,
-              ~ max(.x$year)),
+              last_year_with_value),
           anchor_rate =
             purrr::map_dbl(
               .x = data,
-              ~ .x$bhd_rate[.x$year == max(.x$year)]),
+              ~ .x$bhd_rate[.x$year == last_year_with_value(.x)]),
           # Fitted rate of the anchor year, i.e. fitted cases (with the
           # population of that year as offset) divided by that population
           fit_anchor =
@@ -405,7 +447,7 @@ project_bhd <-
               .x = model,
               .y = data,
               \(mod, d) {
-                anchor <- d[d$year == max(d$year), ]
+                anchor <- d[d$year == last_year_with_value(d), ]
                 stats::predict(mod, newdata = anchor, type = "response") /
                   anchor$population * 1E5
               }),
@@ -462,11 +504,11 @@ project_bhd <-
             purrr::map_chr(
               .x = data,
               ~ unique(.x$bhd_rate_metric)),
-          # anchor point: last observed (year, rate) per stratum
+          # anchor point: last observed (year, rate) with a value per stratum
           anchor_year =
             purrr::map_int(
               .x = data,
-              ~ max(.x$year)),
+              last_year_with_value),
           anchor_rate =
             purrr::map_dbl(
               .x = data,
@@ -521,12 +563,9 @@ project_bhd <-
         projections[is_negative_rate, grouping_variables] |>
         dplyr::distinct()
 
-      group_labels <-
-        apply(negative_groups, 1, \(x) paste0(names(x), " = ", x, collapse = ", "))
-
       warning(
         paste0("Projected rates below 0 for: ",
-               paste0(group_labels, collapse = "; "), ". ",
+               paste0(label_groups(negative_groups), collapse = "; "), ". ",
                if (trend_shape == "linear") {
                  "Consider trend_shape = \"log_linear\" or \"quasi_poisson\", which assume a relative change per year."
                } else {
