@@ -303,7 +303,9 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
 
 
   micro_input <- tibble::tibble(
-    geo_id_micro = geo_id_micro,
+    # droplevels(): unused levels of a factor would create empty micro units
+    geo_id_micro =
+      if (is.factor(geo_id_micro)) droplevels(geo_id_micro) else geo_id_micro,
     sex = as.character(sex_micro),
     age_group = age_group_micro,
     population_micro = population_micro)
@@ -533,8 +535,7 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
         bhd_micro = bhd_macro * pop_ratio) |>
       # Add age_group_last and age_group_range
       # Group by micro unit and sex to ensure that the last age group age is NA
-      # .drop = FALSE ensures that NA is used as groping element in case of no sex provided
-      dplyr::group_by(geo_id_micro, sex, .drop = FALSE) |>
+      dplyr::group_by(geo_id_micro, sex) |>
       dplyr::mutate(
         age_group_first = as.integer(age_group),
         age_group_last = as.integer(dplyr::lead(age_group, n = 1, default = NA)-1),

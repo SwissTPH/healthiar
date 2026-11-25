@@ -270,6 +270,40 @@ testthat::test_that("results the same |downscale_bhd|sex_factor|", {
   )
 })
 
+# geo_id_micro entered as factor with a level that does not occur in the data
+# ("c") has to give the same result as geo_id_micro entered as text,
+# and the unused level must not appear in the output
+testthat::test_that("results the same |downscale_bhd|geo_id_micro_factor|", {
+
+  downscale_with_geo_id <- function(geo_id_micro){
+    healthiar::downscale_bhd(
+      age_group_pop_macro = c(0, 65),
+      population_macro = c(400000, 100000),
+      age_group_bhd_macro = c(0, 65),
+      bhd_macro = c(200, 3000),
+      age_group_micro = c(0, 65, 0, 65),
+      population_micro = c(4000, 1000, 3800, 800),
+      geo_id_micro = geo_id_micro)
+  }
+
+  geo_id_as_text <- c("a", "a", "b", "b")
+
+  output_factor <-
+    downscale_with_geo_id(
+      factor(geo_id_as_text, levels = c("a", "b", "c")))
+
+  testthat::expect_equal(
+    object =
+      dplyr::mutate(output_factor, geo_id_micro = as.character(geo_id_micro)),
+    expected = downscale_with_geo_id(geo_id_as_text)
+  )
+
+  testthat::expect_equal(
+    object = levels(output_factor$geo_id_micro),
+    expected = c("a", "b")
+  )
+})
+
 # ERROR OR WARNING ########
 ## ERROR #########
 
