@@ -129,9 +129,9 @@ project_bhd <-
         call. = FALSE)
     }
 
-    # TODO when this function becomes a healthiar function: replace by
-    # get_input_args(environment = environment(), call = match.call())$value
-    input_args_value <- as.list(environment())
+    input_args_value <-
+      get_input_args(environment = environment(),
+                     call = match.call())$value
 
     available_vars <-
       names(purrr::discard(input_args_value, ~ is.null(.x)))
