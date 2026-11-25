@@ -374,6 +374,28 @@ project_bhd <-
         call. = FALSE)
     }
 
+    ## error_if_too_few_years
+    # At least 2 years are needed for a trend and at least 3 to estimate its
+    # uncertainty (confidence interval). Only the years used for the fit count
+    # (not excluded_years, not NA)
+    n_years_by_group <-
+      observed |>
+      dplyr::summarize(
+        .by = dplyr::all_of(grouping_variables),
+        n_years = sum(is_year_included_in_model & !is.na(bhd_rate)))
+
+    groups_with_too_few_years <- n_years_by_group[n_years_by_group$n_years < 3, ]
+
+    if (nrow(groups_with_too_few_years) > 0) {
+      stop(
+        paste0("At least 3 years with a value are needed to fit the trend ",
+               "(excluding excluded_years and NA). Years available for: ",
+               paste0(label_groups(groups_with_too_few_years), " (",
+                      groups_with_too_few_years$n_years, ")", collapse = "; "),
+               "."),
+        call. = FALSE)
+    }
+
     # NA values are not used to fit the trend. The projection is anchored to
     # the last year with a value, which is not the last observed year if that
     # year has no value

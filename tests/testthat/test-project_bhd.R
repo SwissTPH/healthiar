@@ -523,6 +523,21 @@ testthat::test_that("error if year duplicated|project_bhd", {
   )
 })
 
+testthat::test_that("error if too few years|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = c(820, 740, NA, 780),
+        population = seq(100000, 103000, 1000),
+        year = 2019:2022,
+        projection_years = 2023:2025,
+        excluded_years = 2020), # only 2019 and 2022 left
+    regexp = "At least 3 years with a value are needed to fit the trend (excluding excluded_years and NA). Years available for: outcome = all, sex = all, age_group = all (2).",
+    fixed = TRUE
+  )
+})
+
 ## WARNING #########
 
 # A straight line has no lower limit, so a small and falling rate is projected
