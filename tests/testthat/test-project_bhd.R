@@ -494,6 +494,21 @@ testthat::test_that("error if several metrics in one group|project_bhd", {
   )
 })
 
+testthat::test_that("error if rate 0 with log_linear|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = c(0, 740, 910, 780, 900, 790, 960, 850), # 0 in 2015
+        population = seq(100000, 107000, 1000),
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        trend_shape = "log_linear"),
+    regexp = "trend_shape = \"log_linear\" requires rates above 0, but there are rates of 0 for: outcome = all, sex = all, age_group = all.",
+    fixed = TRUE
+  )
+})
+
 ## WARNING #########
 
 # A straight line has no lower limit, so a small and falling rate is projected

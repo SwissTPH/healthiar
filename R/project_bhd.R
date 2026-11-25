@@ -383,6 +383,26 @@ project_bhd <-
         call. = FALSE)
     }
 
+    ## error_if_rate_0_with_log_linear
+    # log(0) is not defined, so "log_linear" cannot be fitted on rates of 0.
+    # Only the years used for the fit are checked (not excluded_years, not NA)
+    if (trend_shape == "log_linear") {
+
+      groups_with_rate_0 <-
+        training_data |>
+        dplyr::filter(bhd_rate == 0) |>
+        dplyr::distinct(dplyr::across(dplyr::all_of(grouping_variables)))
+
+      if (nrow(groups_with_rate_0) > 0) {
+        stop(
+          paste0("trend_shape = \"log_linear\" requires rates above 0, ",
+                 "but there are rates of 0 for: ",
+                 paste0(label_groups(groups_with_rate_0), collapse = "; "), ". ",
+                 "Consider trend_shape = \"quasi_poisson\", which can handle zeros."),
+          call. = FALSE)
+      }
+    }
+
     # FIT TRENDS ####
 
     # One model per combination of outcome, sex and age group
