@@ -535,12 +535,16 @@ project_bhd <-
                 # in the output columns
                 prediction$fit <- as.vector(prediction$fit)
                 prediction$se.fit <- as.vector(prediction$se.fit)
+                # t distribution, because the dispersion is estimated from
+                # the data (as for "linear" and "log_linear" via
+                # predict(interval = "confidence"))
+                t_value <- stats::qt(0.975, df = stats::df.residual(.x))
                 # Logarithm of the rate per 100 000 (link scale)
                 tibble::tibble(
                   year = future_data$year,
                   .fitted = prediction$fit,
-                  .lower = prediction$fit - 1.96 * prediction$se.fit,
-                  .upper = prediction$fit + 1.96 * prediction$se.fit
+                  .lower = prediction$fit - t_value * prediction$se.fit,
+                  .upper = prediction$fit + t_value * prediction$se.fit
                 )
               }
             )

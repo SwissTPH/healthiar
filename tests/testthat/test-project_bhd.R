@@ -113,6 +113,58 @@ testthat::test_that("results the same |project_bhd|quasi_poisson|", {
   )
 })
 
+# The confidence interval of the quasi-Poisson projection uses the
+# t distribution (the dispersion is estimated from the data) on the link
+# scale and is shifted by the anchoring as the projected rate
+testthat::test_that("results correct |project_bhd|quasi_poisson_confidence_interval|", {
+
+  bhd <- c(820, 740, 910, 780, 900, 790, 960, 850)
+  population <- seq(100000, 107000, 1000)
+  year <- 2015:2022
+
+  fit <-
+    stats::glm(bhd ~ year + offset(log(population)),
+               family = stats::quasipoisson)
+
+  # Shift of the anchoring (observed minus fitted rate of 2022)
+  offset_2022 <-
+    bhd[8] / population[8] * 1E5 -
+    unname(stats::predict(
+      fit,
+      newdata = data.frame(year = 2022, population = population[8]),
+      type = "response")) / population[8] * 1E5
+
+  # Logarithm of the rate per inhabitant (population = 1)
+  prediction <-
+    stats::predict(
+      fit,
+      newdata = data.frame(year = 2023:2025, population = 1),
+      type = "link",
+      se.fit = TRUE)
+  t_value <- stats::qt(0.975, df = length(year) - 2)
+
+  projected <-
+    healthiar::project_bhd(
+      bhd = bhd,
+      population = population,
+      year = year,
+      projection_years = 2023:2025,
+      trend_shape = "quasi_poisson")$bhd_main |>
+    dplyr::filter(type == "projected")
+
+  testthat::expect_equal(
+    object = projected$bhd_rate_lower,
+    expected =
+      unname(exp(prediction$fit - t_value * prediction$se.fit)) * 1E5 + offset_2022
+  )
+
+  testthat::expect_equal(
+    object = projected$bhd_rate_upper,
+    expected =
+      unname(exp(prediction$fit + t_value * prediction$se.fit)) * 1E5 + offset_2022
+  )
+})
+
 # With cases that are not overdispersed (variance < mean), the quasi-Poisson
 # trend has to work without warnings. The negative binomial regression used
 # before gave the warning "iteration limit reached" in this case
