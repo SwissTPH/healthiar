@@ -352,6 +352,28 @@ project_bhd <-
             \(x) paste0(names(x), " = ", x, collapse = ", "))
     }
 
+    ## error_if_duplicated_year
+    # A year entered twice (e.g. after joining two data sets) would be counted
+    # twice in the fit and make the anchoring ambiguous
+    duplicated_years <-
+      observed |>
+      dplyr::filter(
+        .by = dplyr::all_of(c(grouping_variables, "year")),
+        dplyr::n() > 1) |>
+      dplyr::summarize(
+        .by = dplyr::all_of(grouping_variables),
+        years = toString(sort(unique(year))))
+
+    if (nrow(duplicated_years) > 0) {
+      stop(
+        paste0("Each year must appear only once for each outcome, sex and ",
+               "age group. Duplicated years for: ",
+               paste0(label_groups(duplicated_years), " (",
+                      duplicated_years$years, ")", collapse = "; "),
+               "."),
+        call. = FALSE)
+    }
+
     # NA values are not used to fit the trend. The projection is anchored to
     # the last year with a value, which is not the last observed year if that
     # year has no value

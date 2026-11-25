@@ -509,6 +509,20 @@ testthat::test_that("error if rate 0 with log_linear|project_bhd", {
   )
 })
 
+testthat::test_that("error if year duplicated|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = c(820, 740, 910, 780, 900, 790, 960, 850, 870),
+        population = c(seq(100000, 107000, 1000), 107000),
+        year = c(2015:2022, 2022), # 2022 twice
+        projection_years = 2023:2025),
+    regexp = "Each year must appear only once for each outcome, sex and age group. Duplicated years for: outcome = all, sex = all, age_group = all (2022).",
+    fixed = TRUE
+  )
+})
+
 ## WARNING #########
 
 # A straight line has no lower limit, so a small and falling rate is projected
