@@ -523,6 +523,20 @@ testthat::test_that("error if year duplicated|project_bhd", {
   )
 })
 
+testthat::test_that("error if projection_years not after observed years|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population = rep(100000, 8),
+        year = 2015:2022,
+        projection_years = 2021:2024), # 2021 and 2022 already observed
+    regexp = "projection_years must be after the last observed year (2022). Please remove: 2021, 2022.",
+    fixed = TRUE
+  )
+})
+
 testthat::test_that("error if too few years|project_bhd", {
 
   testthat::expect_error(

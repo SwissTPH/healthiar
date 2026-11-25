@@ -262,6 +262,23 @@ project_bhd <-
         call. = FALSE)
     }
 
+    ## error_if_projection_years_not_after_observed_years
+    # Otherwise an observed year would also appear as projected, or the trend
+    # would be projected backwards from the anchor year
+    last_observed_year <- max(year, na.rm = TRUE)
+    projection_years_too_early <-
+      projection_years[!is.na(projection_years) &
+                         projection_years <= last_observed_year]
+
+    if (length(projection_years_too_early) > 0) {
+      stop(
+        paste0(
+          "projection_years must be after the last observed year (",
+          last_observed_year, "). Please remove: ",
+          toString(projection_years_too_early), "."),
+        call. = FALSE)
+    }
+
     # Fitted on cases with a population offset
     if (trend_shape == "quasi_poisson") {
       if (!has_cases) {
