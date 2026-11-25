@@ -311,6 +311,29 @@ testthat::test_that("results correct |project_bhd|confidence_interval|", {
   }
 })
 
+# The same has to hold if small and falling rates are projected below 0
+# (with a warning), i.e. the lower limit must not be cut at 0
+testthat::test_that("results correct |project_bhd|confidence_interval_negative_rates|", {
+
+  for (trend_shape in c("linear", "log_linear", "quasi_poisson")) {
+
+    projected <-
+      suppressWarnings(healthiar::project_bhd(
+        bhd = c(50, 40, 30, 20, 15, 10, 5, 3),
+        population = rep(100000, 8),
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        trend_shape = trend_shape))$bhd_main |>
+      dplyr::filter(type == "projected")
+
+    testthat::expect_true(
+      object =
+        all(projected$bhd_rate_lower <= projected$bhd_rate) &&
+        all(projected$bhd_rate <= projected$bhd_rate_upper)
+    )
+  }
+})
+
 # ERROR OR WARNING ########
 ## ERROR #########
 

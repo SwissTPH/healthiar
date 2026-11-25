@@ -548,7 +548,7 @@ project_bhd <-
         tidyr::unnest(pred) |>
         dplyr::mutate(
           bhd_rate = exp(.fitted) + offset,
-          bhd_rate_lower = pmax(0, exp(.lower) + offset),
+          bhd_rate_lower = exp(.lower) + offset,
           bhd_rate_upper = exp(.upper) + offset,
           bhd_rate_metric = "cases_per_100k_inhab",
           type = "projected",
@@ -605,7 +605,7 @@ project_bhd <-
           bhd_rate =
             (if (trend_shape == "log_linear") exp(.fitted) * smear else .fitted) + offset,
           bhd_rate_lower =
-            pmax(0, (if (trend_shape == "log_linear") exp(.lower) * smear else .lower) + offset),
+            (if (trend_shape == "log_linear") exp(.lower) * smear else .lower) + offset,
           bhd_rate_upper =
             (if (trend_shape == "log_linear") exp(.upper) * smear else .upper) + offset,
           type = "projected",
