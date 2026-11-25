@@ -555,9 +555,11 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
   # split() creates one table of bhd_macro per outcome.
   # .id adds the name of each table (i.e. the outcome) as first column.
   # The outcome column is removed from the input of downscale_one_outcome()
-  # because it is identical in all rows there
+  # because it is identical in all rows there.
+  # drop = TRUE: no empty table for unused levels if outcome is a factor
   macro_input_bhd_by_outcome <-
-    split(dplyr::select(macro_input_bhd, -outcome), macro_input_bhd$outcome)
+    split(dplyr::select(macro_input_bhd, -outcome), macro_input_bhd$outcome,
+          drop = TRUE)
 
   downscaled_bhd <-
     # lapply() and not purrr::map(), because purrr::map() wraps the error

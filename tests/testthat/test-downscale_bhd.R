@@ -304,6 +304,32 @@ testthat::test_that("results the same |downscale_bhd|geo_id_micro_factor|", {
   )
 })
 
+# outcome entered as factor with a level that does not occur in the data
+# ("hospital_admissions") has to give the same result as outcome entered
+# as text
+testthat::test_that("results the same |downscale_bhd|outcome_factor|", {
+
+  downscale_with_outcome <- function(outcome){
+    healthiar::downscale_bhd(
+      age_group_pop_macro = c(0, 65),
+      population_macro = c(400000, 100000),
+      age_group_bhd_macro = c(0, 65),
+      bhd_macro = c(200, 3000),
+      outcome = outcome,
+      age_group_micro = c(0, 65),
+      population_micro = c(4000, 1000))
+  }
+
+  outcome_as_text <- c("deaths", "deaths")
+
+  testthat::expect_equal(
+    object =
+      downscale_with_outcome(
+        factor(outcome_as_text, levels = c("deaths", "hospital_admissions"))),
+    expected = downscale_with_outcome(outcome_as_text)
+  )
+})
+
 # ERROR OR WARNING ########
 ## ERROR #########
 
