@@ -29,9 +29,6 @@
 #' @param excluded_years \code{Numeric vector} (optional) specifying observed
 #' years that are not used to fit the trend, e.g. years affected by the
 #' COVID-19 pandemic.
-#' @param population_projection \code{Numeric vector} referring to the
-#' population of the projected years (one value per element of
-#' \code{projection_years}). Required for \code{trend_shape = "quasi_poisson"}.
 #' @param trend_shape \code{String} specifying the shape of the time trend.
 #' Options: "linear" (default), "log_linear", "quasi_poisson" (see Details).
 
@@ -56,9 +53,8 @@
 #'  on the year with the logarithm of the population as offset, i.e. a
 #'  constant relative change per year. The confidence interval accounts for
 #'  overdispersion of the cases \insertCite{VerHoef2007_e}{healthiar}.
-#'  Applicable to data with few cases and zeros. It requires \code{bhd},
-#'  \code{population} and
-#'  \code{population_projection}.
+#'  Applicable to data with few cases and zeros. It requires \code{bhd} and
+#'  \code{population}.
 #'  }
 #'
 #' For all three shapes, the projection is anchored to the last observed year
@@ -116,7 +112,6 @@ project_bhd <-
     bhd_rate = NULL, bhd_rate_metric = NULL,
     age_group = "all", sex = "all", outcome = "all",
     population = NULL,
-    population_projection = NULL,
     year, projection_years,
     excluded_years = NULL,
     trend_shape = "linear"){
@@ -145,7 +140,7 @@ project_bhd <-
     # Before the checks below, because they cannot handle text
     validate_args(
       args = input_args_value,
-      arg_names = c("bhd", "bhd_rate", "population", "population_projection",
+      arg_names = c("bhd", "bhd_rate", "population",
                     "year", "projection_years", "excluded_years"),
       is_valid = is.numeric,
       message = "{arg} must contain numeric value(s).")
@@ -169,7 +164,7 @@ project_bhd <-
     # The population is the denominator of the rate and enters log() as offset
     validate_args(
       args = input_args_value,
-      arg_names = c("population", "population_projection"),
+      arg_names = c("population"),
       is_valid = function(x){all(x > 0, na.rm = TRUE)},
       message = "The value(s) of {arg} must be higher than 0.")
 
@@ -250,18 +245,6 @@ project_bhd <-
         call. = FALSE)
     }
 
-    # Compiled row-wise with projection_years below
-    if (!is.null(population_projection) &&
-        length(population_projection) != length(projection_years)) {
-      stop(
-        paste0(
-          "population_projection has to be as long as projection_years. ",
-          "Lengths entered: population_projection = ",
-          length(population_projection),
-          ", projection_years = ", length(projection_years), "."),
-        call. = FALSE)
-    }
-
     ## error_if_projection_years_not_after_observed_years
     # Otherwise an observed year would also appear as projected, or the trend
     # would be projected backwards from the anchor year
@@ -286,11 +269,6 @@ project_bhd <-
           paste0(
             "trend_shape = \"quasi_poisson\" requires bhd and population ",
             "(cases), it cannot be fitted on bhd_rate."),
-          call. = FALSE)
-      }
-      if (is.null(population_projection)) {
-        stop(
-          "trend_shape = \"quasi_poisson\" requires population_projection.",
           call. = FALSE)
       }
     }
@@ -502,9 +480,13 @@ project_bhd <-
     # Create projections (predictions)
     if (trend_shape == "quasi_poisson") {
 
+      # The population of the projected years is not needed: the projected
+      # rate (cases / population) does not depend on it, because the
+      # population enters the model only as offset. Predicting with a
+      # population of 1E5 gives the cases per 100 000 inhabitants, i.e. the rate
       future_data <- tibble::tibble(
         year = projection_years,
-        population = population_projection
+        population = 1E5
       )
 
       # Projections anchored to the last observed value, as for "linear" and
@@ -549,25 +531,21 @@ project_bhd <-
                 # in the output columns
                 prediction$fit <- as.vector(prediction$fit)
                 prediction$se.fit <- as.vector(prediction$se.fit)
+                # Logarithm of the rate per 100 000 (link scale)
                 tibble::tibble(
                   year = future_data$year,
-                  population = future_data$population,
-                  bhd = exp(prediction$fit),
-                  bhd_lower = exp(prediction$fit - 1.96 * prediction$se.fit),
-                  bhd_upper = exp(prediction$fit + 1.96 * prediction$se.fit)
+                  .fitted = prediction$fit,
+                  .lower = prediction$fit - 1.96 * prediction$se.fit,
+                  .upper = prediction$fit + 1.96 * prediction$se.fit
                 )
               }
             )
         ) |>
         tidyr::unnest(pred) |>
         dplyr::mutate(
-          bhd_rate = bhd / population * 1E5 + offset,
-          bhd_rate_lower = pmax(0, bhd_lower / population * 1E5 + offset),
-          bhd_rate_upper = bhd_upper / population * 1E5 + offset,
-          # Cases consistent with the anchored rates
-          bhd = bhd_rate * population / 1E5,
-          bhd_lower = bhd_rate_lower * population / 1E5,
-          bhd_upper = bhd_rate_upper * population / 1E5,
+          bhd_rate = exp(.fitted) + offset,
+          bhd_rate_lower = pmax(0, exp(.lower) + offset),
+          bhd_rate_upper = exp(.upper) + offset,
           bhd_rate_metric = "cases_per_100k_inhab",
           type = "projected",
           year = as.integer(year),

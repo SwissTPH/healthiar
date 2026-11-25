@@ -77,7 +77,6 @@ testthat::test_that("results the same |project_bhd|quasi_poisson|", {
   bhd <- c(820, 740, 910, 780, 900, 790, 960, 850)
   population <- seq(100000, 107000, 1000)
   year <- 2015:2022
-  population_projection <- c(108000, 109000, 110000)
 
   fit <-
     stats::glm(bhd ~ year + offset(log(population)),
@@ -91,11 +90,13 @@ testthat::test_that("results the same |project_bhd|quasi_poisson|", {
       type = "response")) / population[8] * 1E5
   observed_rate_2022 <- bhd[8] / population[8] * 1E5
 
+  # Predicted cases per inhabitant (population = 1), i.e. independent of the
+  # population of the projected years
   expected_rate <-
     unname(stats::predict(
       fit,
-      newdata = data.frame(year = 2023:2025, population = population_projection),
-      type = "response")) / population_projection * 1E5 +
+      newdata = data.frame(year = 2023:2025, population = 1),
+      type = "response")) * 1E5 +
     (observed_rate_2022 - fitted_rate_2022)
 
   testthat::expect_equal(
@@ -105,7 +106,6 @@ testthat::test_that("results the same |project_bhd|quasi_poisson|", {
         population = population,
         year = year,
         projection_years = 2023:2025,
-        population_projection = population_projection,
         trend_shape = "quasi_poisson")$bhd_main |>
       dplyr::filter(type == "projected") |>
       dplyr::pull(bhd_rate),
@@ -125,7 +125,6 @@ testthat::test_that("results correct |project_bhd|quasi_poisson|no_overdispersio
         population = seq(100000, 107000, 1000),
         year = 2015:2022,
         projection_years = 2023:2025,
-        population_projection = c(108000, 109000, 110000),
         trend_shape = "quasi_poisson")
   )
 })
@@ -180,7 +179,6 @@ testthat::test_that("results the same |project_bhd|na_in_last_year|", {
           population = population,
           year = year,
           projection_years = 2023:2025,
-          population_projection = c(108000, 109000, 110000),
           trend_shape = trend_shape))),
       expected =
         projected(healthiar::project_bhd(
@@ -188,7 +186,6 @@ testthat::test_that("results the same |project_bhd|na_in_last_year|", {
           population = population[1:7],
           year = year[1:7],
           projection_years = 2023:2025,
-          population_projection = c(108000, 109000, 110000),
           trend_shape = trend_shape))
     )
   }
@@ -303,7 +300,6 @@ testthat::test_that("results correct |project_bhd|confidence_interval|", {
         population = seq(100000, 107000, 1000),
         year = 2015:2022,
         projection_years = 2023:2025,
-        population_projection = c(108000, 109000, 110000),
         trend_shape = trend_shape)$bhd_main |>
       dplyr::filter(type == "projected")
 
@@ -436,35 +432,6 @@ testthat::test_that("error if different length|project_bhd", {
   )
 })
 
-testthat::test_that("error if population_projection has different length|project_bhd", {
-
-  testthat::expect_error(
-    object =
-      healthiar::project_bhd(
-        bhd = seq(800, 870, 10),
-        population = rep(100000, 8),
-        year = 2015:2022,
-        projection_years = 2023:2025,
-        population_projection = c(100000, 100000), # one value missing
-        trend_shape = "quasi_poisson"),
-    regexp = "population_projection has to be as long as projection_years"
-  )
-})
-
-testthat::test_that("error if quasi_poisson without population_projection|project_bhd", {
-
-  testthat::expect_error(
-    object =
-      healthiar::project_bhd(
-        bhd = seq(800, 870, 10),
-        population = rep(100000, 8),
-        year = 2015:2022,
-        projection_years = 2023:2025,
-        trend_shape = "quasi_poisson"), # population_projection missing
-    regexp = "requires population_projection"
-  )
-})
-
 testthat::test_that("error if quasi_poisson with rates|project_bhd", {
 
   testthat::expect_error(
@@ -474,7 +441,6 @@ testthat::test_that("error if quasi_poisson with rates|project_bhd", {
         bhd_rate_metric = "cases_per_100k_inhab",
         year = 2015:2022,
         projection_years = 2023:2025,
-        population_projection = rep(100000, 3),
         trend_shape = "quasi_poisson"), # requires cases
     regexp = "it cannot be fitted on bhd_rate"
   )

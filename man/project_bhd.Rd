@@ -12,7 +12,6 @@ project_bhd(
   sex = "all",
   outcome = "all",
   population = NULL,
-  population_projection = NULL,
   year,
   projection_years,
   excluded_years = NULL,
@@ -40,10 +39,6 @@ stratification. \emph{Optional arguments.}}
 
 \item{population}{\code{Numeric vector} referring to the population of the
 observed years (one value per element of \code{bhd}).}
-
-\item{population_projection}{\code{Numeric vector} referring to the
-population of the projected years (one value per element of
-\code{projection_years}). Required for \code{trend_shape = "quasi_poisson"}.}
 
 \item{year}{\code{Numeric vector} referring to the year of each observation.}
 
@@ -93,9 +88,8 @@ available:
  on the year with the logarithm of the population as offset, i.e. a
  constant relative change per year. The confidence interval accounts for
  overdispersion of the cases \insertCite{VerHoef2007_e}{healthiar}.
- Applicable to data with few cases and zeros. It requires \code{bhd},
- \code{population} and
- \code{population_projection}.
+ Applicable to data with few cases and zeros. It requires \code{bhd} and
+ \code{population}.
  }
 
 For all three shapes, the projection is anchored to the last observed year
