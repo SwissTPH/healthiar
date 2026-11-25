@@ -73,6 +73,10 @@
 #' units, e.g. in analyses of social inequalities. Whenever baseline health
 #' data are available at the micro level, they should be preferred.
 #'
+#' The function returns point estimates without uncertainty. In micro units
+#' with a small population, the actual number of cases can differ
+#' considerably from the downscaled value due to random variation.
+#'
 #' \strong{Different age groups}
 #'
 #' \code{population_macro}, \code{bhd_macro} and \code{population_micro} can be
