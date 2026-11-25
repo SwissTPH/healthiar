@@ -243,6 +243,33 @@ testthat::test_that("results the same |downscale_bhd|outcome_starts_later|", {
   )
 })
 
+# sex entered as factor with a level that does not occur in the data
+# ("other") has to give the same result as sex entered as text
+testthat::test_that("results the same |downscale_bhd|sex_factor|", {
+
+  downscale_with_sex <- function(sex){
+    healthiar::downscale_bhd(
+      age_group_pop_macro = c(0, 65, 0, 65),
+      sex_pop_macro = sex,
+      population_macro = c(400000, 100000, 380000, 80000),
+      age_group_bhd_macro = c(0, 65, 0, 65),
+      sex_bhd_macro = sex,
+      bhd_macro = c(200, 3000, 250, 2800),
+      age_group_micro = c(0, 65, 0, 65),
+      sex_micro = sex,
+      population_micro = c(4000, 1000, 3800, 800))
+  }
+
+  sex_as_text <- c("female", "female", "male", "male")
+
+  testthat::expect_equal(
+    object =
+      downscale_with_sex(
+        factor(sex_as_text, levels = c("female", "male", "other"))),
+    expected = downscale_with_sex(sex_as_text)
+  )
+})
+
 # ERROR OR WARNING ########
 ## ERROR #########
 

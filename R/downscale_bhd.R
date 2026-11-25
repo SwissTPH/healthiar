@@ -285,14 +285,14 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
   # Compile input data in three different tables
 
   macro_input_pop <- tibble::tibble(
-    sex = sex_pop_macro,
+    sex = as.character(sex_pop_macro),
     age_group = age_group_pop_macro,
     population_macro = population_macro
   )
 
   macro_input_bhd <- tibble::tibble(
     outcome = outcome,
-    sex = sex_bhd_macro,
+    sex = as.character(sex_bhd_macro),
     age_group = age_group_bhd_macro,
     bhd_macro = bhd_macro
   )
@@ -300,7 +300,7 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
 
   micro_input <- tibble::tibble(
     geo_id_micro = geo_id_micro,
-    sex = sex_micro,
+    sex = as.character(sex_micro),
     age_group = age_group_micro,
     population_micro = population_micro)
 
