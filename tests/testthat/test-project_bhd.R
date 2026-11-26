@@ -518,6 +518,22 @@ testthat::test_that("error if both cases and rates|project_bhd", {
   )
 })
 
+# One argument of the other pair is already too much, because it would
+# otherwise be ignored
+testthat::test_that("error if cases and rates mixed|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population = rep(100000, 8),
+        bhd_rate_metric = "deaths_per_1000_inhab", # would be ignored
+        year = 2015:2022,
+        projection_years = 2023:2025),
+    regexp = "not both"
+  )
+})
+
 testthat::test_that("error if neither cases nor rates|project_bhd", {
 
   testthat::expect_error(

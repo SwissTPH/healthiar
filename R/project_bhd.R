@@ -197,7 +197,12 @@ project_bhd <-
     has_cases <- all(c("bhd", "population") %in% available_vars)
     has_rates <- all(c("bhd_rate", "bhd_rate_metric") %in% available_vars)
 
-    if (has_cases && has_rates) {
+    # Already one argument of each pair is too much, because it would
+    # otherwise be ignored (e.g. bhd_rate_metric with bhd and population)
+    is_any_case_arg <- any(c("bhd", "population") %in% available_vars)
+    is_any_rate_arg <- any(c("bhd_rate", "bhd_rate_metric") %in% available_vars)
+
+    if (is_any_case_arg && is_any_rate_arg) {
       stop(
         paste0(
           "Either bhd and population or bhd_rate and bhd_rate_metric have to ",
