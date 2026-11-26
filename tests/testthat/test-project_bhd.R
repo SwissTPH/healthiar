@@ -436,6 +436,20 @@ testthat::test_that("error if not numeric|project_bhd", {
   )
 })
 
+testthat::test_that("error if NA in year|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population = rep(100000, 8),
+        year = c(2015:2021, NA), # NA in year
+        projection_years = c(2023, NA)), # and in projection_years
+    regexp = "The following arguments must not contain NA: year, projection_years.",
+    fixed = TRUE
+  )
+})
+
 testthat::test_that("error if year not whole number|project_bhd", {
 
   testthat::expect_error(

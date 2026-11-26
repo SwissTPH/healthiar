@@ -149,6 +149,16 @@ project_bhd <-
       is_valid = is.numeric,
       message = "{arg} must contain numeric value(s).")
 
+    ## error_if_na
+    # year and projection_years identify the observations and the projected
+    # years, so they cannot be missing
+    validate_args(
+      args = input_args_value,
+      arg_names = c("year", "projection_years"),
+      is_valid = function(x){!anyNA(x)},
+      message = "The following arguments must not contain NA: {arg}.",
+      report = "all")
+
     ## error_if_not_whole_number
     validate_args(
       args = input_args_value,
