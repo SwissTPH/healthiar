@@ -657,8 +657,12 @@ project_bhd <-
         bhd_rate, bhd_rate_lower, bhd_rate_upper,
         bhd_rate_metric,
         is_year_included_in_model) |>
-      dplyr::mutate(age_group = factor(age_group, levels = unique({age_group}))) |>
-      dplyr::arrange(dplyr::across(dplyr::all_of(c(grouping_variables, "year"))))
+      # Age groups in the order of the input, because text such as "5-14"
+      # would otherwise be sorted after "15-64". The type of age_group is kept
+      dplyr::arrange(
+        outcome, sex,
+        match(age_group, unique(observed$age_group)),
+        year)
 
 
     # Compile final output in a list

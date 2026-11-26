@@ -277,6 +277,28 @@ testthat::test_that("results the same |project_bhd|age_group|", {
   )
 })
 
+# age_group keeps its type (here numeric) and the order of the input
+# (here not sorted)
+testthat::test_that("results correct |project_bhd|age_group_type|", {
+
+  output <-
+    healthiar::project_bhd(
+      bhd = rep(c(820, 815, 830, 825, 840, 835, 870, 860), 3),
+      population = rep(100000, 24),
+      year = rep(2015:2022, 3),
+      age_group = rep(c(65, 0, 15), each = 8),
+      projection_years = 2023:2025)
+
+  testthat::expect_true(
+    object = is.numeric(output$bhd_main$age_group)
+  )
+
+  testthat::expect_equal(
+    object = unique(output$bhd_main$age_group),
+    expected = c(65, 0, 15)
+  )
+})
+
 # Entering the rates instead of the cases has to give the same projected rates
 testthat::test_that("results the same |project_bhd|bhd_rate|", {
 
