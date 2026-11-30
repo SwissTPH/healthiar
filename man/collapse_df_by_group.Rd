@@ -22,10 +22,12 @@ collapse_df_by_group(
 }
 \value{
 This function returns a \code{data frame} or \code{tibble} with one row per group,
-keeping the columns and the column order of \code{df}
+keeping the columns and the column order of \code{df}.
+Each new \code{_collapsed} column is placed right after its column.
 }
 \description{
-This function aggregates a data frame into one row per group, pasting the values of the columns that have different values within a group and (optionally) summing the columns specified in \code{sum_col_names}
+This function aggregates a data frame into one row per group, collapsing the columns that have different values within a group and (optionally) summing the columns specified in \code{sum_col_names}.
+A collapsed column gets \code{NA} and its values are pasted as text in a new column \code{<column name>_collapsed}, e.g. \code{exp = NA} and \code{exp_collapsed = "8, 9, 10"}.
 }
 \author{
 Alberto Castro & Axel Luyten
