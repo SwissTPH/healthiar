@@ -270,8 +270,20 @@ socialize <- function(output_attribute = NULL,
 
     ## Compile input data
     ## without social component
+    results_by_age_group <-
+      output_attribute$health_detailed$results_by_age_group
+
+    # Columns with several values merged in one row (e.g. the bhd of females
+    # and males) are NA there and have their values in <name>_collapsed.
+    # They are left out, because the NA would be ignored below
+    # (na.rm = TRUE) and the sums and means by quantile would only include
+    # part of the rows
+    collapsed_col_names <-
+      sub("_collapsed$", "",
+          grep("_collapsed$", names(results_by_age_group), value = TRUE))
+
     input_data <-
-      output_attribute$health_detailed$results_by_age_group |>
+      results_by_age_group |>
       # Keep only the central estimates (as in health_main).
       # Otherwise, if the assessment has uncertainty (e.g. rr_lower and
       # rr_upper), the impacts and populations of the central, lower and
@@ -279,8 +291,10 @@ socialize <- function(output_attribute = NULL,
       dplyr::filter(dplyr::if_all(.cols = dplyr::ends_with("_ci"),
                                   .fns = ~ .x == "central")) |>
       dplyr::select(
-        dplyr::any_of(c("geo_id_micro", "age_group", "population",
-                        "impact", "exp", "bhd", "pop_fraction")))
+        dplyr::any_of(
+          setdiff(c("geo_id_micro", "age_group", "population",
+                    "impact", "exp", "bhd", "pop_fraction"),
+                  collapsed_col_names)))
 
     ## Compile social component
     ## Here use unique() because the user will enter a vector with unique values
@@ -519,8 +533,8 @@ socialize <- function(output_attribute = NULL,
         bhd_sum = if (has_bhd) sum(bhd, na.rm = TRUE) else NULL,
         population_sum = if (has_population) sum(population, na.rm = TRUE) else NULL,
         bhd_mean = if (has_bhd) mean(bhd, na.rm = TRUE) else NULL,
-        exp_mean = if (has_exp & is.numeric(exp)) mean(exp, na.rm = TRUE) else NULL, # In absolute risk exp is string (pasted)
-        exp_sd = if (has_exp & is.numeric(exp)) stats::sd(exp, na.rm = TRUE) else NULL, # In absolute risk exp is string (pasted)
+        exp_mean = if (has_exp) mean(exp, na.rm = TRUE) else NULL,
+        exp_sd = if (has_exp) stats::sd(exp, na.rm = TRUE) else NULL,
         pop_fraction_mean = if (has_pop_fraction) mean(pop_fraction, na.rm = TRUE) else NULL,
         .groups = "drop") |>
         dplyr::mutate(
