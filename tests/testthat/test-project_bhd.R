@@ -196,6 +196,47 @@ testthat::test_that("results correct |project_bhd|quasi_poisson_confidence_inter
   )
 })
 
+# The confidence interval of the log-linear projection is the confidence
+# interval of the linear regression on the log scale, back-transformed with
+# the smearing factor and multiplied by the anchoring factor as the
+# projected rate
+testthat::test_that("results correct |project_bhd|log_linear_confidence_interval|", {
+
+  bhd <- c(820, 740, 910, 780, 900, 790, 960, 850)
+  year <- 2015:2022
+
+  fit <- stats::lm(log(bhd) ~ year)
+  smear <- mean(exp(stats::residuals(fit)))
+
+  # Factor of the anchoring (observed divided by fitted rate of 2022)
+  factor_2022 <-
+    bhd[8] /
+    (exp(unname(stats::predict(fit, newdata = data.frame(year = 2022)))) * smear)
+
+  prediction <-
+    stats::predict(fit, newdata = data.frame(year = 2023:2025),
+                   interval = "confidence")
+
+  projected <-
+    healthiar::project_bhd(
+      bhd = bhd,
+      population = rep(100000, 8),
+      year = year,
+      projection_years = 2023:2025,
+      trend_shape = "log_linear")$bhd_main |>
+    dplyr::filter(type == "projected")
+
+  testthat::expect_equal(
+    object = projected$bhd_rate_lower,
+    expected = unname(exp(prediction[, "lwr"])) * smear * factor_2022
+  )
+
+  testthat::expect_equal(
+    object = projected$bhd_rate_upper,
+    expected = unname(exp(prediction[, "upr"])) * smear * factor_2022
+  )
+})
+
 # With cases that are not overdispersed (variance < mean), the quasi-Poisson
 # trend has to work without warnings. The negative binomial regression used
 # before gave the warning "iteration limit reached" in this case
@@ -209,6 +250,51 @@ testthat::test_that("results correct |project_bhd|quasi_poisson|no_overdispersio
         year = 2015:2022,
         projection_years = 2023:2025,
         trend_shape = "quasi_poisson")
+  )
+})
+
+# "quasi_poisson" is meant for few cases with zeros. With zeros in the
+# observed years (but not in the anchor year), it has to work without
+# warnings and give the hand-fitted quasi-Poisson projection
+testthat::test_that("results correct |project_bhd|quasi_poisson|zeros|", {
+
+  bhd <- c(3, 0, 2, 1, 0, 2, 1, 1)
+  population <- rep(100000, 8)
+  year <- 2015:2022
+
+  fit <-
+    stats::glm(bhd ~ year + offset(log(population)),
+               family = stats::quasipoisson)
+
+  # Factor of the anchoring (observed divided by fitted rate of 2022)
+  factor_2022 <-
+    bhd[8] /
+    unname(stats::predict(
+      fit,
+      newdata = data.frame(year = 2022, population = population[8]),
+      type = "response"))
+
+  testthat::expect_no_warning(
+    object =
+      output <-
+      healthiar::project_bhd(
+        bhd = bhd,
+        population = population,
+        year = year,
+        projection_years = 2023:2025,
+        trend_shape = "quasi_poisson")
+  )
+
+  testthat::expect_equal(
+    object =
+      output$bhd_main |>
+      dplyr::filter(type == "projected") |>
+      dplyr::pull(bhd_rate),
+    expected =
+      unname(stats::predict(
+        fit,
+        newdata = data.frame(year = 2023:2025, population = 1),
+        type = "response")) * 1E5 * factor_2022
   )
 })
 
@@ -305,6 +391,64 @@ testthat::test_that("results the same |project_bhd|age_group|", {
       output_old$bhd_main |>
       dplyr::filter(type == "projected") |>
       dplyr::pull(bhd_rate)
+  )
+})
+
+# A separate trend is also fitted for each sex and outcome, so the result for
+# each group has to be the same as when projecting it alone. The warning
+# about negative rates only names the group concerned
+testthat::test_that("results the same |project_bhd|sex_and_outcome|", {
+
+  bhd_female_deaths <- c(820, 815, 830, 825, 840, 835, 870, 860)
+  bhd_male_deaths <- c(50, 40, 30, 20, 15, 10, 5, 3) # below 0 with "linear"
+  bhd_female_admissions <- c(3000, 3100, 3050, 3200, 3150, 3300, 3250, 3400)
+
+  testthat::expect_warning(
+    object =
+      output <-
+      healthiar::project_bhd(
+        bhd = c(bhd_female_deaths, bhd_male_deaths, bhd_female_admissions),
+        population = rep(100000, 24),
+        year = rep(2015:2022, 3),
+        sex = rep(c("female", "male", "female"), each = 8),
+        outcome = rep(c("deaths", "deaths", "admissions"), each = 8),
+        projection_years = 2023:2025),
+    regexp = paste0(
+      "Projected rates below 0 for: outcome = deaths, sex = male, ",
+      "age_group = all. Consider"),
+    fixed = TRUE
+  )
+
+  projected_alone <- function(bhd){
+    suppressWarnings(healthiar::project_bhd(
+      bhd = bhd,
+      population = rep(100000, 8),
+      year = 2015:2022,
+      projection_years = 2023:2025))$bhd_main |>
+      dplyr::filter(type == "projected") |>
+      dplyr::pull(bhd_rate)
+  }
+
+  projected_group <- function(sex_value, outcome_value){
+    output$bhd_main |>
+      dplyr::filter(type == "projected",
+                    sex == sex_value, outcome == outcome_value) |>
+      dplyr::pull(bhd_rate)
+  }
+
+  testthat::expect_equal(
+    object = projected_group("female", "deaths"),
+    expected = projected_alone(bhd_female_deaths)
+  )
+
+  testthat::expect_equal(
+    object = projected_group("male", "deaths"),
+    expected = projected_alone(bhd_male_deaths)
+  )
+
+  testthat::expect_equal(
+    object = projected_group("female", "admissions"),
+    expected = projected_alone(bhd_female_admissions)
   )
 })
 
