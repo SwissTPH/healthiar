@@ -13,7 +13,9 @@ utils::globalVariables(unique(c(
 "benefit", "net_benefit", 
 # compare: 
 "impact", "impact_scen_1", "impact_scen_2", 
-# compile_input: 
+# collapse_df_by_group:
+"group_id", "is_collapsed", "value", "value_collapsed",
+# compile_input:
 "age_group", "age_start", "exp_length", "geo_id_micro", "max_age", "min_age", "sex", 
 # daly: 
 "impact", "impact_yld", "impact_yll", "population", "population_yld", "population_yll", 
