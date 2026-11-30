@@ -580,6 +580,16 @@ monetize <- function(output_attribute = NULL,
       rows_attribute |>
       dplyr::distinct(dplyr::across(dplyr::all_of(value_by_row_keys))) |>
       nrow()
+
+    # If one single assessment, a vector by row contains the same value in all rows.
+    # It is reduced to this single value. Otherwise it would be read
+    # as year-specific rates and shown as text in the results.
+    # This is also correct if the user meant constant year-specific rates
+    if(n_assessments == 1 &&
+       length(real_growth_rate) > 1 &&
+       length(unique(real_growth_rate)) == 1){
+      real_growth_rate <- unique(real_growth_rate)
+    }
   }
 
   is_real_growth_rate_by_row <-
