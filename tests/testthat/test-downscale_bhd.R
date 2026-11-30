@@ -51,6 +51,40 @@ testthat::test_that("results correct |downscale_bhd|different_age_groups|", {
   )
 })
 
+# Same hand calculation, but the age groups of population_macro differ
+# between the sexes (female c(0, 10, 65), male c(0, 15, 65)), while
+# bhd_macro and population_micro have the age groups c(0, 10, 15, 65).
+# The common age groups are determined for each sex and data set separately,
+# i.e. c(0, 65) for both sexes (and not c(0, 10, 15, 65), which would require
+# splitting [0, 15) of males and [10, 65) of females), e.g. male, age group 0:
+#   population_micro = 100 + 100 + 200 = 400
+#   population_macro = 2000 + 2000 = 4000
+#   bhd_macro = 4 + 6 + 10 = 20
+#   bhd_micro = 20 * 400 / 4000 = 2
+testthat::test_that("results correct |downscale_bhd|different_age_groups_by_sex|", {
+
+  testthat::expect_equal(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 10, 65, 0, 15, 65),
+        sex_pop_macro = c("female", "female", "female", "male", "male", "male"),
+        population_macro = c(1000, 3000, 1500, 2000, 2000, 1000),
+        age_group_bhd_macro = rep(c(0, 10, 15, 65), times = 2),
+        sex_bhd_macro = rep(c("female", "male"), each = 4),
+        bhd_macro = c(2, 3, 5, 60, 4, 6, 10, 50),
+        age_group_micro = rep(c(0, 10, 15, 65), times = 2),
+        sex_micro = rep(c("female", "male"), each = 4),
+        population_micro = c(50, 50, 300, 150, 100, 100, 200, 100)) |>
+      dplyr::select(sex, age_group, age_group_range, bhd_micro),
+    expected =
+      tibble::tibble(
+        sex = c("female", "female", "male", "male"),
+        age_group = c(0, 65, 0, 65),
+        age_group_range = c("0-64", "65+", "0-64", "65+"),
+        bhd_micro = c(1, 6, 2, 5))
+  )
+})
+
 # Without sex, the default "all" is used, as in attribute_health().
 # Hand calculation, e.g. age group 0:
 #   bhd_micro = 100 * 2000 / 200000 = 1
@@ -104,6 +138,32 @@ testthat::test_that("results correct |downscale_bhd|geo_id_micro|", {
         age_group = rep(c(0, 65), times = 4),
         age_group_range = rep(c("0-64", "65+"), times = 4),
         bhd_micro = c(1, 6, 2, 5, 0.5, 1.2, 1, 1))
+  )
+})
+
+# A micro unit can be entered for only one of the sexes of the macro level.
+# Only rows of that sex are returned (no empty rows for the other sex).
+# Same hand calculation as above, female only
+testthat::test_that("results correct |downscale_bhd|micro_unit_one_sex|", {
+
+  testthat::expect_equal(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 65, 0, 65),
+        sex_pop_macro = c("female", "female", "male", "male"),
+        population_macro = c(4000, 1500, 4000, 1000),
+        age_group_bhd_macro = c(0, 65, 0, 65),
+        sex_bhd_macro = c("female", "female", "male", "male"),
+        bhd_macro = c(10, 60, 20, 50),
+        age_group_micro = c(0, 65),
+        sex_micro = c("female", "female"),
+        population_micro = c(400, 150)) |>
+      dplyr::select(sex, age_group, bhd_micro),
+    expected =
+      tibble::tibble(
+        sex = c("female", "female"),
+        age_group = c(0, 65),
+        bhd_micro = c(1, 6))
   )
 })
 
@@ -517,6 +577,25 @@ testthat::test_that("error if youngest age group differs|downscale_bhd", {
         age_group_micro = c(5, 15, 65), # starts at 5 instead of 0
         population_micro = c(2000, 6000, 3000)),
     regexp = "The youngest age group must start at the same age in age_group_pop_macro and age_group_micro"
+  )
+})
+
+testthat::test_that("error if youngest age group of bhd_macro differs between sexes|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = rep(c(0, 15, 65), times = 2),
+        sex_pop_macro = rep(c("female", "male"), each = 3),
+        population_macro = c(1000, 3000, 1500, 1000, 3000, 1000),
+        age_group_bhd_macro = c(0, 65, 15, 65), # males start at 15
+        sex_bhd_macro = c("female", "female", "male", "male"),
+        bhd_macro = c(10, 60, 20, 50),
+        age_group_micro = rep(c(0, 15, 65), times = 2),
+        sex_micro = rep(c("female", "male"), each = 3),
+        population_micro = c(100, 300, 150, 100, 300, 100)),
+    regexp = "The youngest age group of age_group_bhd_macro must start at the same age for all sexes. The youngest age groups entered start at: 0, 15.",
+    fixed = TRUE
   )
 })
 
