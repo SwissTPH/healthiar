@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">healthiar</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1823</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1826</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -186,7 +186,8 @@ fraction of the age interval lived by individuals who die within that interval. 
 <li><p><code>input_table</code> (<code>tibble</code>) containing the inputs after preparation</p></li>
 <li><p><code>results_raw</code> (<code>tibble</code>) containing results for all combinations of input (geo units, uncertainty, age and sex specific data...)</p></li>
 <li><p><code>results_by_...</code> (<code>tibble</code>) containing results stratified by each geographic unit, age or sex.</p></li>
-</ul></div>
+</ul><p>Collapsed columns: if a row of the results merges several values of a column (e.g. the exposure categories of an exposure distribution or the age groups summed in <code>health_main</code>), the column is <code>NA</code> in that row and its values are pasted as text in a new column <code>&lt;column name&gt;_collapsed</code>, e.g. <code>exp = NA</code> and <code>exp_collapsed = "8, 9, 10"</code>. Here <code>NA</code> means "several values" and not "missing value". In this way each column keeps its type and the results of different assessments can be combined (e.g. with <code><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">dplyr::bind_rows()</a></code>).</p>
+    </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>Function arguments</strong></p>

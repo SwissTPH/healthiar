@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">healthiar</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1823</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1826</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -394,6 +394,15 @@ PM2.5 exposure in a country, using the example data
 <p>It is a table of the format <code>tibble</code> of 3 rows and 23
 columns. Be aware that this main output contains input data, some
 intermediate steps and the final results in different formats.</p>
+<p>If a row merges several values of a column (e.g. the exposure
+categories of an exposure distribution or the age groups summed in
+<code>health_main</code>), the column is <code>NA</code> in that row and
+its values are pasted as text in a new column next to it, named
+<code>&lt;column name&gt;_collapsed</code>, e.g. <code>exp = NA</code>
+and <code>exp_collapsed = "8, 9, 10"</code>. Here <code>NA</code> means
+“several values” and not “missing value”. In this way each column keeps
+its type (e.g. numeric) and the results of different assessments can be
+combined (e.g. with <code><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">dplyr::bind_rows()</a></code>).</p>
 <p>Let’s zoom in on some relevant aspects.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">results_pm_copd</span><span class="op">$</span><span class="va">health_main</span> <span class="op">|&gt;</span> </span>

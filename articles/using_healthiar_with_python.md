@@ -134,10 +134,10 @@ We can now convert the end result back to Python:
 
 ``` python
 py_results_comparison = r_to_py(results_comparison)
-py_results_comparison["health_main"][["impact", "impact_rounded", "impact_scen_1", "impact_scen_2", "bhd", "exp_type", "exp_scen_1", "exp_scen_2"]].head()
+py_results_comparison["health_main"][["impact", "impact_rounded", "impact_scen_1", "impact_scen_2", "bhd", "exp_type", "exp_collapsed_scen_1", "exp_collapsed_scen_2"]].head()
 ```
 
-| impact | impact_rounded | impact_scen_1 | impact_scen_2 | bhd | exp_type | exp_scen_1 | exp_scen_2 |
+| impact | impact_rounded | impact_scen_1 | impact_scen_2 | bhd | exp_type | exp_collapsed_scen_1 | exp_collapsed_scen_2 |
 |----|----|----|----|----|----|----|----|
 | 56.1057 | 56.0 | 70.919858 | 14.814158 | 1200 | exposure_distribution | 10, 18 | 5, 9 |
 

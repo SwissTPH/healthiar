@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">healthiar</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1823</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1826</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -248,17 +248,17 @@ avoided impact, by passing both outputs to <code><a href="../reference/compare.h
 <span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>)</span></code></pre></div>
 <p>We can now convert the end result back to Python:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>py_results_comparison <span class="op">=</span> r_to_py(results_comparison)</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>py_results_comparison[<span class="st">"health_main"</span>][[<span class="st">"impact"</span>, <span class="st">"impact_rounded"</span>, <span class="st">"impact_scen_1"</span>, <span class="st">"impact_scen_2"</span>, <span class="st">"bhd"</span>, <span class="st">"exp_type"</span>, <span class="st">"exp_scen_1"</span>, <span class="st">"exp_scen_2"</span>]].head()</span></code></pre></div>
-<table style="width:100%;" class="table">
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>py_results_comparison[<span class="st">"health_main"</span>][[<span class="st">"impact"</span>, <span class="st">"impact_rounded"</span>, <span class="st">"impact_scen_1"</span>, <span class="st">"impact_scen_2"</span>, <span class="st">"bhd"</span>, <span class="st">"exp_type"</span>, <span class="st">"exp_collapsed_scen_1"</span>, <span class="st">"exp_collapsed_scen_2"</span>]].head()</span></code></pre></div>
+<table class="table">
 <colgroup>
-<col width="8%">
-<col width="14%">
-<col width="13%">
-<col width="13%">
-<col width="5%">
-<col width="21%">
+<col width="7%">
+<col width="12%">
 <col width="11%">
 <col width="11%">
+<col width="4%">
+<col width="17%">
+<col width="17%">
+<col width="17%">
 </colgroup>
 <thead><tr class="header">
 <th>impact</th>
@@ -267,8 +267,8 @@ avoided impact, by passing both outputs to <code><a href="../reference/compare.h
 <th>impact_scen_2</th>
 <th>bhd</th>
 <th>exp_type</th>
-<th>exp_scen_1</th>
-<th>exp_scen_2</th>
+<th>exp_collapsed_scen_1</th>
+<th>exp_collapsed_scen_2</th>
 </tr></thead>
 <tbody><tr class="odd">
 <td>56.1057</td>

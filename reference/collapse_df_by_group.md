@@ -1,8 +1,11 @@
 # Collapse rows by grouping columns
 
-This function aggregates a data frame into one row per group, pasting
-the values of the columns that have different values within a group and
-(optionally) summing the columns specified in `sum_col_names`
+This function aggregates a data frame into one row per group, collapsing
+the columns that have different values within a group and (optionally)
+summing the columns specified in `sum_col_names`. A collapsed column
+gets `NA` and its values are pasted as text in a new column
+`<column name>_collapsed`, e.g. `exp = NA` and
+`exp_collapsed = "8, 9, 10"`.
 
 ## Usage
 
@@ -39,7 +42,8 @@ collapse_df_by_group(
 ## Value
 
 This function returns a `data frame` or `tibble` with one row per group,
-keeping the columns and the column order of `df`
+keeping the columns and the column order of `df`. Each new `_collapsed`
+column is placed right after its column.
 
 ## Author
 
