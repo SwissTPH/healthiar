@@ -59,8 +59,15 @@
 #'
 #' For all three shapes, the projection is anchored to the last observed year
 #' used for the fit: the projected trend is shifted so that it passes through
-#' the rate observed in that year. The confidence interval is shifted
-#' accordingly.
+#' the rate observed in that year. The shift is made on the scale on which the
+#' trend is a straight line. For \code{"linear"}, the difference between the
+#' observed and the fitted rate is added (additive). For \code{"log_linear"}
+#' and \code{"quasi_poisson"}, the projected rates are multiplied by the ratio
+#' of the observed to the fitted rate (multiplicative), which keeps the
+#' constant relative change per year and the rates above 0. The confidence
+#' interval is shifted accordingly. With \code{"quasi_poisson"}, a group whose
+#' rate is 0 in the anchor year is not anchored (with a warning), because a
+#' constant relative change cannot pass through 0.
 #'
 #' The confidence interval describes the uncertainty of the trend, not of the
 #' rate of a single year. The rates actually observed in the projected years
@@ -509,8 +516,9 @@ project_bhd <-
       )
 
       # Projections anchored to the last observed value, as for "linear" and
-      # "log_linear": the projected rates are shifted by the difference
-      # between the observed and the fitted rate of the last observed year
+      # "log_linear": the projected rates are multiplied by the ratio of the
+      # observed to the fitted rate of the last observed year (multiplicative,
+      # because the trend is a straight line on the log scale)
       projections <- models |>
         dplyr::mutate(
           # anchor point: last observed (year, rate) with a value per stratum
@@ -533,7 +541,10 @@ project_bhd <-
                 stats::predict(mod, newdata = anchor, type = "response") /
                   anchor$population * 1E5
               }),
-          offset = anchor_rate - fit_anchor,
+          # A rate of 0 cannot be reached by a constant relative change,
+          # so these groups are not anchored (factor 1, see warning below)
+          anchor_factor =
+            dplyr::if_else(anchor_rate == 0, 1, anchor_rate / fit_anchor),
           pred =
             purrr::map(
               .x = model,
@@ -566,14 +577,29 @@ project_bhd <-
         ) |>
         tidyr::unnest(pred) |>
         dplyr::mutate(
-          bhd_rate = exp(.fitted) + offset,
-          bhd_rate_lower = exp(.lower) + offset,
-          bhd_rate_upper = exp(.upper) + offset,
+          bhd_rate = exp(.fitted) * anchor_factor,
+          bhd_rate_lower = exp(.lower) * anchor_factor,
+          bhd_rate_upper = exp(.upper) * anchor_factor,
           bhd_rate_metric = "cases_per_100k_inhab",
           type = "projected",
           year = as.integer(year),
           is_year_included_in_model = FALSE
         )
+
+      ## warning_if_anchor_rate_0
+      groups_not_anchored <-
+        projections |>
+        dplyr::filter(anchor_rate == 0) |>
+        dplyr::distinct(dplyr::across(dplyr::all_of(grouping_variables)))
+
+      if (nrow(groups_not_anchored) > 0) {
+        warning(
+          paste0("The rate of the anchor year is 0 for: ",
+                 paste0(label_groups(groups_not_anchored), collapse = "; "), ". ",
+                 "A trend with a constant relative change cannot pass through 0, ",
+                 "so the projection of these groups is not anchored."),
+          call. = FALSE)
+      }
     } else {
       # Create projections (predictions) anchored to the last observed value
       projections <- models |>
@@ -602,7 +628,13 @@ project_bhd <-
               pred <- stats::predict(mod, newdata = data.frame(year = anchor_year))
               if (trend_shape == "log_linear") exp(pred) *smear else pred
             }),
-          offset = anchor_rate - fit_anchor,
+          # Anchoring on the scale on which the trend is a straight line:
+          # additive for "linear", multiplicative for "log_linear".
+          # NULL: the column of the other shape is not created
+          offset =
+            if (trend_shape == "linear") anchor_rate - fit_anchor else NULL,
+          anchor_factor =
+            if (trend_shape == "log_linear") anchor_rate / fit_anchor else NULL,
           pred =
             purrr::map(
               .x = model,
@@ -622,11 +654,11 @@ project_bhd <-
         tidyr::unnest(pred) |>
         dplyr::mutate(
           bhd_rate =
-            (if (trend_shape == "log_linear") exp(.fitted) * smear else .fitted) + offset,
+            if (trend_shape == "log_linear") exp(.fitted) * smear * anchor_factor else .fitted + offset,
           bhd_rate_lower =
-            (if (trend_shape == "log_linear") exp(.lower) * smear else .lower) + offset,
+            if (trend_shape == "log_linear") exp(.lower) * smear * anchor_factor else .lower + offset,
           bhd_rate_upper =
-            (if (trend_shape == "log_linear") exp(.upper) * smear else .upper) + offset,
+            if (trend_shape == "log_linear") exp(.upper) * smear * anchor_factor else .upper + offset,
           type = "projected",
           year = as.integer(year),
           is_year_included_in_model = FALSE)
@@ -634,8 +666,9 @@ project_bhd <-
 
     ## warning_if_negative_rates
     # A straight line has no lower limit, so small and falling rates can be
-    # projected below 0 (mainly with "linear"). This is not a calculation
-    # error but a sign that the shape of the trend does not fit the data.
+    # projected below 0 with "linear" ("log_linear" and "quasi_poisson" stay
+    # above 0). This is not a calculation error but a sign that the shape of
+    # the trend does not fit the data.
     # The rates are not set to 0, because that would hide the problem
     is_negative_rate <- projections$bhd_rate < 0
 
@@ -648,11 +681,7 @@ project_bhd <-
       warning(
         paste0("Projected rates below 0 for: ",
                paste0(label_groups(negative_groups), collapse = "; "), ". ",
-               if (trend_shape == "linear") {
-                 "Consider trend_shape = \"log_linear\" or \"quasi_poisson\", which assume a relative change per year."
-               } else {
-                 "Please check the observed data."
-               }),
+               "Consider trend_shape = \"log_linear\" or \"quasi_poisson\", which assume a relative change per year."),
         call. = FALSE)
     }
 

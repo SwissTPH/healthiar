@@ -94,8 +94,15 @@ available:
 
 For all three shapes, the projection is anchored to the last observed year
 used for the fit: the projected trend is shifted so that it passes through
-the rate observed in that year. The confidence interval is shifted
-accordingly.
+the rate observed in that year. The shift is made on the scale on which the
+trend is a straight line. For \code{"linear"}, the difference between the
+observed and the fitted rate is added (additive). For \code{"log_linear"}
+and \code{"quasi_poisson"}, the projected rates are multiplied by the ratio
+of the observed to the fitted rate (multiplicative), which keeps the
+constant relative change per year and the rates above 0. The confidence
+interval is shifted accordingly. With \code{"quasi_poisson"}, a group whose
+rate is 0 in the anchor year is not anchored (with a warning), because a
+constant relative change cannot pass through 0.
 
 The confidence interval describes the uncertainty of the trend, not of the
 rate of a single year. The rates actually observed in the projected years

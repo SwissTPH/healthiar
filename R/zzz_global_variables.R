@@ -42,7 +42,7 @@ utils::globalVariables(unique(c(
 # prepare_mdi: 
 "MDI", "MDI_index", 
 # project_bhd: 
-".fitted", ".lower", ".upper", "anchor_rate", "anchor_year", "bhd_rate_lower", "bhd_rate_upper", "data", "fit_anchor", "is_bhd_rate_available", "is_year_included_in_model", "last_year", "model", "n_metrics", "n_years", "offset", "pred", "smear", "type", 
+".fitted", ".lower", ".upper", "anchor_factor", "anchor_rate", "anchor_year", "bhd_rate_lower", "bhd_rate_upper", "data", "fit_anchor", "is_bhd_rate_available", "is_year_included_in_model", "last_year", "model", "n_metrics", "n_years", "offset", "pred", "smear", "type", 
 # socialize: 
 "absolute_overall", "absolute_quantile", "age_order", "difference_compared_with", "difference_type", "first", "impact_rate", "impact_rate_std", "impact_sum", "is_attributable_from_deprivation", "is_paf_from_deprivation", "last", "overall", "parameter", "parameter_string", "population_sum", "social_ranking", "value", 
 # socialize : 

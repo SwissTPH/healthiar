@@ -67,10 +67,41 @@ testthat::test_that("results correct |project_bhd|linear|anchoring|", {
   )
 })
 
+# With noisy data, the log-linear projection is the fitted trend (with the
+# smearing factor) multiplied by the ratio of the observed to the fitted rate
+# of the last observed year (multiplicative anchoring)
+testthat::test_that("results correct |project_bhd|log_linear|anchoring|", {
+
+  bhd <- c(820, 815, 830, 825, 840, 835, 870, 860)
+  year <- 2015:2022
+
+  # Log-linear trend fitted by hand and multiplied to the last observed rate
+  fit <- stats::lm(log(bhd) ~ year)
+  smear <- mean(exp(stats::residuals(fit)))
+  fitted_2022 <-
+    exp(stats::predict(fit, newdata = data.frame(year = 2022))) * smear
+  expected <-
+    unname(exp(stats::predict(fit, newdata = data.frame(year = 2023:2025))) *
+             smear * bhd[8] / fitted_2022)
+
+  testthat::expect_equal(
+    object =
+      healthiar::project_bhd(
+        bhd = bhd,
+        population = rep(100000, 8),
+        year = year,
+        projection_years = 2023:2025,
+        trend_shape = "log_linear")$bhd_main |>
+      dplyr::filter(type == "projected") |>
+      dplyr::pull(bhd_rate),
+    expected = expected
+  )
+})
+
 # The quasi-Poisson projection is the prediction of a quasi-Poisson
 # regression of the cases on the year with log(population) as offset,
-# shifted so that it passes through the rate of the last observed year
-# (anchoring, as for "linear" and "log_linear").
+# multiplied by the ratio of the observed to the fitted rate of the last
+# observed year (multiplicative anchoring, as for "log_linear").
 # The cases are overdispersed (variance > mean)
 testthat::test_that("results the same |project_bhd|quasi_poisson|", {
 
@@ -96,8 +127,8 @@ testthat::test_that("results the same |project_bhd|quasi_poisson|", {
     unname(stats::predict(
       fit,
       newdata = data.frame(year = 2023:2025, population = 1),
-      type = "response")) * 1E5 +
-    (observed_rate_2022 - fitted_rate_2022)
+      type = "response")) * 1E5 *
+    observed_rate_2022 / fitted_rate_2022
 
   testthat::expect_equal(
     object =
@@ -115,7 +146,7 @@ testthat::test_that("results the same |project_bhd|quasi_poisson|", {
 
 # The confidence interval of the quasi-Poisson projection uses the
 # t distribution (the dispersion is estimated from the data) on the link
-# scale and is shifted by the anchoring as the projected rate
+# scale and is multiplied by the anchoring factor as the projected rate
 testthat::test_that("results correct |project_bhd|quasi_poisson_confidence_interval|", {
 
   bhd <- c(820, 740, 910, 780, 900, 790, 960, 850)
@@ -126,13 +157,13 @@ testthat::test_that("results correct |project_bhd|quasi_poisson_confidence_inter
     stats::glm(bhd ~ year + offset(log(population)),
                family = stats::quasipoisson)
 
-  # Shift of the anchoring (observed minus fitted rate of 2022)
-  offset_2022 <-
-    bhd[8] / population[8] * 1E5 -
-    unname(stats::predict(
+  # Factor of the anchoring (observed divided by fitted rate of 2022)
+  factor_2022 <-
+    (bhd[8] / population[8] * 1E5) /
+    (unname(stats::predict(
       fit,
       newdata = data.frame(year = 2022, population = population[8]),
-      type = "response")) / population[8] * 1E5
+      type = "response")) / population[8] * 1E5)
 
   # Logarithm of the rate per inhabitant (population = 1)
   prediction <-
@@ -155,13 +186,13 @@ testthat::test_that("results correct |project_bhd|quasi_poisson_confidence_inter
   testthat::expect_equal(
     object = projected$bhd_rate_lower,
     expected =
-      unname(exp(prediction$fit - t_value * prediction$se.fit)) * 1E5 + offset_2022
+      unname(exp(prediction$fit - t_value * prediction$se.fit)) * 1E5 * factor_2022
   )
 
   testthat::expect_equal(
     object = projected$bhd_rate_upper,
     expected =
-      unname(exp(prediction$fit + t_value * prediction$se.fit)) * 1E5 + offset_2022
+      unname(exp(prediction$fit + t_value * prediction$se.fit)) * 1E5 * factor_2022
   )
 })
 
@@ -404,6 +435,28 @@ testthat::test_that("results correct |project_bhd|confidence_interval_negative_r
       object =
         all(projected$bhd_rate_lower <= projected$bhd_rate) &&
         all(projected$bhd_rate <= projected$bhd_rate_upper)
+    )
+  }
+})
+
+# With the multiplicative anchoring, small and falling rates stay above 0
+# with "log_linear" and "quasi_poisson" (with the additive anchoring used
+# before, they were projected below 0)
+testthat::test_that("results correct |project_bhd|log_scale_rates_above_0|", {
+
+  for (trend_shape in c("log_linear", "quasi_poisson")) {
+
+    projected <-
+      healthiar::project_bhd(
+        bhd = c(50, 40, 30, 20, 15, 10, 5, 3),
+        population = rep(100000, 8),
+        year = 2015:2022,
+        projection_years = 2023:2027,
+        trend_shape = trend_shape)$bhd_main |>
+      dplyr::filter(type == "projected")
+
+    testthat::expect_true(
+      object = all(projected$bhd_rate_lower > 0)
     )
   }
 })
@@ -673,5 +726,44 @@ testthat::test_that("warning if last observed year has no value|project_bhd", {
         projection_years = 2023:2025),
     regexp = "the last observed year (2022) has no value. The projection is anchored to 2021.",
     fixed = TRUE
+  )
+})
+
+# A constant relative change cannot pass through 0, so with "quasi_poisson"
+# a group with 0 cases in the anchor year is not anchored (factor 1),
+# i.e. the projection is the fitted trend
+testthat::test_that("warning if rate of anchor year is 0|project_bhd", {
+
+  bhd <- c(5, 4, 4, 3, 2, 2, 1, 0) # 0 cases in the anchor year 2022
+  population <- rep(100000, 8)
+  year <- 2015:2022
+
+  fit <-
+    stats::glm(bhd ~ year + offset(log(population)),
+               family = stats::quasipoisson)
+
+  testthat::expect_warning(
+    object =
+      output <-
+      healthiar::project_bhd(
+        bhd = bhd,
+        population = population,
+        year = year,
+        projection_years = 2023:2025,
+        trend_shape = "quasi_poisson"),
+    regexp = "The rate of the anchor year is 0 for: outcome = all, sex = all, age_group = all.",
+    fixed = TRUE
+  )
+
+  testthat::expect_equal(
+    object =
+      output$bhd_main |>
+      dplyr::filter(type == "projected") |>
+      dplyr::pull(bhd_rate),
+    expected =
+      unname(stats::predict(
+        fit,
+        newdata = data.frame(year = 2023:2025, population = 1),
+        type = "response")) * 1E5
   )
 })
