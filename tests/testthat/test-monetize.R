@@ -978,6 +978,33 @@ testthat::test_that("results the same |pathway_monetization|real_growth_rate_by_
   )
 })
 
+testthat::test_that("results the same |pathway_monetization|real_growth_rate_by_row_one_assessment|", {
+
+  # One single assessment (one geographic unit) with two rows (sex)
+  # and one real growth rate per row.
+  # Expected: impact * valuation * (1 + real_growth_rate)^n_years
+  output_attribute <- healthiar::attribute_health(
+    exp_central = 8.85,
+    cutoff_central = 5,
+    rr_central = 1.369,
+    rr_increment = 10,
+    erf_shape = "log_linear",
+    bhd_central = c(15000, 16000),
+    sex = c("male", "female"))
+
+  testthat::expect_equal(
+    object =
+      healthiar::monetize(
+        output_attribute = output_attribute,
+        valuation = 50000,
+        real_growth_rate = c(0.02, 0.02),
+        n_years = 5
+      )$monetization_main$monetized_impact,
+    expect =
+      output_attribute$health_main$impact * 50000 * 1.02^5
+  )
+})
+
 testthat::test_that("results the same |pathway_monetization|output_attribute_from_daly|", {
 
   # The YLL (life table, discounted year by year) and the YLD are monetized
