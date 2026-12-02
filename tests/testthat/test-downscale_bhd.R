@@ -390,6 +390,79 @@ testthat::test_that("results the same |downscale_bhd|outcome_factor|", {
   )
 })
 
+# Real data: deaths and mid-year population of Switzerland and its 26 cantons
+# by sex and 5-year age group in 2023 from Eurostat (built by
+# data-raw/eurostat_ch_cantons_2023.R). The deaths of Switzerland are entered
+# in the age groups c(0, 65, 80) only, the population in 5-year age groups.
+# The downscaled deaths of each canton have to equal the rate of Switzerland
+# multiplied by the population of the canton (by sex and common age group),
+# and, as the cantons cover the whole country, they have to add up to the
+# deaths of Switzerland
+testthat::test_that("results correct |downscale_bhd|real_data|", {
+
+  data <-
+    readRDS(testthat::test_path("testdata", "eurostat_ch_cantons_2023.rds")) |>
+    dplyr::mutate(
+      age_group_common = c(0, 65, 80)[findInterval(age_group, c(0, 65, 80))])
+
+  macro <- data |> dplyr::filter(geo == "CH")
+  micro <- data |> dplyr::filter(geo != "CH")
+
+  bhd_macro <-
+    macro |>
+    dplyr::summarise(
+      deaths = sum(deaths),
+      population = sum(population),
+      .by = c(sex, age_group_common))
+
+  output <-
+    healthiar::downscale_bhd(
+      age_group_pop_macro = macro$age_group,
+      sex_pop_macro = macro$sex,
+      population_macro = macro$population,
+      age_group_bhd_macro = bhd_macro$age_group_common,
+      sex_bhd_macro = bhd_macro$sex,
+      bhd_macro = bhd_macro$deaths,
+      age_group_micro = micro$age_group,
+      sex_micro = micro$sex,
+      population_micro = micro$population,
+      geo_id_micro = micro$geo)
+
+  # Downscaling by hand
+  expected <-
+    micro |>
+    dplyr::summarise(
+      population_micro = sum(population),
+      .by = c(geo, sex, age_group_common)) |>
+    dplyr::left_join(bhd_macro, by = c("sex", "age_group_common")) |>
+    dplyr::mutate(bhd_micro = deaths * population_micro / population)
+
+  testthat::expect_equal(
+    object =
+      output |>
+      dplyr::select(geo = geo_id_micro, sex, age_group_common = age_group,
+                    bhd_micro) |>
+      dplyr::arrange(geo, sex, age_group_common),
+    expected =
+      expected |>
+      dplyr::select(geo, sex, age_group_common, bhd_micro) |>
+      dplyr::arrange(geo, sex, age_group_common) |>
+      tibble::as_tibble()
+  )
+
+  testthat::expect_equal(
+    object =
+      output |>
+      dplyr::summarise(bhd = sum(bhd_micro), .by = c(sex, age_group)) |>
+      dplyr::arrange(sex, age_group) |>
+      dplyr::pull(bhd),
+    expected =
+      bhd_macro |>
+      dplyr::arrange(sex, age_group_common) |>
+      dplyr::pull(deaths)
+  )
+})
+
 # ERROR OR WARNING ########
 ## ERROR #########
 
