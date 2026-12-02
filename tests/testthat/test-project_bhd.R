@@ -676,6 +676,92 @@ testthat::test_that("results correct |project_bhd|real_data|", {
   }
 })
 
+# Without anchoring, the projection and its confidence interval are the
+# prediction of the fitted trend without shift (for "log_linear" with the
+# smearing estimate)
+testthat::test_that("results correct |project_bhd|not_anchored|", {
+
+  bhd <- c(820, 815, 830, 825, 840, 835, 870, 860)
+  population <- seq(100000, 107000, 1000)
+  year <- 2015:2022
+  rate <- bhd / population * 1E5
+  new_years <- data.frame(year = 2023:2025, population = 1E5)
+
+  # linear
+  fit <- stats::lm(rate ~ year)
+  pred <- stats::predict(fit, newdata = new_years, interval = "confidence")
+  expected_linear <- unname(pred)
+
+  # log_linear
+  fit <- stats::lm(log(rate) ~ year)
+  smear <- mean(exp(stats::residuals(fit)))
+  pred <- stats::predict(fit, newdata = new_years, interval = "confidence")
+  expected_log_linear <- unname(exp(pred) * smear)
+
+  # quasi_poisson
+  fit <-
+    stats::glm(bhd ~ year + offset(log(population)),
+               family = stats::quasipoisson)
+  pred <- stats::predict(fit, newdata = new_years, type = "link", se.fit = TRUE)
+  t_value <- stats::qt(0.975, df = stats::df.residual(fit))
+  expected_quasi_poisson <-
+    unname(exp(cbind(pred$fit,
+                     pred$fit - t_value * pred$se.fit,
+                     pred$fit + t_value * pred$se.fit)))
+
+  expected <-
+    list(linear = expected_linear,
+         log_linear = expected_log_linear,
+         quasi_poisson = expected_quasi_poisson)
+
+  for (trend_shape in names(expected)) {
+
+    projected <-
+      healthiar::project_bhd(
+        bhd = bhd,
+        population = population,
+        year = year,
+        projection_years = 2023:2025,
+        trend_shape = trend_shape,
+        is_anchored = FALSE)$bhd_main |>
+      dplyr::filter(type == "projected")
+
+    testthat::expect_equal(
+      object =
+        unname(as.matrix(
+          projected[, c("bhd_rate", "bhd_rate_lower", "bhd_rate_upper")])),
+      expected = expected[[trend_shape]]
+    )
+  }
+})
+
+# The warnings about the anchor year are not relevant without anchoring
+testthat::test_that("results correct |project_bhd|not_anchored|no_warning|", {
+
+  # No value in the last observed year
+  testthat::expect_no_warning(
+    object =
+      healthiar::project_bhd(
+        bhd = c(820, 740, 910, 780, 900, 790, 960, NA),
+        population = seq(100000, 107000, 1000),
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        is_anchored = FALSE)
+  )
+
+  # Rate of 0 in the anchor year with "quasi_poisson"
+  testthat::expect_no_warning(
+    object =
+      healthiar::project_bhd(
+        bhd = c(5, 4, 4, 3, 2, 2, 1, 0),
+        population = rep(100000, 8),
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        trend_shape = "quasi_poisson",
+        is_anchored = FALSE)
+  )
+})
+
 # ERROR OR WARNING ########
 ## ERROR #########
 
@@ -769,6 +855,23 @@ testthat::test_that("error if trend_shape not an option|project_bhd", {
         trend_shape = "quadratic"), # not an option
     regexp = "trend_shape has to be one of: linear, log_linear, quasi_poisson."
   )
+})
+
+testthat::test_that("error if is_anchored not TRUE or FALSE|project_bhd", {
+
+  for (is_anchored in list("yes", NA, c(TRUE, FALSE))) {
+
+    testthat::expect_error(
+      object =
+        healthiar::project_bhd(
+          bhd = seq(800, 870, 10),
+          population = rep(100000, 8),
+          year = 2015:2022,
+          projection_years = 2023:2025,
+          is_anchored = is_anchored),
+      regexp = "is_anchored must be TRUE or FALSE."
+    )
+  }
 })
 
 testthat::test_that("error if both cases and rates|project_bhd", {

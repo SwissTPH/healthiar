@@ -31,6 +31,9 @@
 #' COVID-19 pandemic.
 #' @param trend_shape \code{String} specifying the shape of the time trend.
 #' Options: "linear" (default), "log_linear", "quasi_poisson" (see Details).
+#' @param is_anchored \code{Boolean} (TRUE vs. FALSE) specifying whether the
+#' projection is anchored to the last observed year (TRUE, default) or follows
+#' the fitted trend (FALSE) (see Details).
 
 # DETAILS ######################################################################
 #' @details
@@ -68,6 +71,10 @@
 #' interval is shifted accordingly. With \code{"quasi_poisson"}, a group whose
 #' rate is 0 in the anchor year is not anchored (with a warning), because a
 #' constant relative change cannot pass through 0.
+#' With \code{is_anchored = FALSE}, the projection is the fitted trend without
+#' shift. This is less sensitive to random variation of a single year, e.g. for
+#' small numbers of cases, but the projected rates may not connect to the last
+#' observed rate.
 #'
 #' The confidence interval describes the uncertainty of the trend, not of the
 #' rate of a single year. The rates actually observed in the projected years
@@ -125,7 +132,8 @@ project_bhd <-
     population = NULL,
     year, projection_years,
     excluded_years = NULL,
-    trend_shape = "linear"){
+    trend_shape = "linear",
+    is_anchored = TRUE){
 
     # DATA VALIDATION ######
 
@@ -199,6 +207,13 @@ project_bhd <-
           paste0(shape_options, collapse = ", "), "."),
         call. = FALSE)
     }
+
+    ## error_if_not_true_or_false
+    validate_args(
+      args = input_args_value,
+      arg_names = c("is_anchored"),
+      is_valid = function(x){is.logical(x) && length(x) == 1 && !is.na(x)},
+      message = "{arg} must be TRUE or FALSE.")
 
     # Either cases or rates. Not both. Not none.
     has_cases <- all(c("bhd", "population") %in% available_vars)
@@ -435,7 +450,8 @@ project_bhd <-
     is_anchor_before_last_year <-
       anchor_by_group$anchor_year < anchor_by_group$last_year
 
-    if (any(is_anchor_before_last_year)) {
+    # Only relevant if the projection is anchored
+    if (is_anchored && any(is_anchor_before_last_year)) {
 
       groups_anchored_earlier <- anchor_by_group[is_anchor_before_last_year, ]
 
@@ -542,9 +558,11 @@ project_bhd <-
                   anchor$population * 1E5
               }),
           # A rate of 0 cannot be reached by a constant relative change,
-          # so these groups are not anchored (factor 1, see warning below)
+          # so these groups are not anchored (factor 1, see warning below).
+          # Without anchoring, the factor is 1 for all groups
           anchor_factor =
-            dplyr::if_else(anchor_rate == 0, 1, anchor_rate / fit_anchor),
+            dplyr::if_else(!is_anchored | anchor_rate == 0,
+                           1, anchor_rate / fit_anchor),
           pred =
             purrr::map(
               .x = model,
@@ -592,7 +610,7 @@ project_bhd <-
         dplyr::filter(anchor_rate == 0) |>
         dplyr::distinct(dplyr::across(dplyr::all_of(grouping_variables)))
 
-      if (nrow(groups_not_anchored) > 0) {
+      if (is_anchored && nrow(groups_not_anchored) > 0) {
         warning(
           paste0("The rate of the anchor year is 0 for: ",
                  paste0(label_groups(groups_not_anchored), collapse = "; "), ". ",
@@ -630,11 +648,16 @@ project_bhd <-
             }),
           # Anchoring on the scale on which the trend is a straight line:
           # additive for "linear", multiplicative for "log_linear".
-          # NULL: the column of the other shape is not created
+          # NULL: the column of the other shape is not created.
+          # Without anchoring, the offset is 0 and the factor 1
           offset =
-            if (trend_shape == "linear") anchor_rate - fit_anchor else NULL,
+            if (trend_shape == "linear") {
+              if (is_anchored) anchor_rate - fit_anchor else 0
+            } else NULL,
           anchor_factor =
-            if (trend_shape == "log_linear") anchor_rate / fit_anchor else NULL,
+            if (trend_shape == "log_linear") {
+              if (is_anchored) anchor_rate / fit_anchor else 1
+            } else NULL,
           pred =
             purrr::map(
               .x = model,

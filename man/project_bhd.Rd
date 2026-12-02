@@ -15,7 +15,8 @@ project_bhd(
   year,
   projection_years,
   excluded_years = NULL,
-  trend_shape = "linear"
+  trend_shape = "linear",
+  is_anchored = TRUE
 )
 }
 \arguments{
@@ -51,6 +52,10 @@ COVID-19 pandemic.}
 
 \item{trend_shape}{\code{String} specifying the shape of the time trend.
 Options: "linear" (default), "log_linear", "quasi_poisson" (see Details).}
+
+\item{is_anchored}{\code{Boolean} (TRUE vs. FALSE) specifying whether the
+projection is anchored to the last observed year (TRUE, default) or follows
+the fitted trend (FALSE) (see Details).}
 }
 \value{
 This function returns a \code{list} containing:
@@ -103,6 +108,10 @@ constant relative change per year and the rates above 0. The confidence
 interval is shifted accordingly. With \code{"quasi_poisson"}, a group whose
 rate is 0 in the anchor year is not anchored (with a warning), because a
 constant relative change cannot pass through 0.
+With \code{is_anchored = FALSE}, the projection is the fitted trend without
+shift. This is less sensitive to random variation of a single year, e.g. for
+small numbers of cases, but the projected rates may not connect to the last
+observed rate.
 
 The confidence interval describes the uncertainty of the trend, not of the
 rate of a single year. The rates actually observed in the projected years
