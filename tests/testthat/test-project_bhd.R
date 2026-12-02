@@ -605,6 +605,77 @@ testthat::test_that("results correct |project_bhd|log_scale_rates_above_0|", {
   }
 })
 
+# Real data: deaths and mid-year population of Switzerland by sex and age group
+# (0-64, 65-79, 80+) in 2014-2024 from Eurostat (built by
+# data-raw/eurostat_ch_2014_2024.R). The years of the COVID-19 pandemic
+# (2020-2022) are excluded. For each of the 6 groups and each trend shape, the
+# projection has to equal the trend fitted by hand to that group, anchored to
+# the rate of 2024
+testthat::test_that("results correct |project_bhd|real_data|", {
+
+  data <- readRDS(testthat::test_path("testdata", "eurostat_ch_2014_2024.rds"))
+
+  excluded_years <- 2020:2022
+  projection_years <- 2025:2027
+
+  # Projection of one group by hand
+  project_by_hand <- function(group, trend_shape){
+
+    fit_data <-
+      group |>
+      dplyr::filter(!year %in% excluded_years) |>
+      dplyr::mutate(rate = deaths / population * 1E5)
+    anchor_rate <- fit_data$rate[fit_data$year == 2024]
+    new_years <- data.frame(year = c(2024, projection_years), population = 1)
+
+    if (trend_shape == "linear") {
+      fit <- stats::lm(rate ~ year, data = fit_data)
+      pred <- unname(stats::predict(fit, newdata = new_years))
+      pred[-1] + (anchor_rate - pred[1])
+    } else if (trend_shape == "log_linear") {
+      fit <- stats::lm(log(rate) ~ year, data = fit_data)
+      smear <- mean(exp(stats::residuals(fit)))
+      pred <- exp(unname(stats::predict(fit, newdata = new_years))) * smear
+      pred[-1] * anchor_rate / pred[1]
+    } else {
+      fit <-
+        stats::glm(deaths ~ year + offset(log(population)),
+                   family = stats::quasipoisson, data = fit_data)
+      pred <-
+        unname(stats::predict(fit, newdata = new_years, type = "response")) * 1E5
+      pred[-1] * anchor_rate / pred[1]
+    }
+  }
+
+  for (trend_shape in c("linear", "log_linear", "quasi_poisson")) {
+
+    projected <-
+      healthiar::project_bhd(
+        bhd = data$deaths,
+        population = data$population,
+        sex = data$sex,
+        age_group = data$age_group,
+        year = data$year,
+        projection_years = projection_years,
+        excluded_years = excluded_years,
+        trend_shape = trend_shape)$bhd_main |>
+      dplyr::filter(type == "projected") |>
+      dplyr::arrange(sex, age_group, year)
+
+    expected <-
+      data |>
+      dplyr::arrange(sex, age_group, year) |>
+      split(~ sex + age_group, drop = TRUE, lex.order = TRUE) |>
+      lapply(project_by_hand, trend_shape = trend_shape) |>
+      unlist(use.names = FALSE)
+
+    testthat::expect_equal(
+      object = projected$bhd_rate,
+      expected = expected
+    )
+  }
+})
+
 # ERROR OR WARNING ########
 ## ERROR #########
 
