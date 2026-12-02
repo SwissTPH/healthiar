@@ -762,6 +762,103 @@ testthat::test_that("results correct |project_bhd|not_anchored|no_warning|", {
   )
 })
 
+# With population_projected, the projected cases are the projected rates
+# multiplied by the projected population. 4 groups with exactly linear trends
+# (+10 per year), entered by sex (male first) and age group ("65+" first).
+# population_projected follows the order of the first appearance of the
+# groups and, within each group, the projection years, e.g. male, 65+, 2023:
+#   rate = 100 + 80 = 180, bhd = 180 * 1000 / 100 000 = 1.8
+testthat::test_that("results correct |project_bhd|population_projected|", {
+
+  base <- c(100, 800, 200, 900)
+  population_projected <- seq(1000, 8000, 1000)
+
+  output <-
+    healthiar::project_bhd(
+      bhd = as.vector(sapply(base, function(b) b + seq(0, 70, 10))),
+      population_observed = rep(100000, 32),
+      sex = rep(c("male", "female"), each = 16),
+      age_group = rep(rep(c("65+", "0-64"), each = 8), times = 2),
+      year = rep(2015:2022, times = 4),
+      projection_years = 2023:2024,
+      population_projected = population_projected)$bhd_main |>
+    dplyr::filter(type == "projected")
+
+  expected <-
+    tibble::tibble(
+      sex = rep(c("male", "female"), each = 4),
+      age_group = rep(rep(c("65+", "0-64"), each = 2), times = 2),
+      year = rep(2023:2024, times = 4),
+      population = population_projected,
+      bhd = (rep(base, each = 2) + rep(c(80, 90), times = 4)) *
+        population_projected / 1E5)
+
+  testthat::expect_equal(
+    object =
+      output |>
+      dplyr::select(sex, age_group, year, population, bhd) |>
+      dplyr::arrange(sex, age_group, year),
+    expected =
+      expected |>
+      dplyr::arrange(sex, age_group, year)
+  )
+})
+
+# The same population is used for all outcomes, and the confidence interval
+# of the cases is the confidence interval of the rates multiplied by the
+# population
+testthat::test_that("results correct |project_bhd|population_projected|outcome|", {
+
+  population_projected <- c(104000, 104500, 105000)
+
+  projected <-
+    healthiar::project_bhd(
+      bhd = c(820, 815, 830, 825, 840, 835, 870, 860,
+              310, 290, 305, 300, 280, 295, 285, 270),
+      population_observed = rep(seq(100000, 107000, 1000), times = 2),
+      outcome = rep(c("deaths", "hospital_admissions"), each = 8),
+      year = rep(2015:2022, times = 2),
+      projection_years = 2023:2025,
+      population_projected = population_projected)$bhd_main |>
+    dplyr::filter(type == "projected")
+
+  testthat::expect_equal(
+    object =
+      as.matrix(projected[, c("bhd", "bhd_lower", "bhd_upper")]),
+    expected =
+      as.matrix(projected[, c("bhd_rate", "bhd_rate_lower", "bhd_rate_upper")] *
+                  rep(population_projected, times = 2) / 1E5),
+    ignore_attr = TRUE
+  )
+})
+
+# Without population_projected, the columns of the cases contain the entered
+# values in the observed years and NA in the projected years
+testthat::test_that("results correct |project_bhd|population_projected|not_entered|", {
+
+  bhd <- seq(800, 870, 10)
+  population_observed <- seq(100000, 107000, 1000)
+
+  output <-
+    healthiar::project_bhd(
+      bhd = bhd,
+      population_observed = population_observed,
+      year = 2015:2022,
+      projection_years = 2023:2025)$bhd_main
+
+  testthat::expect_equal(
+    object =
+      output |>
+      dplyr::select(population, bhd, bhd_lower, bhd_upper),
+    expected =
+      tibble::tibble(
+        population = c(population_observed, rep(NA, 3)),
+        bhd = c(bhd, rep(NA, 3)),
+        bhd_lower = NA_real_,
+        bhd_upper = NA_real_)
+  )
+})
+
 # ERROR OR WARNING ########
 ## ERROR #########
 
@@ -854,6 +951,72 @@ testthat::test_that("error if trend_shape not an option|project_bhd", {
         projection_years = 2023:2025,
         trend_shape = "quadratic"), # not an option
     regexp = "trend_shape has to be one of: linear, log_linear, quasi_poisson."
+  )
+})
+
+testthat::test_that("error if population_projected has wrong length|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = rep(seq(800, 870, 10), times = 2),
+        population_observed = rep(100000, 16),
+        age_group = rep(c("0-64", "65+"), each = 8),
+        year = rep(2015:2022, times = 2),
+        projection_years = 2023:2025,
+        population_projected = rep(100000, 5)), # 2 age groups x 3 years = 6
+    regexp = paste0(
+      "population_projected has to contain one value per combination of age ",
+      "group, sex and projection year, i.e. 6 values (2 combinations of age ",
+      "group and sex x 3 projection years), but contains 5."),
+    fixed = TRUE
+  )
+})
+
+testthat::test_that("error if population_projected with bhd_rate|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd_rate = seq(800, 870, 10),
+        bhd_rate_metric = "cases_per_100k_inhab",
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        population_projected = rep(100000, 3)),
+    regexp = paste0(
+      "population_projected can only be entered together with bhd and ",
+      "population_observed, not with bhd_rate."),
+    fixed = TRUE
+  )
+})
+
+testthat::test_that("error if NA in population_projected|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population_observed = rep(100000, 8),
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        population_projected = c(100000, NA, 100000)),
+    regexp = "The following arguments must not contain NA: population_projected.",
+    fixed = TRUE
+  )
+})
+
+testthat::test_that("error if population_projected is 0|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population_observed = rep(100000, 8),
+        year = 2015:2022,
+        projection_years = 2023:2025,
+        population_projected = c(100000, 0, 100000)),
+    regexp = "The value(s) of population_projected must be higher than 0.",
+    fixed = TRUE
   )
 })
 

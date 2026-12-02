@@ -13,6 +13,14 @@
 #' \code{bhd_rate} and \code{bhd_rate_metric}.
 #' @param population_observed \code{Numeric vector} referring to the population of the
 #' observed years (one value per element of \code{bhd}).
+#' @param population_projected \code{Numeric vector} (optional) referring to
+#' the population of the projected years, e.g. from official population
+#' projections. If entered, the projected rates are converted to cases. One
+#' value per combination of age group and sex (the same for all outcomes) and
+#' projection year: the combinations of age group and sex in the order of their
+#' first appearance in the observed data and, within each combination, the
+#' projection years in ascending order. Only together with \code{bhd} and
+#' \code{population_observed}.
 #' @param bhd_rate \code{Numeric vector} referring to the observed baseline
 #' health data expressed as rates by year (and age group, sex and outcome).
 #' To be entered together with \code{bhd_rate_metric}, as an alternative to
@@ -84,6 +92,11 @@
 #' year has no value, the projection is anchored to the last year with a
 #' value (with a warning).
 #'
+#' If \code{population_projected} is entered, the projected cases are the
+#' projected rates multiplied by the population of the projected years. Their
+#' confidence interval only includes the uncertainty of the trend, not the
+#' uncertainty of the population projection.
+#'
 #' \strong{Assumption}
 #'
 #' The projection assumes that the trend of the observed years continues in
@@ -98,7 +111,11 @@
 #' rates (column \code{type}) by outcome, sex, age group and year, with the
 #' columns \code{bhd_rate}, \code{bhd_rate_lower}, \code{bhd_rate_upper}
 #' (95\% confidence interval of the projected rates), \code{bhd_rate_metric}
-#' and \code{is_year_included_in_model}.
+#' and \code{is_year_included_in_model}. If \code{bhd} and
+#' \code{population_observed} are entered, also with the columns
+#' \code{population}, \code{bhd}, \code{bhd_lower} and \code{bhd_upper}
+#' (cases; in the projected years only if \code{population_projected} is
+#' entered).
 #'
 #' 2) \code{bhd_detailed} (\code{tibble}) containing the fitted models and the
 #' interim results of the projection.
@@ -111,7 +128,8 @@
 #'   population_observed = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
 #'   year = 2015:2022,
 #'   projection_years = 2023:2025,
-#'   excluded_years = 2020 # e.g. year affected by the COVID-19 pandemic
+#'   excluded_years = 2020, # e.g. year affected by the COVID-19 pandemic
+#'   population_projected = c(104000, 104500, 105000) # to obtain the cases
 #' )
 #' results$bhd_main
 #'
@@ -129,7 +147,7 @@ project_bhd <-
     bhd = NULL,
     bhd_rate = NULL, bhd_rate_metric = NULL,
     age_group = "all", sex = "all", outcome = "all",
-    population_observed = NULL,
+    population_observed = NULL, population_projected = NULL,
     year, projection_years,
     excluded_years = NULL,
     trend_shape = "linear",
@@ -160,16 +178,18 @@ project_bhd <-
     validate_args(
       args = input_args_value,
       arg_names = c("bhd", "bhd_rate", "population_observed",
+                    "population_projected",
                     "year", "projection_years", "excluded_years"),
       is_valid = is.numeric,
       message = "{arg} must contain numeric value(s).")
 
     ## error_if_na
     # year and projection_years identify the observations and the projected
-    # years, so they cannot be missing
+    # years, so they cannot be missing. population_projected is needed for
+    # the cases of each projected year
     validate_args(
       args = input_args_value,
-      arg_names = c("year", "projection_years"),
+      arg_names = c("year", "projection_years", "population_projected"),
       is_valid = function(x){!anyNA(x)},
       message = "The following arguments must not contain NA: {arg}.",
       report = "all")
@@ -193,7 +213,7 @@ project_bhd <-
     # The population is the denominator of the rate and enters log() as offset
     validate_args(
       args = input_args_value,
-      arg_names = c("population_observed"),
+      arg_names = c("population_observed", "population_projected"),
       is_valid = function(x){all(x > 0, na.rm = TRUE)},
       message = "The value(s) of {arg} must be higher than 0.")
 
@@ -237,6 +257,17 @@ project_bhd <-
         paste0(
           "Either bhd and population_observed or bhd_rate and bhd_rate_metric have to ",
           "be provided. Both of a pair are needed, not only one of them."),
+        call. = FALSE)
+    }
+
+    ## error_if_population_projected_without_cases
+    # The cases are obtained from the projected rates per 100 000 inhabitants,
+    # whereas bhd_rate can be entered in any metric
+    if ("population_projected" %in% available_vars && !has_cases) {
+      stop(
+        paste0(
+          "population_projected can only be entered together with bhd and ",
+          "population_observed, not with bhd_rate."),
         call. = FALSE)
     }
 
@@ -352,6 +383,41 @@ project_bhd <-
         is_year_included_in_model =
           !year %in% excluded_years
       )
+
+    ## error_if_population_projected_wrong_length
+    # One value per combination of age group and sex (the population does not
+    # depend on the outcome) and projection year: the combinations in the order
+    # of their first appearance in the observed data and, within each
+    # combination, the projection years in ascending order
+    if (!is.null(population_projected)) {
+
+      groups_population <- dplyr::distinct(observed, age_group, sex)
+      years_population <- as.integer(sort(unique(projection_years)))
+      n_population_projected <-
+        nrow(groups_population) * length(years_population)
+
+      if (length(population_projected) != n_population_projected) {
+        stop(
+          paste0(
+            "population_projected has to contain one value per combination ",
+            "of age group, sex and projection year, i.e. ",
+            n_population_projected, " values (", nrow(groups_population),
+            " combinations of age group and sex x ", length(years_population),
+            " projection years), but contains ", length(population_projected),
+            ". Order: the combinations of age group and sex in the order of ",
+            "their first appearance in the observed data and, within each ",
+            "combination, the projection years in ascending order."),
+          call. = FALSE)
+      }
+
+      population_projected_by_group <-
+        groups_population |>
+        dplyr::slice(rep(seq_len(nrow(groups_population)),
+                         each = length(years_population))) |>
+        dplyr::mutate(
+          year = rep(years_population, times = nrow(groups_population)),
+          population = population_projected)
+    }
 
     # training subset (excludes excluded_years, e.g. years affected by COVID-19)
     training_data <- observed |>
@@ -708,6 +774,23 @@ project_bhd <-
         call. = FALSE)
     }
 
+    # Cases of the projected years: projected rate (per 100 000 inhabitants)
+    # multiplied by the projected population. The same population is used for
+    # all outcomes ("many-to-one"). The uncertainty of the population
+    # projection is not included in the confidence interval
+    if (!is.null(population_projected)) {
+      projections <-
+        projections |>
+        dplyr::left_join(
+          population_projected_by_group,
+          by = c("age_group", "sex", "year"),
+          relationship = "many-to-one") |>
+        dplyr::mutate(
+          bhd = bhd_rate * population / 1E5,
+          bhd_lower = bhd_rate_lower * population / 1E5,
+          bhd_upper = bhd_rate_upper * population / 1E5)
+    }
+
 
     # OUTPUT ####
 
@@ -716,13 +799,26 @@ project_bhd <-
     combined <-
       dplyr::bind_rows(
         observed,
-        projections) |>
+        projections)
+
+    # With bhd and population_observed, all columns of the cases are present,
+    # also if population_projected is not entered (then NA in projected years)
+    if (has_cases) {
+      for (column in c("bhd_lower", "bhd_upper")) {
+        if (!column %in% names(combined)) combined[[column]] <- NA_real_
+      }
+    }
+
+    combined <-
+      combined |>
       dplyr::select(
         dplyr::all_of(grouping_variables),
         year,
         type,
         bhd_rate, bhd_rate_lower, bhd_rate_upper,
         bhd_rate_metric,
+        # Only if bhd and population_observed were entered
+        dplyr::any_of(c("population", "bhd", "bhd_lower", "bhd_upper")),
         is_year_included_in_model) |>
       # Age groups in the order of the input, because text such as "5-14"
       # would otherwise be sorted after "15-64". The type of age_group is kept

@@ -12,6 +12,7 @@ project_bhd(
   sex = "all",
   outcome = "all",
   population_observed = NULL,
+  population_projected = NULL,
   year,
   projection_years,
   excluded_years = NULL,
@@ -41,6 +42,15 @@ stratification. \emph{Optional arguments.}}
 \item{population_observed}{\code{Numeric vector} referring to the population of the
 observed years (one value per element of \code{bhd}).}
 
+\item{population_projected}{\code{Numeric vector} (optional) referring to
+the population of the projected years, e.g. from official population
+projections. If entered, the projected rates are converted to cases. One
+value per combination of age group and sex (the same for all outcomes) and
+projection year: the combinations of age group and sex in the order of their
+first appearance in the observed data and, within each combination, the
+projection years in ascending order. Only together with \code{bhd} and
+\code{population_observed}.}
+
 \item{year}{\code{Numeric vector} referring to the year of each observation.}
 
 \item{projection_years}{\code{Numeric vector} specifying the years to be
@@ -64,7 +74,11 @@ This function returns a \code{list} containing:
 rates (column \code{type}) by outcome, sex, age group and year, with the
 columns \code{bhd_rate}, \code{bhd_rate_lower}, \code{bhd_rate_upper}
 (95\% confidence interval of the projected rates), \code{bhd_rate_metric}
-and \code{is_year_included_in_model}.
+and \code{is_year_included_in_model}. If \code{bhd} and
+\code{population_observed} are entered, also with the columns
+\code{population}, \code{bhd}, \code{bhd_lower} and \code{bhd_upper}
+(cases; in the projected years only if \code{population_projected} is
+entered).
 
 2) \code{bhd_detailed} (\code{tibble}) containing the fitted models and the
 interim results of the projection.
@@ -121,6 +135,11 @@ Missing values (NA) are not used to fit the trend. If the last observed
 year has no value, the projection is anchored to the last year with a
 value (with a warning).
 
+If \code{population_projected} is entered, the projected cases are the
+projected rates multiplied by the population of the projected years. Their
+confidence interval only includes the uncertainty of the trend, not the
+uncertainty of the population projection.
+
 \strong{Assumption}
 
 The projection assumes that the trend of the observed years continues in
@@ -134,7 +153,8 @@ results <- project_bhd(
   population_observed = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
   year = 2015:2022,
   projection_years = 2023:2025,
-  excluded_years = 2020 # e.g. year affected by the COVID-19 pandemic
+  excluded_years = 2020, # e.g. year affected by the COVID-19 pandemic
+  population_projected = c(104000, 104500, 105000) # to obtain the cases
 )
 results$bhd_main
 
