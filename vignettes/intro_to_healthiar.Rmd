@@ -2280,6 +2280,83 @@ rm(pwm)
 
 
 
+# Projection of baseline health data
+
+### Goal
+
+To estimate the baseline health data (e.g. deaths) of years for which no data are available yet, e.g. the year of the assessment, from the data of previous years.
+
+### Methods
+
+The *healthiar* function `project_bhd()` fits a time trend to the rates of the observed years (e.g. deaths per 100 000 inhabitants) and continues it into the projected years. A separate trend is fitted for each age group, sex and outcome. Rates are projected instead of cases, because the number of cases also changes with the size and the age structure of the population.
+
+Three shapes of the time trend are available (argument `trend_shape`):
+
+- `"linear"`: $rate_t = a + b \times t$, i.e. the same absolute change per year. Small and falling rates can be projected below 0 (with a warning).
+- `"log_linear"`: $\log(rate_t) = a + b \times t$, i.e. the same relative change per year. Only applicable to rates above 0.
+- `"quasi_poisson"`: $\log(E[bhd_t]) = a + b \times t + \log(population_t)$, i.e. also the same relative change per year, but fitted on the cases. Applicable to data with few cases and zeros.
+
+where:
+
+- $rate_t$ is the rate in year $t$.
+- $bhd_t$ is the number of cases in year $t$.
+- $population_t$ is the population in year $t$.
+- $a$ and $b$ are the intercept and the slope of the trend.
+
+Years that do not follow the usual trend, e.g. the years of the COVID-19 pandemic, can be excluded from the fit with the argument `excluded_years`.
+
+By default, the projection is anchored to the last observed year, i.e. the trend is shifted so that it passes through the rate observed in that year. With `is_anchored = FALSE`, the projection follows the fitted trend. This is less sensitive to random variation of a single year, e.g. for small numbers of cases.
+
+The confidence interval describes the uncertainty of the trend, not of the rate of a single year. The projection assumes that the trend of the observed years continues in the projected years. The further the projected years lie from the observed years, the more uncertain the projection is.
+
+To obtain cases, the population of the projected years can be entered in the argument `population_projected`, ideally from official population projections. The output columns `population`, `bhd`, `bhd_lower` and `bhd_upper` of `project_bhd()` can then be entered in the arguments `population`, `bhd_central`, `bhd_lower` and `bhd_upper` of *healthiar* functions such as `attribute_health()`. Their confidence interval does not include the uncertainty of the population projection.
+
+### Example
+
+In the example below, we project the deaths of a region in two age groups (0-64 and 65+ years) from 2015-2022 to 2023-2025. The year 2020 is excluded because of the COVID-19 pandemic.
+
+#### Function call
+
+```{r}
+results <- healthiar::project_bhd(
+  # Deaths and population of the observed years
+  bhd = c(610, 600, 605, 590, 585, 640, 580, 570,
+          5900, 5950, 6000, 6020, 6050, 7100, 6150, 6200),
+  population_observed = c(640000, 643000, 646000, 649000, 652000, 655000, 658000, 661000,
+                          140000, 143000, 146000, 149000, 152000, 155000, 158000, 161000),
+  age_group = rep(c("0-64", "65+"), each = 8),
+  year = rep(2015:2022, times = 2),
+  # Years to be projected
+  projection_years = 2023:2025,
+  # Year affected by the COVID-19 pandemic
+  excluded_years = 2020,
+  # Population of the projected years (by age group and year), to obtain the deaths
+  population_projected = c(664000, 667000, 670000,
+                           164000, 167000, 170000)
+)
+```
+
+#### Main results
+
+The projected rates (per 100 000 inhabitants) and deaths by age group and year. Although the rates of the age group 65+ decrease, the deaths increase, because the population grows:
+
+```{r}
+knitr::kable(
+  as.data.frame(
+    results$bhd_main[results$bhd_main$type == "projected",
+                     c("age_group", "year",
+                       "bhd_rate", "bhd_rate_lower", "bhd_rate_upper",
+                       "population", "bhd", "bhd_lower", "bhd_upper")]),
+  digits = 1)
+```
+
+```{r eval=TRUE, include=FALSE, echo=FALSE}
+rm(results)
+```
+
+
+
+
 # Cut-off vs. threshold {#cutoff-vs-threshold}
 
 ### Goal
