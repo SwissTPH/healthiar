@@ -9,14 +9,14 @@
 # ARGUMENTS ####################################################################
 #' @param bhd \code{Numeric vector} referring to the observed baseline health
 #' data (e.g. number of deaths) by year (and age group, sex and outcome).
-#' To be entered together with \code{population}, as an alternative to
+#' To be entered together with \code{population_observed}, as an alternative to
 #' \code{bhd_rate} and \code{bhd_rate_metric}.
-#' @param population \code{Numeric vector} referring to the population of the
+#' @param population_observed \code{Numeric vector} referring to the population of the
 #' observed years (one value per element of \code{bhd}).
 #' @param bhd_rate \code{Numeric vector} referring to the observed baseline
 #' health data expressed as rates by year (and age group, sex and outcome).
 #' To be entered together with \code{bhd_rate_metric}, as an alternative to
-#' \code{bhd} and \code{population}.
+#' \code{bhd} and \code{population_observed}.
 #' @param bhd_rate_metric \code{String} or \code{string vector} specifying the
 #' metric of \code{bhd_rate}, e.g. "cases_per_100k_inhab".
 #' @param age_group,sex,outcome \code{String vector} specifying the age group,
@@ -57,7 +57,7 @@
 #'  constant relative change per year. The confidence interval accounts for
 #'  overdispersion of the cases \insertCite{VerHoef2007_e}{healthiar}.
 #'  Applicable to data with few cases and zeros. It requires \code{bhd} and
-#'  \code{population}.
+#'  \code{population_observed}.
 #'  }
 #'
 #' For all three shapes, the projection is anchored to the last observed year
@@ -108,7 +108,7 @@
 #' # Goal: Project deaths from 2015-2022 to the years 2023-2025
 #' results <- project_bhd(
 #'   bhd = c(820, 815, 830, 825, 840, 760, 870, 860),
-#'   population = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
+#'   population_observed = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
 #'   year = 2015:2022,
 #'   projection_years = 2023:2025,
 #'   excluded_years = 2020 # e.g. year affected by the COVID-19 pandemic
@@ -129,7 +129,7 @@ project_bhd <-
     bhd = NULL,
     bhd_rate = NULL, bhd_rate_metric = NULL,
     age_group = "all", sex = "all", outcome = "all",
-    population = NULL,
+    population_observed = NULL,
     year, projection_years,
     excluded_years = NULL,
     trend_shape = "linear",
@@ -159,7 +159,7 @@ project_bhd <-
     # Before the checks below, because they cannot handle text
     validate_args(
       args = input_args_value,
-      arg_names = c("bhd", "bhd_rate", "population",
+      arg_names = c("bhd", "bhd_rate", "population_observed",
                     "year", "projection_years", "excluded_years"),
       is_valid = is.numeric,
       message = "{arg} must contain numeric value(s).")
@@ -193,7 +193,7 @@ project_bhd <-
     # The population is the denominator of the rate and enters log() as offset
     validate_args(
       args = input_args_value,
-      arg_names = c("population"),
+      arg_names = c("population_observed"),
       is_valid = function(x){all(x > 0, na.rm = TRUE)},
       message = "The value(s) of {arg} must be higher than 0.")
 
@@ -216,18 +216,18 @@ project_bhd <-
       message = "{arg} must be TRUE or FALSE.")
 
     # Either cases or rates. Not both. Not none.
-    has_cases <- all(c("bhd", "population") %in% available_vars)
+    has_cases <- all(c("bhd", "population_observed") %in% available_vars)
     has_rates <- all(c("bhd_rate", "bhd_rate_metric") %in% available_vars)
 
     # Already one argument of each pair is too much, because it would
-    # otherwise be ignored (e.g. bhd_rate_metric with bhd and population)
-    is_any_case_arg <- any(c("bhd", "population") %in% available_vars)
+    # otherwise be ignored (e.g. bhd_rate_metric with bhd and population_observed)
+    is_any_case_arg <- any(c("bhd", "population_observed") %in% available_vars)
     is_any_rate_arg <- any(c("bhd_rate", "bhd_rate_metric") %in% available_vars)
 
     if (is_any_case_arg && is_any_rate_arg) {
       stop(
         paste0(
-          "Either bhd and population or bhd_rate and bhd_rate_metric have to ",
+          "Either bhd and population_observed or bhd_rate and bhd_rate_metric have to ",
           "be provided, not both."),
         call. = FALSE)
     }
@@ -235,7 +235,7 @@ project_bhd <-
     if (!has_cases && !has_rates) {
       stop(
         paste0(
-          "Either bhd and population or bhd_rate and bhd_rate_metric have to ",
+          "Either bhd and population_observed or bhd_rate and bhd_rate_metric have to ",
           "be provided. Both of a pair are needed, not only one of them."),
         call. = FALSE)
     }
@@ -245,7 +245,7 @@ project_bhd <-
     observation_vars <-
       intersect(
         c("year", "age_group", "sex", "outcome",
-          "bhd", "population", "bhd_rate"),
+          "bhd", "population_observed", "bhd_rate"),
         available_vars)
 
     # The optional arguments can also have one single value, which then
@@ -308,7 +308,7 @@ project_bhd <-
       if (!has_cases) {
         stop(
           paste0(
-            "trend_shape = \"quasi_poisson\" requires bhd and population ",
+            "trend_shape = \"quasi_poisson\" requires bhd and population_observed ",
             "(cases), it cannot be fitted on bhd_rate."),
           call. = FALSE)
       }
@@ -328,7 +328,7 @@ project_bhd <-
       sex = sex,
       outcome = outcome,
       bhd = bhd,
-      population = population,
+      population = population_observed,
       bhd_rate = bhd_rate,
       bhd_rate_metric = bhd_rate_metric) |>
     # Modify/add bhd_rate and bhd_metric
@@ -624,7 +624,7 @@ project_bhd <-
         dplyr::mutate(
           .by = dplyr::all_of(grouping_variables),
           # The rates are projected in the metric in which they were entered
-          # (cases_per_100k_inhab if bhd and population were entered).
+          # (cases_per_100k_inhab if bhd and population_observed were entered).
           # Unique within the group (see error_if_several_metrics_in_one_group)
           bhd_rate_metric =
             purrr::map_chr(

@@ -11,7 +11,7 @@ project_bhd(
   age_group = "all",
   sex = "all",
   outcome = "all",
-  population = NULL,
+  population_observed = NULL,
   year,
   projection_years,
   excluded_years = NULL,
@@ -22,13 +22,13 @@ project_bhd(
 \arguments{
 \item{bhd}{\code{Numeric vector} referring to the observed baseline health
 data (e.g. number of deaths) by year (and age group, sex and outcome).
-To be entered together with \code{population}, as an alternative to
+To be entered together with \code{population_observed}, as an alternative to
 \code{bhd_rate} and \code{bhd_rate_metric}.}
 
 \item{bhd_rate}{\code{Numeric vector} referring to the observed baseline
 health data expressed as rates by year (and age group, sex and outcome).
 To be entered together with \code{bhd_rate_metric}, as an alternative to
-\code{bhd} and \code{population}.}
+\code{bhd} and \code{population_observed}.}
 
 \item{bhd_rate_metric}{\code{String} or \code{string vector} specifying the
 metric of \code{bhd_rate}, e.g. "cases_per_100k_inhab".}
@@ -38,7 +38,7 @@ sex and health outcome of each observation, respectively. A separate trend
 is fitted for each combination of them. Default: "all", i.e. no
 stratification. \emph{Optional arguments.}}
 
-\item{population}{\code{Numeric vector} referring to the population of the
+\item{population_observed}{\code{Numeric vector} referring to the population of the
 observed years (one value per element of \code{bhd}).}
 
 \item{year}{\code{Numeric vector} referring to the year of each observation.}
@@ -94,7 +94,7 @@ available:
  constant relative change per year. The confidence interval accounts for
  overdispersion of the cases \insertCite{VerHoef2007_e}{healthiar}.
  Applicable to data with few cases and zeros. It requires \code{bhd} and
- \code{population}.
+ \code{population_observed}.
  }
 
 For all three shapes, the projection is anchored to the last observed year
@@ -131,7 +131,7 @@ years, the more uncertain the projection is.
 # Goal: Project deaths from 2015-2022 to the years 2023-2025
 results <- project_bhd(
   bhd = c(820, 815, 830, 825, 840, 760, 870, 860),
-  population = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
+  population_observed = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
   year = 2015:2022,
   projection_years = 2023:2025,
   excluded_years = 2020 # e.g. year affected by the COVID-19 pandemic
