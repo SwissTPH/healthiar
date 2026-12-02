@@ -2280,9 +2280,7 @@ rm(pwm)
 
 
 
-# Preparation of baseline health data
-
-## Downscaling
+# Downscaling of baseline health data
 
 ### Goal
 
