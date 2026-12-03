@@ -156,9 +156,9 @@
 project_bhd <-
   function(
     bhd = NULL,
+    population_observed = NULL, population_projected = NULL,
     bhd_rate = NULL, bhd_rate_metric = NULL,
     age_group = "all", sex = "all", outcome = "all",
-    population_observed = NULL, population_projected = NULL,
     year, projection_years,
     excluded_years = NULL,
     trend_shape = "linear",

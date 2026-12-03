@@ -6,13 +6,13 @@
 \usage{
 project_bhd(
   bhd = NULL,
+  population_observed = NULL,
+  population_projected = NULL,
   bhd_rate = NULL,
   bhd_rate_metric = NULL,
   age_group = "all",
   sex = "all",
   outcome = "all",
-  population_observed = NULL,
-  population_projected = NULL,
   year,
   projection_years,
   excluded_years = NULL,
@@ -27,6 +27,18 @@ outcome).
 To be entered together with \code{population_observed}, as an alternative to
 \code{bhd_rate} and \code{bhd_rate_metric}.}
 
+\item{population_observed}{\code{Numeric vector} referring to the population of the
+observed years (one value per element of \code{bhd}).}
+
+\item{population_projected}{\code{Numeric vector} (optional) referring to
+the population of the projected years, e.g. from official population
+projections. If entered, the projected rates are converted to cases. One
+value per combination of age group and sex (the same for all outcomes) and
+projection year: the combinations of age group and sex in the order of their
+first appearance in the observed data and, within each combination, the
+projection years in ascending order. Only together with \code{bhd} and
+\code{population_observed}.}
+
 \item{bhd_rate}{\code{Numeric vector} referring to the observed baseline
 health data expressed as rates by year (and age group, sex and outcome).
 To be entered together with \code{bhd_rate_metric}, as an alternative to
@@ -39,18 +51,6 @@ metric of \code{bhd_rate}, e.g. "cases_per_100k_inhab".}
 age group, sex and health outcome of each observation, respectively. A
 separate trend is fitted for each combination of them. Default: "all",
 i.e. no stratification.}
-
-\item{population_observed}{\code{Numeric vector} referring to the population of the
-observed years (one value per element of \code{bhd}).}
-
-\item{population_projected}{\code{Numeric vector} (optional) referring to
-the population of the projected years, e.g. from official population
-projections. If entered, the projected rates are converted to cases. One
-value per combination of age group and sex (the same for all outcomes) and
-projection year: the combinations of age group and sex in the order of their
-first appearance in the observed data and, within each combination, the
-projection years in ascending order. Only together with \code{bhd} and
-\code{population_observed}.}
 
 \item{year}{\code{Numeric vector} referring to the year of each observation.}
 
