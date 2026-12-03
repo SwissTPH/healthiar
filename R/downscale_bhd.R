@@ -169,7 +169,8 @@
 #'
 #' @seealso
 #' \itemize{
-#'   \item Downstream: \code{\link{attribute_health}}
+#'   \item Downstream: \code{\link{attribute_health}},
+#'     \code{\link{attribute_lifetable}}
 #' }
 #'
 #'

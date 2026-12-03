@@ -191,7 +191,8 @@ results[, c("outcome", "age_group_range", "bhd_for_attribute")]
 }
 \seealso{
 \itemize{
-  \item Downstream: \code{\link{attribute_health}}
+  \item Downstream: \code{\link{attribute_health}},
+    \code{\link{attribute_lifetable}}
 }
 }
 \author{
