@@ -8,7 +8,8 @@
 
 # ARGUMENTS ####################################################################
 #' @param bhd \code{Numeric vector} referring to the observed baseline health
-#' data by year (and age group, sex and outcome).
+#' data as number of cases (e.g. deaths) by year (and age group, sex and
+#' outcome).
 #' To be entered together with \code{population_observed}, as an alternative to
 #' \code{bhd_rate} and \code{bhd_rate_metric}.
 #' @param population_observed \code{Numeric vector} referring to the population of the
