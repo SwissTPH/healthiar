@@ -112,8 +112,9 @@ available:
  \code{population_observed}.
  }
 
-For all three shapes, the projection is anchored to the last observed year
-used for the fit: the projected trend is shifted so that it passes through
+By default (\code{is_anchored = TRUE}), the projection is anchored to the
+last observed year used for the fit for all three shapes: the projected
+trend is shifted so that it passes through
 the rate observed in that year. The shift is made on the scale on which the
 trend is a straight line. For \code{"linear"}, the difference between the
 observed and the fitted rate is added (additive). For \code{"log_linear"}
@@ -123,6 +124,7 @@ constant relative change per year and the rates above 0. The confidence
 interval is shifted accordingly. With \code{"quasi_poisson"}, a group whose
 rate is 0 in the anchor year is not anchored (with a warning), because a
 constant relative change cannot pass through 0.
+
 With \code{is_anchored = FALSE}, the projection is the fitted trend without
 shift. This is less sensitive to random variation of a single year, e.g. for
 small numbers of cases, but the projected rates may not connect to the last
