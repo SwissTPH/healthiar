@@ -35,10 +35,10 @@ To be entered together with \code{bhd_rate_metric}, as an alternative to
 \item{bhd_rate_metric}{\code{String} or \code{string vector} specifying the
 metric of \code{bhd_rate}, e.g. "cases_per_100k_inhab".}
 
-\item{age_group, sex, outcome}{\code{String vector} specifying the age group,
-sex and health outcome of each observation, respectively. A separate trend
-is fitted for each combination of them. Default: "all", i.e. no
-stratification. \emph{Optional arguments.}}
+\item{age_group, sex, outcome}{\code{String vector} (optional) specifying the
+age group, sex and health outcome of each observation, respectively. A
+separate trend is fitted for each combination of them. Default: "all",
+i.e. no stratification.}
 
 \item{population_observed}{\code{Numeric vector} referring to the population of the
 observed years (one value per element of \code{bhd}).}
@@ -61,12 +61,13 @@ projected.}
 years that are not used to fit the trend, e.g. years affected by the
 COVID-19 pandemic.}
 
-\item{trend_shape}{\code{String} specifying the shape of the time trend.
-Options: "linear" (default), "log_linear", "quasi_poisson" (see Details).}
+\item{trend_shape}{\code{String} (optional) specifying the shape of the time
+trend. Options: "linear" (default), "log_linear", "quasi_poisson" (see
+Details).}
 
-\item{is_anchored}{\code{Boolean} (TRUE vs. FALSE) specifying whether the
-projection is anchored to the last observed year (TRUE, default) or follows
-the fitted trend (FALSE) (see Details).}
+\item{is_anchored}{\code{Boolean} (optional) (TRUE vs. FALSE) specifying
+whether the projection is anchored to the last observed year (TRUE, default)
+or follows the fitted trend (FALSE) (see Details).}
 }
 \value{
 This function returns a \code{list} containing:
