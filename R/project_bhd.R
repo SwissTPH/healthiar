@@ -134,6 +134,13 @@
 #' results$bhd_main
 #'
 #'
+#' @seealso
+#' \itemize{
+#'   \item Downstream: \code{\link{attribute_health}},
+#'     \code{\link{attribute_lifetable}}
+#' }
+#'
+#'
 #' @references
 #'
 #' \insertAllCited{}
