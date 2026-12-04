@@ -477,7 +477,7 @@ testthat::test_that("error if not numeric|downscale_bhd", {
         bhd_macro = c(100, 1500, 7000),
         age_group_micro = c("0-14", "15-64", "65+"), # should be numeric
         population_micro = c(2000, 6000, 3000)),
-    regexp = "The following arguments should be numeric without NAs: age_group_micro."
+    regexp = "The following arguments should be numeric without NA or Inf: age_group_micro."
   )
 })
 
@@ -492,7 +492,23 @@ testthat::test_that("error if NA in numeric argument|downscale_bhd", {
         bhd_macro = c(100, NA, 7000), # NA should not be there
         age_group_micro = c(0, 15, 65),
         population_micro = c(2000, 6000, 3000)),
-    regexp = "The following arguments should be numeric without NAs: bhd_macro."
+    regexp = "The following arguments should be numeric without NA or Inf: bhd_macro."
+  )
+})
+
+# Inf in population_macro would otherwise silently give bhd_micro = 0
+testthat::test_that("error if Inf in numeric argument|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 15, 65),
+        population_macro = c(200000, Inf, 150000), # Inf should not be there
+        age_group_bhd_macro = c(0, 15, 65),
+        bhd_macro = c(100, 1500, 7000),
+        age_group_micro = c(0, 15, 65),
+        population_micro = c(2000, 6000, 3000)),
+    regexp = "The following arguments should be numeric without NA or Inf: population_macro."
   )
 })
 

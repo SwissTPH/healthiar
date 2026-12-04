@@ -209,12 +209,14 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
       "age_group_micro", "population_micro")
 
   ## error_if_not_numeric
-  # Before the checks below, because they cannot handle text or NA
+  # Before the checks below, because they cannot handle text, NA or Inf.
+  # Inf would otherwise give silently wrong results, e.g. bhd_micro = 0
+  # if population_macro is Inf
   validate_args(
     args = input_args_value,
     arg_names = numeric_arg_names,
-    is_valid = function(x){is.numeric(x) && !anyNA(x)},
-    message = "The following arguments should be numeric without NAs: {arg}.",
+    is_valid = function(x){is.numeric(x) && all(is.finite(x))},
+    message = "The following arguments should be numeric without NA or Inf: {arg}.",
     report = "all")
 
   ## error_if_na
