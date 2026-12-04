@@ -135,9 +135,9 @@ The confidence interval describes the uncertainty of the trend, not of the
 rate of a single year. The rates actually observed in the projected years
 can lie outside of it, because they also vary randomly around the trend.
 
-Missing values (NA) are not used to fit the trend. If the last observed
-year has no value, the projection is anchored to the last year with a
-value (with a warning).
+Missing values (NA) are not used to fit the trend. If the projection is
+anchored and the last observed year has no value, it is anchored to the
+last year with a value (with a warning).
 
 If \code{population_projected} is entered, the projected cases are the
 projected rates multiplied by the population of the projected years. Their
