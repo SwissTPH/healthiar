@@ -371,6 +371,102 @@ downscale_bhd <- function(
       call. = FALSE)
   }
 
+  # The same for all sexes and micro units (checked above)
+  first_age_pop <- first_ages_pop[1]
+
+  # Age range of bhd_macro for each health outcome separately (see below)
+  ages_bhd_macro <-
+    # data.frame() repeats the optional arguments entered as one single value
+    data.frame(health_outcome, sex = sex_bhd_macro, age_group = age_group_bhd_macro)
+
+  # A for loop (and not purrr) because purrr wraps the error messages in
+  # technical information
+  for (h in unique(health_outcome)) {
+
+    # Text to name the health outcome in the messages below (only if entered)
+    for_health_outcome <-
+      if (is_health_outcome_entered) {
+        paste0(" for health outcome \"", h, "\"")
+      } else {
+        ""
+      }
+
+    first_ages_bhd_macro <-
+      ages_bhd_macro |>
+      dplyr::filter(health_outcome == h) |>
+      dplyr::summarize(.by = sex, first_age = min(age_group)) |>
+      dplyr::pull(first_age)
+
+    ## error_if_bhd_starts_at_different_ages
+    if (dplyr::n_distinct(first_ages_bhd_macro) != 1) {
+      stop(
+        paste0("The youngest age group of age_group_bhd_macro must start ",
+               "at the same age for all sexes", for_health_outcome, ". ",
+               "The youngest age groups entered start at: ",
+               toString(sort(unique(first_ages_bhd_macro))), "."),
+        call. = FALSE)
+    }
+
+    first_age_bhd_macro <- first_ages_bhd_macro[1]
+
+    ## error_if_population_starts_later_than_bhd
+    # No rates can be obtained for the ages without population.
+    # The bhd of these ages are not dropped automatically, because a later
+    # start of the population can also point to an error in the data
+    if (first_age_pop > first_age_bhd_macro) {
+      stop(
+        paste0("The population starts at age ", first_age_pop,
+               ", but bhd_macro starts at age ", first_age_bhd_macro,
+               for_health_outcome, ". ",
+               "The population must start at the same age as bhd_macro or earlier. ",
+               "Please remove the age groups below ", first_age_pop,
+               " from bhd_macro or enter the population from age ",
+               first_age_bhd_macro, " on."),
+        call. = FALSE)
+    }
+
+    # bhd are often only available for some ages (e.g. adults), whereas the
+    # population is available from age 0. The younger age groups of the
+    # population are then not used for this health outcome (see below)
+    if (first_age_pop < first_age_bhd_macro) {
+
+      ## error_if_bhd_starts_within_age_group_of_population
+      # Otherwise an age group of the population would have to be split
+      is_limit_in_all_pop <-
+        all(c(data.frame(sex = sex_pop_macro, age_group = age_group_pop_macro) |>
+                dplyr::summarize(
+                  .by = sex,
+                  has_limit = first_age_bhd_macro %in% age_group) |>
+                dplyr::pull(has_limit),
+              data.frame(geo_id_micro, sex = sex_micro, age_group = age_group_micro) |>
+                dplyr::summarize(
+                  .by = c(geo_id_micro, sex),
+                  has_limit = first_age_bhd_macro %in% age_group) |>
+                dplyr::pull(has_limit)))
+
+      if (!is_limit_in_all_pop) {
+        stop(
+          paste0("bhd_macro starts at age ", first_age_bhd_macro,
+                 for_health_outcome,
+                 ", which is not the start of an age group in ",
+                 "age_group_pop_macro and age_group_micro. ",
+                 "The population can only be restricted to the ages of ",
+                 "bhd_macro if age ", first_age_bhd_macro,
+                 " is the start of an age group of the population."),
+          call. = FALSE)
+      }
+
+      ## warning_if_population_restricted
+      warning(
+        paste0("bhd_macro starts at age ", first_age_bhd_macro,
+               for_health_outcome, ". ",
+               "The age groups of population_macro and population_micro ",
+               "below ", first_age_bhd_macro, " were not used",
+               if (is_health_outcome_entered) " for this health outcome", "."),
+        call. = FALSE)
+    }
+  }
+
   # COMPILE DATA #####
   # Compile input data in three different tables
 
@@ -402,95 +498,23 @@ downscale_bhd <- function(
   # separately. Otherwise a health outcome with coarse age groups
   # (e.g. hospital admissions only for c(0, 65)) would make the age groups of
   # all other health outcomes coarser
-  downscale_one_health_outcome <- function(macro_input_bhd, health_outcome_name){
+  downscale_one_health_outcome <- function(macro_input_bhd){
 
-    # Text to name the health outcome in the messages below (only if entered)
-    for_health_outcome <-
-      if (is_health_outcome_entered) {
-        paste0(" for health outcome \"", health_outcome_name, "\"")
-      } else {
-        ""
-      }
-
-    ## Age range of population and bhd ####
-
-    # Youngest age of the population, the same for all sexes and micro units
-    # (checked in the data validation above)
-    first_age_pop <- min(macro_input_pop$age_group)
-
-    # Youngest age of bhd for each sex separately
-    first_ages_bhd <-
-      tapply(macro_input_bhd$age_group, macro_input_bhd$sex, min)
-
-    ## error_if_bhd_starts_at_different_ages
-    if (dplyr::n_distinct(first_ages_bhd) != 1) {
-      stop(
-        paste0("The youngest age group of age_group_bhd_macro must start ",
-               "at the same age for all sexes", for_health_outcome, ". ",
-               "The youngest age groups entered start at: ",
-               toString(sort(unique(first_ages_bhd))), "."),
-        call. = FALSE)
-    }
-
-    # as.vector() because tapply() returns an array, which cannot be compared
-    # with the age groups (a vector) in dplyr::filter() below
-    first_age_bhd <- unique(as.vector(first_ages_bhd))
-
-    ## error_if_population_starts_later_than_bhd
-    # No rates can be obtained for the ages without population.
-    # The bhd of these ages are not dropped automatically, because a later
-    # start of the population can also point to an error in the data
-    if (first_age_pop > first_age_bhd) {
-      stop(
-        paste0("The population starts at age ", first_age_pop,
-               ", but bhd_macro starts at age ", first_age_bhd, for_health_outcome, ". ",
-               "The population must start at the same age as bhd_macro or earlier. ",
-               "Please remove the age groups below ", first_age_pop,
-               " from bhd_macro or enter the population from age ",
-               first_age_bhd, " on."),
-        call. = FALSE)
-    }
-
-    ## Restrict the population to the age range of bhd
+    ## Restrict the population to the age range of bhd ####
     # bhd are often only available for some ages (e.g. adults), whereas the
     # population is available from age 0. The younger age groups of the
-    # population are then not used for this health outcome
-    if (first_age_pop < first_age_bhd) {
+    # population are then not used for this health outcome.
+    # The age ranges were checked in the data validation above
+    first_age_bhd_macro <- min(macro_input_bhd$age_group)
 
-      ## error_if_bhd_starts_within_age_group_of_population
-      # Otherwise an age group of the population would have to be split
-      is_limit_in_all_pop <-
-        all(c(tapply(macro_input_pop$age_group, macro_input_pop$sex,
-                     \(x) first_age_bhd %in% x),
-              tapply(micro_input$age_group,
-                     paste(micro_input$geo_id_micro, micro_input$sex),
-                     \(x) first_age_bhd %in% x)))
-
-      if (!is_limit_in_all_pop) {
-        stop(
-          paste0("bhd_macro starts at age ", first_age_bhd, for_health_outcome,
-                 ", which is not the start of an age group in ",
-                 "age_group_pop_macro and age_group_micro. ",
-                 "The population can only be restricted to the ages of ",
-                 "bhd_macro if age ", first_age_bhd,
-                 " is the start of an age group of the population."),
-          call. = FALSE)
-      }
-
-      ## warning_if_population_restricted
-      warning(
-        paste0("bhd_macro starts at age ", first_age_bhd, for_health_outcome, ". ",
-               "The age groups of population_macro and population_micro ",
-               "below ", first_age_bhd, " were not used",
-               if (is_health_outcome_entered) " for this health outcome", "."),
-        call. = FALSE)
+    if (first_age_pop < first_age_bhd_macro) {
 
       # Local copies, so that the other health outcomes keep the whole
       # population
       macro_input_pop <-
-        dplyr::filter(macro_input_pop, age_group >= first_age_bhd)
+        dplyr::filter(macro_input_pop, age_group >= first_age_bhd_macro)
       micro_input <-
-        dplyr::filter(micro_input, age_group >= first_age_bhd)
+        dplyr::filter(micro_input, age_group >= first_age_bhd_macro)
     }
 
     ## Common age groups ####
@@ -595,14 +619,8 @@ downscale_bhd <- function(
           drop = TRUE)
 
   downscaled_bhd <-
-    # lapply() and not purrr::map(), because purrr::map() wraps the error
-    # messages of downscale_one_health_outcome() in technical information
-    # ("In index: 1. With name: all. Caused by error: ...")
-    lapply(names(macro_input_bhd_by_health_outcome),
-           \(health_outcome_name) downscale_one_health_outcome(
-             macro_input_bhd = macro_input_bhd_by_health_outcome[[health_outcome_name]],
-             health_outcome_name = health_outcome_name)) |>
-    stats::setNames(names(macro_input_bhd_by_health_outcome)) |>
+    # purrr::map() keeps the names of the list, i.e. the health outcomes
+    purrr::map(macro_input_bhd_by_health_outcome, downscale_one_health_outcome) |>
     dplyr::bind_rows(.id = "health_outcome") |>
     # Copy columns to indicate which ones are to be used in attribute_... functions
     # (as in prepare_lifetable())
@@ -611,7 +629,9 @@ downscale_bhd <- function(
       bhd_for_attribute = bhd_micro)
 
   ## warning_if_micro_larger_than_macro
-  # A micro unit is expected to be part of the macro unit
+  # A micro unit is expected to be part of the macro unit.
+  # The only check after the calculation, because it needs the population
+  # aggregated to the common age groups (pop_ratio)
   if (any(downscaled_bhd$pop_ratio > 1)) {
     warning(
       paste0("population_micro is larger than population_macro in at least ",
