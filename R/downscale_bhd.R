@@ -230,37 +230,50 @@ downscale_bhd <- function(
     report = "all")
 
   ## error_if_different_length
-  # Within each data set, all arguments must have the same length.
-  # The optional arguments can also have one single value,
-  # which then applies to all rows (e.g. the default sex = "unspecified")
-  error_if_different_length <- function(var_names, optional_var_names){
+  # Within each data set, all arguments must have the same length as its
+  # age groups. The optional arguments can also have one single value,
+  # which then applies to all rows (e.g. the default sex = "unspecified").
+  # The required arguments cannot: one single population for several
+  # age groups would be silently repeated
 
-    lengths <- purrr::map_int(input_args_value[var_names], length)
+  # Population at macro level
+  validate_args(
+    args = input_args_value,
+    arg_names = "population_macro",
+    is_valid = function(x){length(x) == length(age_group_pop_macro)},
+    message = "{arg} must have the same length as age_group_pop_macro.")
 
-    is_valid_length <-
-      lengths == lengths[[1]] |
-      (names(lengths) %in% optional_var_names & lengths == 1)
+  validate_args(
+    args = input_args_value,
+    arg_names = "sex_pop_macro",
+    is_valid = function(x){length(x) %in% c(1, length(age_group_pop_macro))},
+    message = "{arg} must have length 1 or the length of age_group_pop_macro.")
 
-    if (!all(is_valid_length)) {
-      stop(
-        paste0("The following variables must all have the same length: ",
-               toString(var_names), ". ",
-               "The optional arguments (",
-               toString(optional_var_names),
-               ") can also have one single value."),
-        call. = FALSE)
-    }
-  }
+  # Baseline health data at macro level
+  validate_args(
+    args = input_args_value,
+    arg_names = "bhd_macro",
+    is_valid = function(x){length(x) == length(age_group_bhd_macro)},
+    message = "{arg} must have the same length as age_group_bhd_macro.")
 
-  error_if_different_length(
-    var_names = c("age_group_pop_macro", "population_macro", "sex_pop_macro"),
-    optional_var_names = "sex_pop_macro")
-  error_if_different_length(
-    var_names = c("age_group_bhd_macro", "bhd_macro", "sex_bhd_macro", "health_outcome"),
-    optional_var_names = c("sex_bhd_macro", "health_outcome"))
-  error_if_different_length(
-    var_names = c("age_group_micro", "population_micro", "sex_micro", "geo_id_micro"),
-    optional_var_names = c("sex_micro", "geo_id_micro"))
+  validate_args(
+    args = input_args_value,
+    arg_names = c("sex_bhd_macro", "health_outcome"),
+    is_valid = function(x){length(x) %in% c(1, length(age_group_bhd_macro))},
+    message = "{arg} must have length 1 or the length of age_group_bhd_macro.")
+
+  # Population at micro level
+  validate_args(
+    args = input_args_value,
+    arg_names = "population_micro",
+    is_valid = function(x){length(x) == length(age_group_micro)},
+    message = "{arg} must have the same length as age_group_micro.")
+
+  validate_args(
+    args = input_args_value,
+    arg_names = c("sex_micro", "geo_id_micro"),
+    is_valid = function(x){length(x) %in% c(1, length(age_group_micro))},
+    message = "{arg} must have length 1 or the length of age_group_micro.")
 
   ## error_if_not_greater_than_or_equal_to_min
   # Variables that must be 0 or greater

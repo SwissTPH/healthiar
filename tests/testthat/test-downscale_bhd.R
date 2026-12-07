@@ -565,7 +565,7 @@ testthat::test_that("error if different length|downscale_bhd", {
         bhd_macro = c(100, 1500, 7000),
         age_group_micro = c(0, 15, 65),
         population_micro = c(2000, 6000, 3000)),
-    regexp = "The following variables must all have the same length: age_group_pop_macro, population_macro, sex_pop_macro."
+    regexp = "population_macro must have the same length as age_group_pop_macro."
   )
 })
 
@@ -581,7 +581,7 @@ testthat::test_that("error if optional argument has different length|downscale_b
         health_outcome = c("deaths", "deaths"), # neither 1 nor 3 values
         age_group_micro = c(0, 15, 65),
         population_micro = c(2000, 6000, 3000)),
-    regexp = "The following variables must all have the same length: age_group_bhd_macro, bhd_macro, sex_bhd_macro, health_outcome."
+    regexp = "health_outcome must have length 1 or the length of age_group_bhd_macro."
   )
 })
 
