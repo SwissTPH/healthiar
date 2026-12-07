@@ -171,7 +171,7 @@
 #'
 #' \insertAllCited{}
 #'
-#' @author Gianni Ardielli
+#' @author Gianni Ardielli, Adrian Aebi & Alberto Castro
 
 #' @export
 
