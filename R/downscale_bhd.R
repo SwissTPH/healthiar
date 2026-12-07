@@ -70,48 +70,33 @@
 #'
 #' \strong{Methodology}
 #'
-#' The baseline health data of the micro unit are obtained by applying the
-#' age- and sex-specific rates of the macro level to the population of the
-#' micro unit, i.e. for each age group and sex:
+#' The baseline health data of the micro units are obtained by applying the
+#' age- (and sex-) specific health rates (i.e. cases per inhabitant) at the
+#' macro level to the age- (and sex-) specific population of the micro units:
 #'
-#' \deqn{bhd_{micro} = bhd_{macro} \times \frac{population_{micro}}{population_{macro}}}
+#' \deqn{bhd_{micro,i} = \frac{bhd_{macro,i}}{population_{macro,i}} \times population_{micro,i}}
 #'
-#' This approach is used when baseline health data are not available at the
-#' level of the assessment, e.g. to apply city-level age-specific mortality
-#' rates to the population of grid cells \insertCite{Iungman2023_tl}{healthiar}.
+#' where \eqn{i} is the age group (and sex).
 #'
-#' \strong{Assumption}
-#'
-#' The approach assumes that the age- (and sex-) specific rates are the same
-#' in the micro units as in the macro unit. Differences between the micro
-#' units only come from the age (and sex) structure of their population.
-#' Local differences in the rates (e.g. due to socio-economic factors) are not
-#' reflected. This can lead to an over- or underestimation of the baseline
-#' health data (and consequently of the attributable health impacts) in
-#' single micro units.
-#'
-#' These local differences can be large. In New York City, for instance, the
-#' rates of emergency department visits for asthma varied four-fold between
-#' counties but twenty-fold between neighbourhoods
-#' \insertCite{Kheirbek2013_aqah}{healthiar}. When the county rates were
-#' applied to the neighbourhoods, the attributable health impacts of the whole
-#' city hardly changed, but the differences between neighbourhoods, e.g. by
-#' poverty level, were not captured \insertCite{Kheirbek2013_aqah}{healthiar}.
-#' Downscaled baseline health data are therefore more suitable to estimate the
-#' health impacts of all micro units together than to compare single micro
-#' units, e.g. in analyses of social inequalities. Whenever baseline health
-#' data are available at the micro level, they should be preferred.
+#' The approach can be used when baseline health data are not available at
+#' the micro level of the assessment. It assumes that the age- (and sex-)
+#' specific rates are the same in the micro units as in the corresponding
+#' macro unit. Local differences in the rates (e.g. due to socio-economic
+#' factors) are not reflected. This can lead to an over- or underestimation
+#' of the baseline health data in single micro units 
+#' \insertCite{Kheirbek2013_aqah}{healthiar}.
+#' The approach is therefore more suitable to estimate the health impacts of
+#' all micro units together than to compare single micro units. Whenever
+#' baseline health data are available at the micro level, they should be
+#' preferred.
 #'
 #' The function returns point estimates without uncertainty. In micro units
 #' with a small population, the actual number of cases can differ
 #' considerably from the downscaled value due to random variation.
-#'
-#' \strong{Several micro units}
-#'
-#' Several micro units can be entered at once with \code{geo_id_micro}.
-#' The micro units are not required to cover the whole macro unit, i.e.
-#' the baseline health data of the micro units do not need to add up to
-#' \code{bhd_macro}.
+#' 
+#' Each micro unit is calculated separately. Therefore, the micro units are
+#' not required to cover the whole macro unit, i.e. their baseline health
+#' data do not need to add up to \code{bhd_macro}.
 #'
 #' Detailed information about the methodology (including equations)
 #' is available in the package vignette.

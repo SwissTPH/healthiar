@@ -2288,24 +2288,25 @@ To estimate the baseline health data (e.g. deaths) of small geographic units (e.
 
 ### Methods
 
-Baseline health data are often not available at the level of the assessment, e.g. for single municipalities or grid cells. In this case, the age-specific rates of a larger geographic unit can be applied to the population of the smaller units [@Iungman2023_tl]. The *healthiar* function `downscale_bhd()` makes this calculation for each age group (and sex):
+Baseline health data are often not available at the level of the assessment, e.g. for single municipalities or grid cells. In this case, the age-specific rates of a larger geographic unit can be applied to the population of the smaller units [@Kheirbek2013_aqah]. The *healthiar* function `downscale_bhd()` makes this calculation for each age group (and sex):
 
-$$ bhd_{micro} = bhd_{macro} \times \frac{population_{micro}}{population_{macro}} $$
+$$ bhd_{micro,i} = \frac{bhd_{macro,i}}{population_{macro,i}} \times population_{micro,i} $$
 
 where:
 
-- $bhd_{micro}$ is the downscaled baseline health data of the small geographic unit (micro level).
-- $bhd_{macro}$ is the baseline health data of the larger geographic unit (macro level).
-- $population_{micro}$ is the population of the micro unit.
-- $population_{macro}$ is the population of the macro unit.
+- $bhd_{micro,i}$ is the downscaled baseline health data of the small geographic unit (micro level).
+- $bhd_{macro,i}$ is the baseline health data of the larger geographic unit (macro level).
+- $population_{micro,i}$ is the population of the micro unit.
+- $population_{macro,i}$ is the population of the macro unit.
+- $i$ is the age group (and sex).
 
 The approach assumes that the age- (and sex-) specific rates are the same in the micro units as in the macro unit. Differences between the micro units only come from the age (and sex) structure of their population. Local differences in the rates (e.g. due to socio-economic factors) are not reflected. This can lead to an over- or underestimation of the baseline health data (and consequently of the attributable health impacts) in single micro units.
 
 These local differences can be large. In New York City, for instance, the rates of emergency department visits for asthma varied four-fold between counties but twenty-fold between neighbourhoods [@Kheirbek2013_aqah]. When the county rates were applied to the neighbourhoods, the attributable health impacts of the whole city hardly changed, but the differences between neighbourhoods, e.g. by poverty level, were not captured [@Kheirbek2013_aqah]. Downscaled baseline health data are therefore more suitable to estimate the health impacts of all micro units together than to compare single micro units, e.g. in analyses of social inequalities. Whenever baseline health data are available at the micro level, they should be preferred.
 
-The population of the macro unit, its baseline health data and the population of the micro units can be entered with different age groups, e.g. if the deaths are only available for broader age groups than the population. Before the calculation, all three are aggregated to the finest age groups that are common to all of them, i.e. the age groups whose limits are present in all input data. E.g. age groups starting at 0, 15 and 65 years and age groups starting at 0, 10, 20 and 65 years result in age groups starting at 0 and 65 years.
+The population of the macro unit, its baseline health data and the population of the micro units can be entered with different age groups, e.g. if the deaths are only available for broader age groups than the population. Before the calculation, all three are aggregated to the finest age groups that are common to all of them, i.e. the age groups whose limits are present in all input data. For example, age groups starting at 0, 15 and 65 years and age groups starting at 0, 10, 20 and 65 years result in age groups starting at 0 and 65 years.
 
-The baseline health data can start at a higher age than the population, e.g. if they are only available for adults. The younger age groups of the population are then not used (with a warning). This requires that the youngest age of the baseline health data is the start of an age group of the population. The population of the macro and the micro units has to start at the same age, and it cannot start at a higher age than the baseline health data. If several outcomes are entered, the age groups and the age range are determined for each outcome separately.
+The population of the macro and the micro units has to start at the same age. The baseline health data can start at a higher age, e.g. if they are only available for adults, but this age has to be the start of an age group of the population. The younger age groups of the population are then not used (with a warning). If several outcomes are entered, the age groups and the age range are determined for each outcome separately.
 
 Several micro units can be downscaled at once with the argument `geo_id_micro` and several health outcomes (e.g. deaths and hospital admissions) with the argument `outcome`. The micro units are not required to cover the whole macro unit.
 
