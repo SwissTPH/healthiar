@@ -12,25 +12,21 @@
 #' @param age_group_pop_macro,age_group_bhd_macro,age_group_micro
 #' \code{Numeric vector} referring to the first years of the age groups of
 #' \code{population_macro}, \code{bhd_macro} and \code{population_micro},
-#' respectively. For example, c(0, 20, 40, 60) means
-#' [0, 20), [20, 40), [40, 60), [60, ).
-#' The three data sets can have different age groups (see Details).
+#' respectively. The three data sets can have different age groups
+#' (see Details).
 #' @param sex_pop_macro,sex_bhd_macro,sex_micro
 #' \code{String vector} referring to the sex of
 #' \code{population_macro}, \code{bhd_macro} and \code{population_micro},
-#' respectively, e.g. c("female", "female", "male", "male").
-#' Default: "all", i.e. no stratification by sex. If entered, all three
-#' have to be entered. \emph{Optional arguments.}
+#' respectively. Default: "all", i.e. no stratification by sex. If entered,
+#' all three have to be entered. \emph{Optional arguments.}
 #' @param population_macro,population_micro \code{Numeric vector} referring to 
 #' the population at macro level and micro level, respectively, 
 #' by age group (and optionally by sex).
 #' @param bhd_macro \code{Numeric vector} referring to the baseline health data
 #' (e.g. deaths) at macro level by age group (and optionally by sex).
 #' @param outcome \code{String vector} specifying the health outcome of each
-#' value of \code{bhd_macro}, e.g.
-#' c("deaths", "deaths", "hospital_admissions", "hospital_admissions").
-#' It enables the downscaling of several health outcomes at once with the
-#' same population data. Default: "all", i.e. one single health outcome.
+#' value of \code{bhd_macro}. It enables the downscaling of several health
+#' outcomes at once with the same population data. Default: "all", i.e. one single health outcome.
 #' \emph{Optional argument.}
 #' @param geo_id_micro \code{Numeric vector} or \code{string vector} specifying
 #' the unique ID codes of each micro unit (one value per element of
@@ -39,6 +35,22 @@
 
 # DETAILS ######################################################################
 #' @details
+#'
+#' \strong{Structure of the input data}
+#'
+#' Each of the three data sets (population and baseline health data at macro
+#' level, population at micro level) is entered as vectors of the same
+#' length. The elements at the same position belong together, like the rows
+#' of a table. Therefore, values of age group, sex, outcome and micro unit are
+#' repeated as needed. For example, the population at macro level for the age
+#' groups [0, 65) and [65, ) and both sexes is entered as:
+#' \preformatted{
+#' age_group_pop_macro = c(0, 65, 0, 65)
+#' sex_pop_macro = c("female", "female", "male", "male")
+#' population_macro = c(400000, 150000, 400000, 100000)
+#' }
+#' Optional arguments can also be entered as one single value, which then
+#' applies to all elements (e.g. the default \code{sex_pop_macro = "all"}).
 #'
 #' \strong{Methodology}
 #'
