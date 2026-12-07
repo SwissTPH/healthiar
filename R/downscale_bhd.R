@@ -4,8 +4,9 @@
 #' @description
 #' This function estimates the baseline health data (e.g. deaths) of one or
 #' more small geographic units (micro level, e.g. municipalities) based on the
-#' baseline health data and the population of a larger geographic unit
-#' (macro level, e.g. region or country) and the population of the micro units.
+#' baseline health data of a larger geographic unit
+#' (macro level, e.g. region or country) and 
+#' the population of the macro and micro units.
 
 # ARGUMENTS ####################################################################
 #' @param age_group_pop_macro,age_group_bhd_macro,age_group_micro
