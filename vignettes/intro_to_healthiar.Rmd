@@ -2306,9 +2306,9 @@ These local differences can be large. In New York City, for instance, the rates 
 
 The population of the macro unit, its baseline health data and the population of the micro units can be entered with different age groups, e.g. if the deaths are only available for broader age groups than the population. Before the calculation, all three are aggregated to the finest age groups that are common to all of them, i.e. the age groups whose limits are present in all input data. For example, age groups starting at 0, 15 and 65 years and age groups starting at 0, 10, 20 and 65 years result in age groups starting at 0 and 65 years.
 
-The population of the macro and the micro units has to start at the same age. The baseline health data can start at a higher age, e.g. if they are only available for adults, but this age has to be the start of an age group of the population. The younger age groups of the population are then not used (with a warning). If several outcomes are entered, the age groups and the age range are determined for each outcome separately.
+The population of the macro and the micro units has to start at the same age. The baseline health data can start at a higher age, e.g. if they are only available for adults, but this age has to be the start of an age group of the population. The younger age groups of the population are then not used (with a warning). If several health outcomes are entered, the age groups and the age range are determined for each health outcome separately.
 
-Several micro units can be downscaled at once with the argument `geo_id_micro` and several health outcomes (e.g. deaths and hospital admissions) with the argument `outcome`. The micro units are not required to cover the whole macro unit.
+Several micro units can be downscaled at once with the argument `geo_id_micro` and several health outcomes (e.g. deaths and hospital admissions) with the argument `health_outcome`. The micro units are not required to cover the whole macro unit.
 
 The output columns `population_for_attribute` and `bhd_for_attribute` of `downscale_bhd()` can be entered in the arguments `population` and `bhd_central` of *healthiar* functions such as `attribute_health()`, together with the columns `geo_id_micro`, `sex` and `age_group_range`.
 

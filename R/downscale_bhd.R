@@ -24,7 +24,7 @@
 #' by age group (and optionally by sex).
 #' @param bhd_macro \code{Numeric vector} referring to the baseline health data
 #' (e.g. deaths) at macro level by age group (and optionally by sex).
-#' @param outcome \code{String vector} specifying the health outcome of each
+#' @param health_outcome \code{String vector} specifying the health outcome of each
 #' value of \code{bhd_macro}. It enables the downscaling of several health
 #' outcomes at once with the same population data. Default: "unspecified",
 #' i.e. one single health outcome. \emph{Optional argument.}
@@ -41,8 +41,8 @@
 #' Each of the three data sets (population and baseline health data at macro
 #' level, population at micro level) is entered as vectors of the same
 #' length. The elements at the same position belong together, like the rows
-#' of a table. Therefore, values of age group, sex, outcome and micro unit are
-#' repeated as needed. For example, the population at macro level for the age
+#' of a table. Therefore, values of age group, sex, health outcome and micro
+#' unit are repeated as needed. For example, the population at macro level for the age
 #' groups [0, 65) and [65, ) and both sexes is entered as:
 #' \preformatted{
 #' age_group_pop_macro = c(0, 65, 0, 65)
@@ -58,9 +58,9 @@
 #' entered with different age groups. Before the calculation, all three are
 #' aggregated to the finest age groups that are common to all of them.
 #' For example, age groups starting at c(0, 15, 65) and c(0, 10, 20, 65)
-#' result in age groups starting at c(0, 65). If several outcomes are entered,
-#' the common age groups (and the age range) are determined for each outcome
-#' separately.
+#' result in age groups starting at c(0, 65). If several health outcomes are
+#' entered, the common age groups (and the age range) are determined for each
+#' health outcome separately.
 #'
 #' The population of the macro and the micro units has to start at the same
 #' age. The baseline health data can start at a higher age, e.g. if they are
@@ -114,7 +114,7 @@
 #'  \item \code{pop_ratio} (\code{numeric}) containing the ratio
 #'  \code{population_micro / population_macro}
 #'  \item and more columns containing input data or results, e.g.
-#'  \code{outcome}, \code{geo_id_micro} and \code{age_group_range}
+#'  \code{health_outcome}, \code{geo_id_micro} and \code{age_group_range}
 #' }
 
 # EXAMPLES #####################################################################
@@ -152,12 +152,12 @@
 #'   population_macro = c(200000, 600000, 150000),
 #'   age_group_bhd_macro = c(0, 15, 65, 0, 65),
 #'   bhd_macro = c(100, 1500, 7000, 3000, 9000),
-#'   outcome = c("deaths", "deaths", "deaths",
-#'               "hospital_admissions", "hospital_admissions"),
+#'   health_outcome = c("deaths", "deaths", "deaths",
+#'                      "hospital_admissions", "hospital_admissions"),
 #'   age_group_micro = c(0, 15, 65),
 #'   population_micro = c(2000, 7000, 1000)
 #' )
-#' results[, c("outcome", "age_group_range", "bhd_for_attribute")]
+#' results[, c("health_outcome", "age_group_range", "bhd_for_attribute")]
 #'
 #'
 #' @seealso
@@ -178,14 +178,14 @@
 downscale_bhd <- function(
   age_group_pop_macro, sex_pop_macro = "all", population_macro,
   age_group_bhd_macro, sex_bhd_macro = "all", bhd_macro,
-  outcome = "unspecified",
+  health_outcome = "unspecified",
   age_group_micro, sex_micro = "all", population_micro,
   geo_id_micro = "a"){
 
-  # To name the outcome in the messages below only if entered.
-  # missing() is TRUE if the default is used, so that an outcome entered
-  # as "unspecified" is also named
-  is_outcome_entered <- !missing(outcome)
+  # To name the health outcome in the messages below only if entered.
+  # missing() is TRUE if the default is used, so that a health outcome
+  # entered as "unspecified" is also named
+  is_health_outcome_entered <- !missing(health_outcome)
 
   # DATA VALIDATION ######
 
@@ -196,7 +196,7 @@ downscale_bhd <- function(
     age_group_bhd_macro = age_group_bhd_macro,
     sex_bhd_macro = sex_bhd_macro,
     bhd_macro = bhd_macro,
-    outcome = outcome,
+    health_outcome = health_outcome,
     age_group_micro = age_group_micro,
     sex_micro = sex_micro,
     population_micro = population_micro,
@@ -222,7 +222,7 @@ downscale_bhd <- function(
   # For the arguments that are not numeric
   validate_args(
     args = input_args_value,
-    arg_names = c("sex_pop_macro", "sex_bhd_macro", "outcome",
+    arg_names = c("sex_pop_macro", "sex_bhd_macro", "health_outcome",
                   "sex_micro", "geo_id_micro"),
     is_valid = function(x){!anyNA(x)},
     message = "The following arguments must not contain NA: {arg}.",
@@ -255,8 +255,8 @@ downscale_bhd <- function(
     var_names = c("age_group_pop_macro", "population_macro", "sex_pop_macro"),
     optional_var_names = "sex_pop_macro")
   error_if_different_length(
-    var_names = c("age_group_bhd_macro", "bhd_macro", "sex_bhd_macro", "outcome"),
-    optional_var_names = c("sex_bhd_macro", "outcome"))
+    var_names = c("age_group_bhd_macro", "bhd_macro", "sex_bhd_macro", "health_outcome"),
+    optional_var_names = c("sex_bhd_macro", "health_outcome"))
   error_if_different_length(
     var_names = c("age_group_micro", "population_micro", "sex_micro", "geo_id_micro"),
     optional_var_names = c("sex_micro", "geo_id_micro"))
@@ -297,7 +297,7 @@ downscale_bhd <- function(
   )
 
   macro_input_bhd <- tibble::tibble(
-    outcome = outcome,
+    health_outcome = health_outcome,
     sex = as.character(sex_bhd_macro),
     age_group = age_group_bhd_macro,
     bhd_macro = bhd_macro
@@ -316,12 +316,12 @@ downscale_bhd <- function(
   # Otherwise the values of the same age group would be silently summed below
   error_if_duplicated <- function(df, arg_name){
 
-    id_cols <- dplyr::select(df, dplyr::any_of(c("outcome", "geo_id_micro", "sex", "age_group")))
+    id_cols <- dplyr::select(df, dplyr::any_of(c("health_outcome", "geo_id_micro", "sex", "age_group")))
 
     if (anyDuplicated(id_cols) > 0) {
       stop(
         paste0("Each age group must appear only once in ", arg_name,
-               " (for each sex, geo_id_micro and outcome)."),
+               " (for each sex, geo_id_micro and health_outcome)."),
         call. = FALSE)
     }
   }
@@ -335,18 +335,18 @@ downscale_bhd <- function(
   # mention the arguments concerned
   sex_categories <- unique(macro_input_pop$sex)
 
-  outcomes_with_other_sex_categories <-
+  health_outcomes_with_other_sex_categories <-
     macro_input_bhd |>
     dplyr::summarize(
-      .by = outcome,
+      .by = health_outcome,
       is_same_sex_categories = setequal(sex, sex_categories)) |>
     dplyr::filter(!is_same_sex_categories) |>
-    dplyr::pull(outcome)
+    dplyr::pull(health_outcome)
 
-  if (length(outcomes_with_other_sex_categories) > 0) {
+  if (length(health_outcomes_with_other_sex_categories) > 0) {
     stop(
       paste0("sex_bhd_macro must contain the same categories as sex_pop_macro ",
-             "(for each outcome): ", toString(sex_categories), "."),
+             "(for each health_outcome): ", toString(sex_categories), "."),
       call. = FALSE)
   }
 
@@ -357,15 +357,20 @@ downscale_bhd <- function(
       call. = FALSE)
   }
 
-  # The downscaling is done for each outcome separately, so that the common
-  # age groups (see below) are determined for each outcome separately.
-  # Otherwise an outcome with coarse age groups (e.g. hospital admissions
-  # only for c(0, 65)) would make the age groups of all other outcomes coarser
-  downscale_one_outcome <- function(macro_input_bhd, outcome_name){
+  # The downscaling is done for each health outcome separately, so that the
+  # common age groups (see below) are determined for each health outcome
+  # separately. Otherwise a health outcome with coarse age groups
+  # (e.g. hospital admissions only for c(0, 65)) would make the age groups of
+  # all other health outcomes coarser
+  downscale_one_health_outcome <- function(macro_input_bhd, health_outcome_name){
 
-    # Text to name the outcome in the messages below (only if entered)
-    for_outcome <-
-      if (is_outcome_entered) paste0(" for outcome \"", outcome_name, "\"") else ""
+    # Text to name the health outcome in the messages below (only if entered)
+    for_health_outcome <-
+      if (is_health_outcome_entered) {
+        paste0(" for health outcome \"", health_outcome_name, "\"")
+      } else {
+        ""
+      }
 
     ## Age range of population and bhd ####
 
@@ -396,7 +401,7 @@ downscale_bhd <- function(
     if (dplyr::n_distinct(first_ages_bhd) != 1) {
       stop(
         paste0("The youngest age group of age_group_bhd_macro must start ",
-               "at the same age for all sexes", for_outcome, ". ",
+               "at the same age for all sexes", for_health_outcome, ". ",
                "The youngest age groups entered start at: ",
                toString(sort(unique(first_ages_bhd))), "."),
         call. = FALSE)
@@ -414,7 +419,7 @@ downscale_bhd <- function(
     if (first_age_pop > first_age_bhd) {
       stop(
         paste0("The population starts at age ", first_age_pop,
-               ", but bhd_macro starts at age ", first_age_bhd, for_outcome, ". ",
+               ", but bhd_macro starts at age ", first_age_bhd, for_health_outcome, ". ",
                "The population must start at the same age as bhd_macro or earlier. ",
                "Please remove the age groups below ", first_age_pop,
                " from bhd_macro or enter the population from age ",
@@ -425,7 +430,7 @@ downscale_bhd <- function(
     ## Restrict the population to the age range of bhd
     # bhd are often only available for some ages (e.g. adults), whereas the
     # population is available from age 0. The younger age groups of the
-    # population are then not used for this outcome
+    # population are then not used for this health outcome
     if (first_age_pop < first_age_bhd) {
 
       ## error_if_bhd_starts_within_age_group_of_population
@@ -439,7 +444,7 @@ downscale_bhd <- function(
 
       if (!is_limit_in_all_pop) {
         stop(
-          paste0("bhd_macro starts at age ", first_age_bhd, for_outcome,
+          paste0("bhd_macro starts at age ", first_age_bhd, for_health_outcome,
                  ", which is not the start of an age group in ",
                  "age_group_pop_macro and age_group_micro. ",
                  "The population can only be restricted to the ages of ",
@@ -450,13 +455,14 @@ downscale_bhd <- function(
 
       ## warning_if_population_restricted
       warning(
-        paste0("bhd_macro starts at age ", first_age_bhd, for_outcome, ". ",
+        paste0("bhd_macro starts at age ", first_age_bhd, for_health_outcome, ". ",
                "The age groups of population_macro and population_micro ",
                "below ", first_age_bhd, " were not used",
-               if (is_outcome_entered) " for this outcome", "."),
+               if (is_health_outcome_entered) " for this health outcome", "."),
         call. = FALSE)
 
-      # Local copies, so that the other outcomes keep the whole population
+      # Local copies, so that the other health outcomes keep the whole
+      # population
       macro_input_pop <-
         dplyr::filter(macro_input_pop, age_group >= first_age_bhd)
       micro_input <-
@@ -522,7 +528,7 @@ downscale_bhd <- function(
     # but not the other way round ("drop"), e.g. if the micro unit is entered
     # only for one sex.
     # "many-to-one" because several micro units share the same row of macro_input
-    downscaled_one_outcome <-
+    downscaled_one_health_outcome <-
       dplyr::inner_join(
         aggregate_to_common_age_group(micro_input),
         macro_input,
@@ -551,28 +557,29 @@ downscale_bhd <- function(
       # so the output is returned ungrouped
       dplyr::ungroup()
 
-    return(downscaled_one_outcome)
+    return(downscaled_one_health_outcome)
   }
 
-  # split() creates one table of bhd_macro per outcome.
-  # .id adds the name of each table (i.e. the outcome) as first column.
-  # The outcome column is removed from the input of downscale_one_outcome()
-  # because it is identical in all rows there.
-  # drop = TRUE: no empty table for unused levels if outcome is a factor
-  macro_input_bhd_by_outcome <-
-    split(dplyr::select(macro_input_bhd, -outcome), macro_input_bhd$outcome,
+  # split() creates one table of bhd_macro per health outcome.
+  # .id adds the name of each table (i.e. the health outcome) as first column.
+  # The column health_outcome is removed from the input of
+  # downscale_one_health_outcome() because it is identical in all rows there.
+  # drop = TRUE: no empty table for unused levels if health_outcome is a factor
+  macro_input_bhd_by_health_outcome <-
+    split(dplyr::select(macro_input_bhd, -health_outcome),
+          macro_input_bhd$health_outcome,
           drop = TRUE)
 
   downscaled_bhd <-
     # lapply() and not purrr::map(), because purrr::map() wraps the error
-    # messages of downscale_one_outcome() in technical information
+    # messages of downscale_one_health_outcome() in technical information
     # ("In index: 1. With name: all. Caused by error: ...")
-    lapply(names(macro_input_bhd_by_outcome),
-           \(outcome_name) downscale_one_outcome(
-             macro_input_bhd = macro_input_bhd_by_outcome[[outcome_name]],
-             outcome_name = outcome_name)) |>
-    stats::setNames(names(macro_input_bhd_by_outcome)) |>
-    dplyr::bind_rows(.id = "outcome") |>
+    lapply(names(macro_input_bhd_by_health_outcome),
+           \(health_outcome_name) downscale_one_health_outcome(
+             macro_input_bhd = macro_input_bhd_by_health_outcome[[health_outcome_name]],
+             health_outcome_name = health_outcome_name)) |>
+    stats::setNames(names(macro_input_bhd_by_health_outcome)) |>
+    dplyr::bind_rows(.id = "health_outcome") |>
     # Copy columns to indicate which ones are to be used in attribute_... functions
     # (as in prepare_lifetable())
     dplyr::mutate(

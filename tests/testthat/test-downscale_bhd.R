@@ -189,19 +189,19 @@ testthat::test_that("results correct |downscale_bhd|micro_units_add_up_to_macro_
   )
 })
 
-# Several outcomes at once have to give the same results as one call per
-# outcome. Hospital admissions are only available for c(0, 65), but the deaths
-# have to keep their finer age groups c(0, 15, 65), because the common age
-# groups are determined for each outcome separately
-testthat::test_that("results the same |downscale_bhd|outcome|", {
+# Several health outcomes at once have to give the same results as one call
+# per health outcome. Hospital admissions are only available for c(0, 65), but
+# the deaths have to keep their finer age groups c(0, 15, 65), because the
+# common age groups are determined for each health outcome separately
+testthat::test_that("results the same |downscale_bhd|health_outcome|", {
 
-  downscale_one <- function(age_group_bhd_macro, bhd_macro, outcome){
+  downscale_one <- function(age_group_bhd_macro, bhd_macro, health_outcome){
     healthiar::downscale_bhd(
       age_group_pop_macro = c(0, 15, 65),
       population_macro = c(200000, 600000, 150000),
       age_group_bhd_macro = age_group_bhd_macro,
       bhd_macro = bhd_macro,
-      outcome = outcome,
+      health_outcome = health_outcome,
       age_group_micro = c(0, 15, 65, 0, 15, 65),
       population_micro = c(2000, 7000, 1000, 5000, 12000, 4000),
       geo_id_micro = c("a", "a", "a", "b", "b", "b"))
@@ -214,8 +214,8 @@ testthat::test_that("results the same |downscale_bhd|outcome|", {
         population_macro = c(200000, 600000, 150000),
         age_group_bhd_macro = c(0, 15, 65, 0, 65),
         bhd_macro = c(100, 1500, 7000, 3000, 9000),
-        outcome = c("deaths", "deaths", "deaths",
-                    "hospital_admissions", "hospital_admissions"),
+        health_outcome = c("deaths", "deaths", "deaths",
+                           "hospital_admissions", "hospital_admissions"),
         age_group_micro = c(0, 15, 65, 0, 15, 65),
         population_micro = c(2000, 7000, 1000, 5000, 12000, 4000),
         geo_id_micro = c("a", "a", "a", "b", "b", "b")),
@@ -274,10 +274,10 @@ testthat::test_that("results the same |downscale_bhd|bhd_starts_later|", {
   )
 })
 
-# With several outcomes, the age range is determined for each outcome
-# separately: the deaths keep the age group 0, the hospital admissions
+# With several health outcomes, the age range is determined for each health
+# outcome separately: the deaths keep the age group 0, the hospital admissions
 # (from age 15) do not use the population below 15
-testthat::test_that("results the same |downscale_bhd|outcome_starts_later|", {
+testthat::test_that("results the same |downscale_bhd|health_outcome_starts_later|", {
 
   output <-
     suppressWarnings(
@@ -286,8 +286,8 @@ testthat::test_that("results the same |downscale_bhd|outcome_starts_later|", {
         population_macro = c(200000, 600000, 150000),
         age_group_bhd_macro = c(0, 15, 65, 15, 65),
         bhd_macro = c(100, 1500, 7000, 3000, 9000),
-        outcome = c("deaths", "deaths", "deaths",
-                    "hospital_admissions", "hospital_admissions"),
+        health_outcome = c("deaths", "deaths", "deaths",
+                           "hospital_admissions", "hospital_admissions"),
         age_group_micro = c(0, 15, 65),
         population_micro = c(2000, 6000, 3000)))
 
@@ -364,29 +364,55 @@ testthat::test_that("results the same |downscale_bhd|geo_id_micro_factor|", {
   )
 })
 
-# outcome entered as factor with a level that does not occur in the data
-# ("hospital_admissions") has to give the same result as outcome entered
-# as text
-testthat::test_that("results the same |downscale_bhd|outcome_factor|", {
+# health_outcome entered as factor with a level that does not occur in the
+# data ("hospital_admissions") has to give the same result as health_outcome
+# entered as text
+testthat::test_that("results the same |downscale_bhd|health_outcome_factor|", {
 
-  downscale_with_outcome <- function(outcome){
+  downscale_with_health_outcome <- function(health_outcome){
     healthiar::downscale_bhd(
       age_group_pop_macro = c(0, 65),
       population_macro = c(400000, 100000),
       age_group_bhd_macro = c(0, 65),
       bhd_macro = c(200, 3000),
-      outcome = outcome,
+      health_outcome = health_outcome,
       age_group_micro = c(0, 65),
       population_micro = c(4000, 1000))
   }
 
-  outcome_as_text <- c("deaths", "deaths")
+  health_outcome_as_text <- c("deaths", "deaths")
 
   testthat::expect_equal(
     object =
-      downscale_with_outcome(
-        factor(outcome_as_text, levels = c("deaths", "hospital_admissions"))),
-    expected = downscale_with_outcome(outcome_as_text)
+      downscale_with_health_outcome(
+        factor(health_outcome_as_text,
+               levels = c("deaths", "hospital_admissions"))),
+    expected = downscale_with_health_outcome(health_outcome_as_text)
+  )
+})
+
+# Without health_outcome, the default "unspecified" is used, i.e. the results
+# have to be the same as with health_outcome = "unspecified" entered
+testthat::test_that("results the same |downscale_bhd|without_health_outcome|", {
+
+  testthat::expect_equal(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 65),
+        population_macro = c(400000, 100000),
+        age_group_bhd_macro = c(0, 65),
+        bhd_macro = c(200, 3000),
+        age_group_micro = c(0, 65),
+        population_micro = c(4000, 1000)),
+    expected =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 65),
+        population_macro = c(400000, 100000),
+        age_group_bhd_macro = c(0, 65),
+        bhd_macro = c(200, 3000),
+        health_outcome = "unspecified",
+        age_group_micro = c(0, 65),
+        population_micro = c(4000, 1000))
   )
 })
 
@@ -552,10 +578,10 @@ testthat::test_that("error if optional argument has different length|downscale_b
         population_macro = c(200000, 600000, 150000),
         age_group_bhd_macro = c(0, 15, 65),
         bhd_macro = c(100, 1500, 7000),
-        outcome = c("deaths", "deaths"), # neither 1 nor 3 values
+        health_outcome = c("deaths", "deaths"), # neither 1 nor 3 values
         age_group_micro = c(0, 15, 65),
         population_micro = c(2000, 6000, 3000)),
-    regexp = "The following variables must all have the same length: age_group_bhd_macro, bhd_macro, sex_bhd_macro, outcome."
+    regexp = "The following variables must all have the same length: age_group_bhd_macro, bhd_macro, sex_bhd_macro, health_outcome."
   )
 })
 
