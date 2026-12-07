@@ -85,7 +85,7 @@ testthat::test_that("results correct |downscale_bhd|different_age_groups_by_sex|
   )
 })
 
-# Without sex, the default "all" is used, as in attribute_health().
+# Without sex, the default "unspecified" is used.
 # Hand calculation, e.g. age group 0:
 #   bhd_micro = 100 * 2000 / 200000 = 1
 testthat::test_that("results correct |downscale_bhd|without_sex|", {
@@ -102,7 +102,7 @@ testthat::test_that("results correct |downscale_bhd|without_sex|", {
       dplyr::select(sex, age_group, bhd_micro),
     expected =
       tibble::tibble(
-        sex = c("all", "all", "all"),
+        sex = c("unspecified", "unspecified", "unspecified"),
         age_group = c(0, 15, 65),
         bhd_micro = c(1, 15, 140))
   )
@@ -675,7 +675,7 @@ testthat::test_that("error if sex categories of micro do not match|downscale_bhd
         sex_bhd_macro = c("female", "male"),
         bhd_macro = c(10, 10),
         age_group_micro = 0,
-        population_micro = 100), # sex_micro missing, i.e. "all"
+        population_micro = 100), # sex_micro missing, i.e. "unspecified"
     regexp = "sex_micro must only contain categories of sex_pop_macro"
   )
 })

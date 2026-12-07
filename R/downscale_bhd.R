@@ -17,7 +17,7 @@
 #' @param sex_pop_macro,sex_bhd_macro,sex_micro
 #' \code{String vector} referring to the sex of
 #' \code{population_macro}, \code{bhd_macro} and \code{population_micro},
-#' respectively. Default: "all", i.e. no stratification by sex.
+#' respectively. Default: "unspecified", i.e. no stratification by sex.
 #' If entered, all three have to be entered. \emph{Optional arguments.}
 #' @param population_macro,population_micro \code{Numeric vector} referring to
 #' the population at macro level and micro level, respectively,
@@ -30,8 +30,8 @@
 #' i.e. one single health outcome. \emph{Optional argument.}
 #' @param geo_id_micro \code{Numeric vector} or \code{string vector} specifying
 #' the unique ID codes of each micro unit (one value per element of
-#' \code{population_micro}). Default: "a", i.e. one single micro unit.
-#' \emph{Optional argument.}
+#' \code{population_micro}). Default: "unspecified", i.e. one single micro
+#' unit. \emph{Optional argument.}
 
 # DETAILS ######################################################################
 #' @details
@@ -42,15 +42,16 @@
 #' level, population at micro level) is entered as vectors of the same
 #' length. The elements at the same position belong together, like the rows
 #' of a table. Therefore, values of age group, sex, health outcome and micro
-#' unit are repeated as needed. For example, the population at macro level for the age
-#' groups [0, 65) and [65, ) and both sexes is entered as:
+#' unit are repeated as needed. For example, the population at macro level
+#' for the age groups [0, 65) and [65, ) and both sexes is entered as:
 #' \preformatted{
 #' age_group_pop_macro = c(0, 65, 0, 65)
 #' sex_pop_macro = c("female", "female", "male", "male")
 #' population_macro = c(400000, 150000, 400000, 100000)
 #' }
 #' Optional arguments can also be entered as one single value, which then
-#' applies to all elements (e.g. the default \code{sex_pop_macro = "all"}).
+#' applies to all elements (e.g. the default
+#' \code{sex_pop_macro = "unspecified"}).
 #'
 #' \strong{Different age groups}
 #'
@@ -176,11 +177,11 @@
 #' @export
 
 downscale_bhd <- function(
-  age_group_pop_macro, sex_pop_macro = "all", population_macro,
-  age_group_bhd_macro, sex_bhd_macro = "all", bhd_macro,
+  age_group_pop_macro, sex_pop_macro = "unspecified", population_macro,
+  age_group_bhd_macro, sex_bhd_macro = "unspecified", bhd_macro,
   health_outcome = "unspecified",
-  age_group_micro, sex_micro = "all", population_micro,
-  geo_id_micro = "a"){
+  age_group_micro, sex_micro = "unspecified", population_micro,
+  geo_id_micro = "unspecified"){
 
   # To name the health outcome in the messages below only if entered.
   # missing() is TRUE if the default is used, so that a health outcome
@@ -231,7 +232,7 @@ downscale_bhd <- function(
   ## error_if_different_length
   # Within each data set, all arguments must have the same length.
   # The optional arguments can also have one single value,
-  # which then applies to all rows (e.g. the default sex = "all")
+  # which then applies to all rows (e.g. the default sex = "unspecified")
   error_if_different_length <- function(var_names, optional_var_names){
 
     lengths <- purrr::map_int(input_args_value[var_names], length)
