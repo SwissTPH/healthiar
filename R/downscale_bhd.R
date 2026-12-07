@@ -17,8 +17,8 @@
 #' @param sex_pop_macro,sex_bhd_macro,sex_micro
 #' \code{String vector} referring to the sex of
 #' \code{population_macro}, \code{bhd_macro} and \code{population_micro},
-#' respectively. Default: "all", i.e. no stratification by sex. If entered,
-#' all three have to be entered. \emph{Optional arguments.}
+#' respectively. Default: "all", i.e. no stratification by sex.
+#' If entered, all three have to be entered. \emph{Optional arguments.}
 #' @param population_macro,population_micro \code{Numeric vector} referring to
 #' the population at macro level and micro level, respectively,
 #' by age group (and optionally by sex).
@@ -26,8 +26,8 @@
 #' (e.g. deaths) at macro level by age group (and optionally by sex).
 #' @param outcome \code{String vector} specifying the health outcome of each
 #' value of \code{bhd_macro}. It enables the downscaling of several health
-#' outcomes at once with the same population data. Default: "all", i.e. one single health outcome.
-#' \emph{Optional argument.}
+#' outcomes at once with the same population data. Default: "unspecified",
+#' i.e. one single health outcome. \emph{Optional argument.}
 #' @param geo_id_micro \code{Numeric vector} or \code{string vector} specifying
 #' the unique ID codes of each micro unit (one value per element of
 #' \code{population_micro}). Default: "a", i.e. one single micro unit.
@@ -83,7 +83,7 @@
 #' specific rates are the same in the micro units as in the corresponding
 #' macro unit. Local differences in the rates (e.g. due to socio-economic
 #' factors) are not reflected. This can lead to an over- or underestimation
-#' of the baseline health data in single micro units 
+#' of the baseline health data in single micro units
 #' \insertCite{Kheirbek2013_aqah}{healthiar}.
 #' The approach is therefore more suitable to estimate the health impacts of
 #' all micro units together than to compare single micro units. Whenever
@@ -93,7 +93,7 @@
 #' The function returns point estimates without uncertainty. In micro units
 #' with a small population, the actual number of cases can differ
 #' considerably from the downscaled value due to random variation.
-#' 
+#'
 #' Each micro unit is calculated separately. Therefore, the micro units are
 #' not required to cover the whole macro unit, i.e. their baseline health
 #' data do not need to add up to \code{bhd_macro}.
@@ -175,11 +175,17 @@
 
 #' @export
 
-downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population_macro,
-                          age_group_bhd_macro, sex_bhd_macro = "all", bhd_macro,
-                          outcome = "all",
-                          age_group_micro, sex_micro = "all", population_micro,
-                          geo_id_micro = "a"){
+downscale_bhd <- function(
+  age_group_pop_macro, sex_pop_macro = "all", population_macro,
+  age_group_bhd_macro, sex_bhd_macro = "all", bhd_macro,
+  outcome = "unspecified",
+  age_group_micro, sex_micro = "all", population_micro,
+  geo_id_micro = "a"){
+
+  # To name the outcome in the messages below only if entered.
+  # missing() is TRUE if the default is used, so that an outcome entered
+  # as "unspecified" is also named
+  is_outcome_entered <- !missing(outcome)
 
   # DATA VALIDATION ######
 
@@ -359,7 +365,7 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
 
     # Text to name the outcome in the messages below (only if entered)
     for_outcome <-
-      if (outcome_name == "all") "" else paste0(" for outcome \"", outcome_name, "\"")
+      if (is_outcome_entered) paste0(" for outcome \"", outcome_name, "\"") else ""
 
     ## Age range of population and bhd ####
 
@@ -447,7 +453,7 @@ downscale_bhd <- function(age_group_pop_macro, sex_pop_macro = "all", population
         paste0("bhd_macro starts at age ", first_age_bhd, for_outcome, ". ",
                "The age groups of population_macro and population_micro ",
                "below ", first_age_bhd, " were not used",
-               if (outcome_name != "all") " for this outcome", "."),
+               if (is_outcome_entered) " for this outcome", "."),
         call. = FALSE)
 
       # Local copies, so that the other outcomes keep the whole population
