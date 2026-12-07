@@ -301,7 +301,77 @@ downscale_bhd <- function(
     is_valid = function(x){x == floor(x)},
     message = "{arg} must contain whole numeric value(s).")
 
+  ## error_if_duplicated
+  # Otherwise the values of the same age group would be silently summed below.
+  # A dedicated check (and not validate_args()) because it combines several
+  # arguments of each data set (age group, sex, health outcome, micro unit).
+  # data.frame() repeats the optional arguments entered as one single value
+  id_args_by_data_set <- list(
+    population_macro = data.frame(sex_pop_macro, age_group_pop_macro),
+    bhd_macro = data.frame(health_outcome, sex_bhd_macro, age_group_bhd_macro),
+    population_micro = data.frame(geo_id_micro, sex_micro, age_group_micro))
 
+  data_sets_with_duplicates <-
+    names(purrr::keep(id_args_by_data_set, \(id_args) anyDuplicated(id_args) > 0))
+
+  if (length(data_sets_with_duplicates) > 0) {
+    stop(
+      paste0("Each age group must appear only once in ",
+             toString(data_sets_with_duplicates),
+             " (for each sex, geo_id_micro and health_outcome)."),
+      call. = FALSE)
+  }
+
+  ## error_if_sex_categories_do_not_match
+  # Otherwise the joins below would fail with a message that does not
+  # mention the arguments concerned.
+  # A dedicated check (and not validate_args()) for sex_bhd_macro because
+  # its categories are compared for each health outcome
+  is_same_sex_categories_by_health_outcome <-
+    data.frame(health_outcome, sex = sex_bhd_macro) |>
+    dplyr::summarize(
+      .by = health_outcome,
+      is_same_sex_categories = setequal(sex, sex_pop_macro)) |>
+    dplyr::pull(is_same_sex_categories)
+
+  if (!all(is_same_sex_categories_by_health_outcome)) {
+    stop(
+      paste0("sex_bhd_macro must contain the same categories as sex_pop_macro ",
+             "(for each health_outcome): ", toString(unique(sex_pop_macro)), "."),
+      call. = FALSE)
+  }
+
+  validate_args(
+    args = input_args_value,
+    arg_names = "sex_micro",
+    is_valid = function(x){x %in% sex_pop_macro},
+    message = paste0("{arg} must only contain categories of sex_pop_macro: ",
+                     toString(unique(sex_pop_macro)), "."))
+
+  ## error_if_population_starts_at_different_ages
+  # The population of the macro and the micro units is expected to cover
+  # the same ages. A different start points to an error in the data.
+  # A dedicated check (and not validate_args()) because it combines
+  # age_group_pop_macro and age_group_micro and the message lists the ages
+  first_ages_pop <-
+    c(data.frame(sex = sex_pop_macro, age_group = age_group_pop_macro) |>
+        dplyr::summarize(.by = sex, first_age = min(age_group)) |>
+        dplyr::pull(first_age),
+      data.frame(geo_id_micro, sex = sex_micro, age_group = age_group_micro) |>
+        dplyr::summarize(.by = c(geo_id_micro, sex), first_age = min(age_group)) |>
+        dplyr::pull(first_age))
+
+  if (dplyr::n_distinct(first_ages_pop) != 1) {
+    stop(
+      paste0("The youngest age group must start at the same age in ",
+             "age_group_pop_macro and age_group_micro ",
+             "(for all sexes and micro units). ",
+             "The youngest age groups entered start at: ",
+             toString(sort(unique(first_ages_pop))), "."),
+      call. = FALSE)
+  }
+
+  # COMPILE DATA #####
   # Compile input data in three different tables
 
   macro_input_pop <- tibble::tibble(
@@ -326,50 +396,6 @@ downscale_bhd <- function(
     age_group = age_group_micro,
     population_micro = population_micro)
 
-  ## error_if_duplicated
-  # Otherwise the values of the same age group would be silently summed below
-  error_if_duplicated <- function(df, arg_name){
-
-    id_cols <- dplyr::select(df, dplyr::any_of(c("health_outcome", "geo_id_micro", "sex", "age_group")))
-
-    if (anyDuplicated(id_cols) > 0) {
-      stop(
-        paste0("Each age group must appear only once in ", arg_name,
-               " (for each sex, geo_id_micro and health_outcome)."),
-        call. = FALSE)
-    }
-  }
-
-  error_if_duplicated(macro_input_pop, "population_macro")
-  error_if_duplicated(macro_input_bhd, "bhd_macro")
-  error_if_duplicated(micro_input, "population_micro")
-
-  ## error_if_sex_categories_do_not_match
-  # Otherwise the joins below would fail with a message that does not
-  # mention the arguments concerned
-  sex_categories <- unique(macro_input_pop$sex)
-
-  health_outcomes_with_other_sex_categories <-
-    macro_input_bhd |>
-    dplyr::summarize(
-      .by = health_outcome,
-      is_same_sex_categories = setequal(sex, sex_categories)) |>
-    dplyr::filter(!is_same_sex_categories) |>
-    dplyr::pull(health_outcome)
-
-  if (length(health_outcomes_with_other_sex_categories) > 0) {
-    stop(
-      paste0("sex_bhd_macro must contain the same categories as sex_pop_macro ",
-             "(for each health_outcome): ", toString(sex_categories), "."),
-      call. = FALSE)
-  }
-
-  if (!all(micro_input$sex %in% sex_categories)) {
-    stop(
-      paste0("sex_micro must only contain categories of sex_pop_macro: ",
-             toString(sex_categories), "."),
-      call. = FALSE)
-  }
 
   # The downscaling is done for each health outcome separately, so that the
   # common age groups (see below) are determined for each health outcome
@@ -388,28 +414,13 @@ downscale_bhd <- function(
 
     ## Age range of population and bhd ####
 
-    # Youngest age of each data set, sex and micro unit separately
-    first_ages_pop <-
-      c(tapply(macro_input_pop$age_group, macro_input_pop$sex, min),
-        tapply(micro_input$age_group,
-               paste(micro_input$geo_id_micro, micro_input$sex),
-               min))
+    # Youngest age of the population, the same for all sexes and micro units
+    # (checked in the data validation above)
+    first_age_pop <- min(macro_input_pop$age_group)
 
+    # Youngest age of bhd for each sex separately
     first_ages_bhd <-
       tapply(macro_input_bhd$age_group, macro_input_bhd$sex, min)
-
-    ## error_if_population_starts_at_different_ages
-    # The population of the macro and the micro units is expected to cover
-    # the same ages. A different start points to an error in the data
-    if (dplyr::n_distinct(first_ages_pop) != 1) {
-      stop(
-        paste0("The youngest age group must start at the same age in ",
-               "age_group_pop_macro and age_group_micro ",
-               "(for all sexes and micro units). ",
-               "The youngest age groups entered start at: ",
-               toString(sort(unique(first_ages_pop))), "."),
-        call. = FALSE)
-    }
 
     ## error_if_bhd_starts_at_different_ages
     if (dplyr::n_distinct(first_ages_bhd) != 1) {
@@ -423,7 +434,6 @@ downscale_bhd <- function(
 
     # as.vector() because tapply() returns an array, which cannot be compared
     # with the age groups (a vector) in dplyr::filter() below
-    first_age_pop <- unique(as.vector(first_ages_pop))
     first_age_bhd <- unique(as.vector(first_ages_bhd))
 
     ## error_if_population_starts_later_than_bhd
