@@ -12,19 +12,20 @@
 #' @param age_group_pop_macro,age_group_bhd_macro,age_group_micro
 #' \code{Numeric vector} referring to the first years of the age groups of
 #' \code{population_macro}, \code{bhd_macro} and \code{population_micro},
-#' respectively. E.g. c(0, 20, 40, 60) means [0, 20), [20, 40), [40, 60), [60, ).
+#' respectively. For example, c(0, 20, 40, 60) means
+#' [0, 20), [20, 40), [40, 60), [60, ).
 #' The three data sets can have different age groups (see Details).
 #' @param sex_pop_macro,sex_bhd_macro,sex_micro
-#' \code{Character vector} referring to the sex of
+#' \code{String vector} referring to the sex of
 #' \code{population_macro}, \code{bhd_macro} and \code{population_micro},
-#' respectively. E.g. c("female", "female", "male", "male").
+#' respectively, e.g. c("female", "female", "male", "male").
 #' Default: "all", i.e. no stratification by sex. If entered, all three
 #' have to be entered. \emph{Optional arguments.}
 #' @param population_macro,population_micro \code{Numeric vector} referring to 
-#' the population at macro level and micro level, repectively, 
+#' the population at macro level and micro level, respectively, 
 #' by age group (and optionally by sex).
 #' @param bhd_macro \code{Numeric vector} referring to the baseline health data
-#' (e.g. deaths) at macro level by age group (and sex).
+#' (e.g. deaths) at macro level by age group (and optionally by sex).
 #' @param outcome \code{String vector} specifying the health outcome of each
 #' value of \code{bhd_macro}, e.g.
 #' c("deaths", "deaths", "hospital_admissions", "hospital_admissions").
