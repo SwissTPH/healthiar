@@ -20,8 +20,9 @@
 #' respectively. E.g. c("female", "female", "male", "male").
 #' Default: "all", i.e. no stratification by sex. If entered, all three
 #' have to be entered. \emph{Optional arguments.}
-#' @param population_macro \code{Numeric vector} referring to the population
-#' at macro level by age group (and sex).
+#' @param population_macro,population_micro \code{Numeric vector} referring to 
+#' the population at macro level and micro level, repectively, 
+#' by age group (and optionally by sex).
 #' @param bhd_macro \code{Numeric vector} referring to the baseline health data
 #' (e.g. deaths) at macro level by age group (and sex).
 #' @param outcome \code{String vector} specifying the health outcome of each
@@ -30,8 +31,6 @@
 #' It enables the downscaling of several health outcomes at once with the
 #' same population data. Default: "all", i.e. one single health outcome.
 #' \emph{Optional argument.}
-#' @param population_micro \code{Numeric vector} referring to the population
-#' of the micro units by age group (and sex).
 #' @param geo_id_micro \code{Numeric vector} or \code{string vector} specifying
 #' the unique ID codes of each micro unit (one value per element of
 #' \code{population_micro}). Default: "a", i.e. one single micro unit.
