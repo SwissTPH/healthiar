@@ -183,7 +183,7 @@ downscale_bhd <- function(
   age_group_micro, sex_micro = "unspecified", population_micro,
   geo_id_micro = "unspecified"){
 
-  # DATA VALIDATION ######
+  # DATA VALIDATION: ARGUMENTS ######
 
   input_args_value <- list(
     age_group_pop_macro = age_group_pop_macro,
@@ -296,37 +296,72 @@ downscale_bhd <- function(
     is_valid = function(x){x == floor(x)},
     message = "{arg} must contain whole numeric value(s).")
 
+  ## error_if_sex_categories_do_not_match (micro)
+  # Otherwise a sex of population_micro would have no macro data to be
+  # downscaled from, and the join below would fail with an unclear message
+  validate_args(
+    args = input_args_value,
+    arg_names = "sex_micro",
+    is_valid = function(x){x %in% sex_pop_macro},
+    message = paste0("{arg} must only contain categories of sex_pop_macro: ",
+                     toString(unique(sex_pop_macro)), "."))
+
+  # COMPILE DATA #####
+  # Compile input data in three different tables.
+  # Between the two validation blocks:
+  # before the checks of the tables, because these combine several
+  # arguments (e.g. sex and age group), which the tables already do.
+  # Otherwise, each check would have to build the same tables again
+  # tibble() repeats the optional arguments entered as one single value
+
+  macro_input_pop <- tibble::tibble(
+    sex = as.character(sex_pop_macro),
+    age_group = age_group_pop_macro,
+    population_macro = population_macro)
+
+  macro_input_bhd <- tibble::tibble(
+    health_outcome = as.character(health_outcome),
+    sex = as.character(sex_bhd_macro),
+    age_group = age_group_bhd_macro,
+    bhd_macro = bhd_macro)
+
+  micro_input <- tibble::tibble(
+    # droplevels(): unused levels of a factor would create empty micro units
+    geo_id_micro =
+      if (is.factor(geo_id_micro)) droplevels(geo_id_micro) else geo_id_micro,
+    sex = as.character(sex_micro),
+    age_group = age_group_micro,
+    population_micro = population_micro)
+
+  # DATA VALIDATION: TABLES ######
+  # The checks below combine several arguments, so they use the compiled tables
+
   ## error_if_duplicated
-  # Otherwise the values of the same age group would be silently summed below.
-  # A dedicated check (and not validate_args()) because it combines several
-  # arguments of each data set (age group, sex, health outcome, micro unit).
-  # data.frame() repeats the optional arguments entered as one single value
-  id_args_by_data_set <- list(
-    population_macro = data.frame(sex_pop_macro, age_group_pop_macro),
-    bhd_macro = data.frame(health_outcome, sex_bhd_macro, age_group_bhd_macro),
-    population_micro = data.frame(geo_id_micro, sex_micro, age_group_micro))
+  # Otherwise the values of the same age group would be silently summed below
+  id_columns_by_table <- list(
+    population_macro = dplyr::select(macro_input_pop, sex, age_group),
+    bhd_macro = dplyr::select(macro_input_bhd, health_outcome, sex, age_group),
+    population_micro = dplyr::select(micro_input, geo_id_micro, sex, age_group))
 
-  data_sets_with_duplicates <-
-    names(purrr::keep(id_args_by_data_set, \(id_args) anyDuplicated(id_args) > 0))
+  tables_with_duplicates <-
+    names(purrr::keep(id_columns_by_table, \(id_columns) anyDuplicated(id_columns) > 0))
 
-  if (length(data_sets_with_duplicates) > 0) {
+  if (length(tables_with_duplicates) > 0) {
     stop(
       paste0("Each age group must appear only once in ",
-             toString(data_sets_with_duplicates),
+             toString(tables_with_duplicates),
              " (for each sex, geo_id_micro and health_outcome)."),
       call. = FALSE)
   }
 
-  ## error_if_sex_categories_do_not_match
+  ## error_if_sex_categories_do_not_match (bhd)
   # Otherwise the joins below would fail with a message that does not
   # mention the arguments concerned.
-  # A dedicated check (and not validate_args()) for sex_bhd_macro because
-  # its categories are compared for each health outcome
-  is_same_sex_categories_by_health_outcome <-
-    data.frame(health_outcome, sex = sex_bhd_macro) |>
+  # The categories are compared for each health outcome
+  is_same_sex_categories_by_health_outcome <- macro_input_bhd |>
     dplyr::summarize(
       .by = health_outcome,
-      is_same_sex_categories = setequal(sex, sex_pop_macro)) |>
+      is_same_sex_categories = setequal(sex, macro_input_pop$sex)) |>
     dplyr::pull(is_same_sex_categories)
 
   if (!all(is_same_sex_categories_by_health_outcome)) {
@@ -336,43 +371,24 @@ downscale_bhd <- function(
       call. = FALSE)
   }
 
-  validate_args(
-    args = input_args_value,
-    arg_names = "sex_micro",
-    is_valid = function(x){x %in% sex_pop_macro},
-    message = paste0("{arg} must only contain categories of sex_pop_macro: ",
-                     toString(unique(sex_pop_macro)), "."))
-
   ## Checks of the age range ####
 
-  # Tables with the age groups of the population and of bhd_macro
-
-  # age_table_pop contains all input population data for both micro and macro
+  # age_table_pop contains the age groups of the population, macro and micro.
   # Each row is labelled with the subgroup it belongs to,
   # i.e. the combination of data set, micro unit and sex. For example:
-  #   subgroup                   age_group
-  #   "macro female"             0, 5, 10, ...
-  #   "macro male"               0, 5, 10, ...
-  #   "micro district_1 female"  0, 5, 10, ...
-  #   "micro district_1 male"    0, 5, 10, ...
-  #   "micro district_2 female"  0, 5, 10, ...
-  #   "micro district_2 male"    0, 5, 10, ...
+  #   subgroup                       age_group
+  #   "pop macro female"             0, 5, 10, ...
+  #   "pop macro male"               0, 5, 10, ...
+  #   "pop micro district_1 female"  0, 5, 10, ...
+  #   "pop micro district_1 male"    0, 5, 10, ...
+  #   "pop micro district_2 female"  0, 5, 10, ...
+  #   "pop micro district_2 male"    0, 5, 10, ...
   # Simplified: in the real table each age group is a row, so subgroup repeats
   age_table_pop <- dplyr::bind_rows(
-    data.frame(subgroup = paste("macro", sex_pop_macro),
-               age_group = age_group_pop_macro),
-    data.frame(subgroup = paste("micro", geo_id_micro, sex_micro),
-               age_group = age_group_micro))
-
-  # age_table_bhd_macro contains all input bhd data (which are only for macro)
-  # All age groups of bhd_macro in one table. For example:
-  #   health_outcome  sex       age_group
-  #   "deaths"        "female"  30, 35, 40, ...
-  #   "deaths"        "male"    30, 35, 40, ...
-  #   "asthma"        "female"  0, 15, 65
-  #   "asthma"        "male"    0, 15, 65
-  age_table_bhd_macro <-
-    data.frame(health_outcome, sex = sex_bhd_macro, age_group = age_group_bhd_macro)
+    data.frame(subgroup = paste("pop macro", macro_input_pop$sex),
+               age_group = macro_input_pop$age_group),
+    data.frame(subgroup = paste("pop micro", micro_input$geo_id_micro, micro_input$sex),
+               age_group = micro_input$age_group))
 
   ## error_if_population_starts_at_different_ages
 
@@ -391,22 +407,26 @@ downscale_bhd <- function(
   }
 
   # Since the test above passed, the minimum age is the same in all subgroups.
-  # Therefore, the min() can be evaluated in the whole data frame
-  start_age_pop <- min(age_group_pop_macro)
+  # Therefore, the min() can be evaluated in the whole table
+  start_age_pop <- min(macro_input_pop$age_group)
 
   # Each health outcome can have its own age range, so the checks below are
-  # done for each health outcome
-  for (h in unique(health_outcome)) {
+  # done for each health outcome. For example, macro_input_bhd:
+  #   health_outcome  sex       age_group
+  #   "deaths"        "female"  30, 35, 40, ...
+  #   "deaths"        "male"    30, 35, 40, ...
+  #   "asthma"        "female"  0, 15, 65
+  #   "asthma"        "male"    0, 15, 65
+  for (h in unique(macro_input_bhd$health_outcome)) {
 
     # e.g. only the rows of "deaths" in the table above
-    age_table_this_health_outcome <-
-      dplyr::filter(age_table_bhd_macro, health_outcome == h)
+    bhd_macro_table <- dplyr::filter(macro_input_bhd, health_outcome == h)
 
     ## error_if_bhd_starts_at_different_ages
 
     # One start age per sex, e.g. c(30, 30) for deaths (fine),
     # or c(30, 25) if males start at 25 (error)
-    is_different_start_age_bhd_macro <- age_table_this_health_outcome |>
+    is_different_start_age_bhd_macro <- bhd_macro_table |>
       dplyr::summarize(.by = sex, start_age = min(age_group)) |>
       dplyr::pull(start_age) |>
       dplyr::n_distinct() > 1
@@ -417,7 +437,7 @@ downscale_bhd <- function(
     }
 
     # The same for all sexes (checked above), e.g. 30 for deaths
-    start_age_bhd_macro <- min(age_table_this_health_outcome$age_group)
+    start_age_bhd_macro <- min(bhd_macro_table$age_group)
 
     # bhd earlier or later than pop
     is_bhd_earlier_than_pop <- start_age_bhd_macro < start_age_pop
@@ -463,32 +483,6 @@ downscale_bhd <- function(
               call. = FALSE)
     }
   }
-
-  # COMPILE DATA #####
-  # Compile input data in three different tables
-
-  macro_input_pop <- tibble::tibble(
-    sex = as.character(sex_pop_macro),
-    age_group = age_group_pop_macro,
-    population_macro = population_macro
-  )
-
-  macro_input_bhd <- tibble::tibble(
-    health_outcome = as.character(health_outcome),
-    sex = as.character(sex_bhd_macro),
-    age_group = age_group_bhd_macro,
-    bhd_macro = bhd_macro
-  )
-
-
-  micro_input <- tibble::tibble(
-    # droplevels(): unused levels of a factor would create empty micro units
-    geo_id_micro =
-      if (is.factor(geo_id_micro)) droplevels(geo_id_micro) else geo_id_micro,
-    sex = as.character(sex_micro),
-    age_group = age_group_micro,
-    population_micro = population_micro)
-
 
   # DOWNSCALE #####
 
@@ -611,6 +605,5 @@ downscale_bhd <- function(
   }
 
   return(downscaled_bhd)
-
 
 }
