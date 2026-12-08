@@ -691,7 +691,7 @@ testthat::test_that("error if youngest age group differs|downscale_bhd", {
         bhd_macro = c(100, 1500, 7000),
         age_group_micro = c(5, 15, 65), # starts at 5 instead of 0
         population_micro = c(2000, 6000, 3000)),
-    regexp = "The youngest age group must start at the same age in age_group_pop_macro and age_group_micro"
+    regexp = "The population must start at the same age in all sexes and micro units."
   )
 })
 
@@ -709,7 +709,7 @@ testthat::test_that("error if youngest age group of bhd_macro differs between se
         age_group_micro = rep(c(0, 15, 65), times = 2),
         sex_micro = rep(c("female", "male"), each = 3),
         population_micro = c(100, 300, 150, 100, 300, 100)),
-    regexp = "The youngest age group of age_group_bhd_macro must start at the same age for all sexes. The youngest age groups entered start at: 0, 15.",
+    regexp = "bhd_macro must start at the same age in all sexes.",
     fixed = TRUE
   )
 })
@@ -725,7 +725,7 @@ testthat::test_that("error if population starts later than bhd_macro|downscale_b
         bhd_macro = c(100, 1500, 7000),
         age_group_micro = c(15, 65),
         population_micro = c(6000, 3000)),
-    regexp = "The population starts at age 15, but bhd_macro starts at age 0"
+    regexp = "bhd_macro must not start at a younger age than the population."
   )
 })
 
@@ -740,7 +740,7 @@ testthat::test_that("error if bhd_macro starts within an age group of the popula
         bhd_macro = c(1500, 7000),
         age_group_micro = c(0, 15, 65),
         population_micro = c(2000, 6000, 3000)),
-    regexp = "bhd_macro starts at age 30, which is not the start of an age group"
+    regexp = "The youngest age of bhd_macro must be the start of an age group of the population."
   )
 })
 
@@ -757,7 +757,7 @@ testthat::test_that("warning if population restricted to age range of bhd_macro|
         bhd_macro = c(1500, 7000),
         age_group_micro = c(0, 15, 65),
         population_micro = c(2000, 6000, 3000)),
-    regexp = "bhd_macro starts at age 15. The age groups of population_macro and population_micro below 15 were not used."
+    regexp = "The population younger than bhd_macro was not used."
   )
 })
 
