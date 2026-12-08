@@ -453,7 +453,7 @@ downscale_bhd <- function(
         any()
 
       if (is_pop_age_group_split_by_bhd) {
-        stop(paste0("The youngest age of bhd_macro must be the start",
+        stop(paste0("The youngest age of bhd_macro must be the start ",
                     "of an age group of the population."),
              call. = FALSE)
       }
@@ -474,7 +474,7 @@ downscale_bhd <- function(
   )
 
   macro_input_bhd <- tibble::tibble(
-    health_outcome = health_outcome,
+    health_outcome = as.character(health_outcome),
     sex = as.character(sex_bhd_macro),
     age_group = age_group_bhd_macro,
     bhd_macro = bhd_macro
@@ -490,135 +490,108 @@ downscale_bhd <- function(
     population_micro = population_micro)
 
 
-  # The downscaling is done for each health outcome separately, so that the
-  # common age groups (see below) are determined for each health outcome
-  # separately. Otherwise a health outcome with coarse age groups
-  # (e.g. hospital admissions only for c(0, 65)) would make the age groups of
-  # all other health outcomes coarser
-  downscale_one_health_outcome <- function(macro_input_bhd){
+  # DOWNSCALE #####
 
-    ## Restrict the population to the age range of bhd ####
-    # bhd are often only available for some ages (e.g. adults), whereas the
-    # population is available from age 0. The younger age groups of the
-    # population are then not used for this health outcome.
-    # The age ranges were checked in the data validation above
-    start_age_bhd_macro <- min(macro_input_bhd$age_group)
+  # Create the two helper, internal functions (to be used further below)
 
-    if (start_age_pop < start_age_bhd_macro) {
-
-      # Local copies, so that the other health outcomes keep the whole
-      # population
-      macro_input_pop <-
-        dplyr::filter(macro_input_pop, age_group >= start_age_bhd_macro)
-      micro_input <-
-        dplyr::filter(micro_input, age_group >= start_age_bhd_macro)
-    }
-
-    ## Common age groups ####
-
-    # Age groups of each data set, sex and micro unit separately,
-    # because the age groups may differ between them.
-    # After the checks above, all of them start at the same age
-    age_groups_by_subgroup <-
-      c(split(macro_input_pop$age_group, macro_input_pop$sex),
-        split(macro_input_bhd$age_group, macro_input_bhd$sex),
-        split(micro_input$age_group,
-              list(micro_input$geo_id_micro, micro_input$sex),
-              drop = TRUE))
-
-    # The common age groups are those whose limits are present in all data sets.
-    # The intersection is taken for each data set, sex and micro unit separately.
-    # Taking only the unique ages of the whole data set would not be enough:
-    # e.g. if males have c(0, 15) and females c(0, 10), the age group [0, 15)
-    # of males would be split at 10, which is not possible without assumptions.
-    # Because every common limit is also a limit in each subgroup, each age group
-    # of the input data lies entirely within one common age group
-    common_age_group <-
-      Reduce(intersect, age_groups_by_subgroup) |>
-      sort()
-
-    # Sum population (and bhd) across the age groups of the input data
-    # that belong to the same common age group
-    aggregate_to_common_age_group <- function(df){
-      df |>
-        dplyr::mutate(
-          # findInterval() returns the position of the common age group
-          # that contains the age group
-          age_group = common_age_group[findInterval(age_group, common_age_group)]) |>
-        dplyr::summarize(
-          # any_of() because only micro_input has geo_id_micro
-          .by = dplyr::any_of(c("geo_id_micro", "sex", "age_group")),
-          dplyr::across(dplyr::any_of(c("population_macro", "bhd_macro", "population_micro")),
-                        sum))
-    }
-
-    # After the aggregation, all data sets have the same age groups for each sex
-    # (all of them contain the common limits and start at the same age),
-    # so each row finds exactly one partner in the joins below.
-    # relationship makes the join fail instead of multiplying rows.
-    # unmatched makes the join fail instead of silently dropping rows or
-    # producing NA, e.g. if sex is entered for one data set but not for the
-    # others. inner_join() (and not left_join()) because only there unmatched
-    # can check the rows of both tables
-    macro_input <-
-      dplyr::inner_join(
-        aggregate_to_common_age_group(macro_input_pop),
-        aggregate_to_common_age_group(macro_input_bhd),
-        by = c("sex", "age_group"),
-        relationship = "one-to-one",
-        unmatched = "error")
-
-    # Join micro_input and macro_input
-    # Every row of micro_input needs a partner in macro_input ("error"),
-    # but not the other way round ("drop"), e.g. if the micro unit is entered
-    # only for one sex.
-    # "many-to-one" because several micro units share the same row of macro_input
-    downscaled_one_health_outcome <-
-      dplyr::inner_join(
-        aggregate_to_common_age_group(micro_input),
-        macro_input,
-        by = c("sex", "age_group"),
-        relationship = "many-to-one",
-        unmatched = c("error", "drop")) |>
-      # Sort for lead() below
-      dplyr::arrange(geo_id_micro, sex, age_group) |>
-      # And get ratio and downscaled bhd
+  # Sum population (or bhd) of the age groups entered within each common age
+  # group, e.g. population 15-19, 20-24, ..., 60-64 --> 15-64
+  aggregate_to_common_age_group <- function(df, common_age_group){
+    df |>
       dplyr::mutate(
-        pop_ratio = population_micro / population_macro,
-        bhd_micro = bhd_macro * pop_ratio) |>
-      # Add age_group_last and age_group_range
-      # Group by micro unit and sex to ensure that the last age group age is NA
-      dplyr::group_by(geo_id_micro, sex) |>
-      dplyr::mutate(
-        age_group_first = as.integer(age_group),
-        age_group_last = as.integer(dplyr::lead(age_group, n = 1, default = NA)-1),
-        age_group_range = ifelse(
-          # If age_group_last is NA --> age+
-          is.na(age_group_last), paste0(age_group_first, "+"),
-          # Otherwise, age_1-age_2
-          paste0(age_group_first, "-", age_group_last))
-      ) |>
-      # The grouping was only needed for lead() above,
-      # so the output is returned ungrouped
-      dplyr::ungroup()
-
-    return(downscaled_one_health_outcome)
+        # findInterval() returns the position of the common age group
+        # that contains the age group, e.g. 20 → position of 15
+        age_group = common_age_group[findInterval(age_group, common_age_group)]) |>
+      dplyr::summarize(
+        # any_of() because each table has only some of these columns
+        .by = dplyr::any_of(c("health_outcome", "geo_id_micro", "sex", "age_group")),
+        dplyr::across(dplyr::any_of(c("population_macro", "bhd_macro", "population_micro")),
+                      sum))
   }
 
-  # split() creates one table of bhd_macro per health outcome.
-  # .id adds the name of each table (i.e. the health outcome) as first column.
-  # The column health_outcome is removed from the input of
-  # downscale_one_health_outcome() because it is identical in all rows there.
-  # drop = TRUE: no empty table for unused levels if health_outcome is a factor
-  macro_input_bhd_by_health_outcome <-
-    split(dplyr::select(macro_input_bhd, -health_outcome),
-          macro_input_bhd$health_outcome,
-          drop = TRUE)
+  # The downscaling is done for each health outcome separately, because each
+  # health outcome can have its own age groups (e.g. hospital admissions only
+  # for c(0, 65)), which must not make the age groups of the others coarser
+  downscale_one_health_outcome <- function(this_health_outcome){
 
+    bhd_macro_table <- dplyr::filter(macro_input_bhd, health_outcome == this_health_outcome)
+
+    ## Drop the population younger than bhd_macro ####
+    # e.g. bhd_macro from 30: population 0-29 not used
+    start_age_bhd_macro <- min(bhd_macro_table$age_group)
+    pop_macro_table <- dplyr::filter(macro_input_pop, age_group >= start_age_bhd_macro)
+    pop_micro_table <- dplyr::filter(micro_input, age_group >= start_age_bhd_macro)
+
+    ## Find the common age groups ####
+    # i.e. the age groups that start in all subgroups (data set, micro unit
+    # and sex), so that no age group entered has to be split.
+    # e.g. population c(0, 5, 10, 15, ...) and bhd_macro c(0, 15, 65)
+    # → common age groups c(0, 15, 65)
+    age_table <- dplyr::bind_rows(
+      data.frame(subgroup = paste("pop macro", pop_macro_table$sex),
+                 age_group = pop_macro_table$age_group),
+      data.frame(subgroup = paste("bhd macro", bhd_macro_table$sex),
+                 age_group = bhd_macro_table$age_group),
+      data.frame(subgroup = paste("pop micro", pop_micro_table$geo_id_micro,
+                                  pop_micro_table$sex),
+                 age_group = pop_micro_table$age_group))
+
+    n_subgroups <- dplyr::n_distinct(age_table$subgroup)
+
+    # Each age group appears only once per subgroup (checked above),
+    # so an age group in all subgroups is counted n_subgroups times
+    common_age_group <- age_table |>
+      dplyr::count(age_group) |>
+      dplyr::filter(n == n_subgroups) |>
+      dplyr::pull(age_group)
+
+    ## Sum population and bhd within each common age group ####
+    pop_macro_table <- aggregate_to_common_age_group(pop_macro_table, common_age_group)
+    bhd_macro_table <- aggregate_to_common_age_group(bhd_macro_table, common_age_group)
+    pop_micro_table <- aggregate_to_common_age_group(pop_micro_table, common_age_group)
+
+    ## Put the macro data together ####
+    # One row per sex and age group.
+    # relationship and unmatched make the join fail instead of silently
+    # multiplying, dropping or adding rows with NA
+    macro_table <- dplyr::inner_join(
+      pop_macro_table, bhd_macro_table,
+      by = c("sex", "age_group"),
+      relationship = "one-to-one",
+      unmatched = "error")
+
+    ## Downscale ####
+    # Each micro unit gets the bhd of the macro unit in proportion to its
+    # population. Several micro units share the same macro row ("many-to-one").
+    # Each micro row needs a macro row ("error"), but not the other way round
+    # ("drop"), e.g. if the micro units are entered only for one sex
+    dplyr::inner_join(
+      pop_micro_table, macro_table,
+      by = c("sex", "age_group"),
+      relationship = "many-to-one",
+      unmatched = c("error", "drop")) |>
+      dplyr::arrange(geo_id_micro, sex, age_group) |>
+      dplyr::mutate(
+        pop_ratio = population_micro / population_macro,
+        bhd_micro = bhd_macro * pop_ratio)
+  }
+  
+  # Use downscale_one_health_outcome() across all health outcomes
   downscaled_bhd <-
-    # purrr::map() keeps the names of the list, i.e. the health outcomes
-    purrr::map(macro_input_bhd_by_health_outcome, downscale_one_health_outcome) |>
-    dplyr::bind_rows(.id = "health_outcome") |>
+    purrr::map(unique(macro_input_bhd$health_outcome), downscale_one_health_outcome) |>
+    dplyr::bind_rows() |>
+    dplyr::relocate(health_outcome) |> 
+    ## Labels of the age groups ####
+    # e.g. age groups c(0, 15, 65) → "0-14", "15-64", "65+"
+    dplyr::mutate(
+      .by = c(health_outcome, geo_id_micro, sex),
+      age_group_first = as.integer(age_group),
+      # The next age group minus 1 (NA for the last age group)
+      age_group_last = as.integer(dplyr::lead(age_group) - 1),
+      age_group_range = dplyr::if_else(
+        is.na(age_group_last),
+        paste0(age_group_first, "+"),
+        paste0(age_group_first, "-", age_group_last))) |>
     # Copy columns to indicate which ones are to be used in attribute_... functions
     # (as in prepare_lifetable())
     dplyr::mutate(
