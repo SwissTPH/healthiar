@@ -5,6 +5,8 @@
 #' This function calculates the inflation factor based on inflation rate.
 
 # ARGUMENTS ####################################################################
+# n_years from get_discount_factor(), inflation_rate from monetize()
+#' @inheritParams get_discount_factor
 #' @inheritParams monetize
 #' @param is_deflation \code{Boolean value} (TRUE vs. FALSE) referring to the type of inflation factor.
 #' FALSE (default) means inflate present values to future nominal values,
