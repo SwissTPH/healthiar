@@ -2,9 +2,9 @@
 
 # DESCRIPTION ##################################################################
 #' @description
-#' This function projects baseline health data (e.g. mortality, incidence) from observed
-#' years to later years by fitting a trend, e.g. to bridge the gap between
-#' the last year with available data and the year of the assessment.
+#' This function projects baseline health data, e.g. mortality or incidence,
+#' from observed years to later years by fitting a trend, e.g. to bridge the gap 
+#' between the last year with available data and the year of the assessment.
 
 # ARGUMENTS ####################################################################
 #' @param bhd \code{Numeric vector} referring to the observed baseline health
