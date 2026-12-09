@@ -7,14 +7,14 @@
 project_bhd(
   bhd = NULL,
   population_observed = NULL,
-  population_projected = NULL,
   bhd_rate = NULL,
   bhd_rate_metric = NULL,
-  age_group = "all",
-  sex = "all",
-  outcome = "all",
   year,
+  age_group = "unspecified",
+  sex = "unspecified",
+  health_outcome = "unspecified",
   projection_years,
+  population_projected = NULL,
   excluded_years = NULL,
   trend_shape = "linear",
   is_anchored = TRUE
@@ -23,21 +23,12 @@ project_bhd(
 \arguments{
 \item{bhd}{\code{Numeric vector} referring to the observed baseline health
 data as number of cases (e.g. deaths) by year (and age group, sex and
-outcome).
+health outcome).
 To be entered together with \code{population_observed}, as an alternative to
 \code{bhd_rate} and \code{bhd_rate_metric}.}
 
 \item{population_observed}{\code{Numeric vector} referring to the population of the
 observed years (one value per element of \code{bhd}).}
-
-\item{population_projected}{\code{Numeric vector} (optional) referring to
-the population of the projected years, e.g. from official population
-projections. If entered, the projected rates are converted to cases. One
-value per combination of age group and sex (the same for all outcomes) and
-projection year: the combinations of age group and sex in the order of their
-first appearance in the observed data and, within each combination, the
-projection years in ascending order. Only together with \code{bhd} and
-\code{population_observed}.}
 
 \item{bhd_rate}{\code{Numeric vector} referring to the observed baseline
 health data expressed as rates by year (and age group, sex and outcome).
@@ -47,15 +38,24 @@ To be entered together with \code{bhd_rate_metric}, as an alternative to
 \item{bhd_rate_metric}{\code{String} or \code{string vector} specifying the
 metric of \code{bhd_rate}, e.g. "cases_per_100k_inhab".}
 
-\item{age_group, sex, outcome}{\code{String vector} (optional) specifying the
-age group, sex and health outcome of each observation, respectively. A
-separate trend is fitted for each combination of them. Default: "all",
-i.e. no stratification.}
-
 \item{year}{\code{Numeric vector} referring to the year of each observation.}
+
+\item{age_group, sex, health_outcome}{\code{String vector} (optional) specifying the
+age group, sex and health health_outcome of each observation, respectively. A
+separate trend is fitted for each combination of them. Default: "unspecified",
+i.e. no stratification.}
 
 \item{projection_years}{\code{Numeric vector} specifying the years to be
 projected.}
+
+\item{population_projected}{\code{Numeric vector} (optional) referring to
+the population of the projected years, e.g. from official population
+projections. If entered, the projected rates are converted to cases. One
+value per combination of age group and sex (the same for all outcomes) and
+projection year: the combinations of age group and sex in the order of their
+first appearance in the observed data and, within each combination, the
+projection years in ascending order. Only together with \code{bhd} and
+\code{population_observed}.}
 
 \item{excluded_years}{\code{Numeric vector} (optional) specifying observed
 years that are not used to fit the trend, e.g. years affected by the
@@ -73,7 +73,7 @@ or follows the fitted trend (FALSE) (see Details).}
 This function returns a \code{list} containing:
 
 1) \code{bhd_main} (\code{tibble}) containing the observed and the projected
-rates (column \code{type}) by outcome, sex, age group and year, with the
+rates (column \code{type}) by health_outcome, sex, age group and year, with the
 columns \code{bhd_rate}, \code{bhd_rate_lower}, \code{bhd_rate_upper}
 (95\% confidence interval of the projected rates), \code{bhd_rate_metric}
 and \code{is_year_included_in_model}. If \code{bhd} and
@@ -86,14 +86,14 @@ entered).
 interim results of the projection.
 }
 \description{
-This function projects baseline health data (e.g. mortality, incidence) from observed
-years to later years by fitting a trend, e.g. to bridge the gap between
-the last year with available data and the year of the assessment.
+This function projects baseline health data, e.g. mortality or incidence,
+from observed years to later years by fitting a trend, e.g. to bridge the gap 
+between the last year with available data and the year of the assessment.
 }
 \details{
 \strong{Methodology}
 
-For each combination of age group, sex and outcome, a time trend is fitted
+For each combination of age group, sex and health_outcome, a time trend is fitted
 to the observed years (excluding \code{excluded_years}) and used to obtain
 the rates of \code{projection_years}. Three shapes of the time trend are
 available:
@@ -174,5 +174,5 @@ results$bhd_main
 }
 }
 \author{
-Adrian Aebi
+Adrian Aebi & Alberto Castro
 }

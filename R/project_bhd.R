@@ -14,6 +14,19 @@
 #' \code{bhd_rate} and \code{bhd_rate_metric}.
 #' @param population_observed \code{Numeric vector} referring to the population of the
 #' observed years (one value per element of \code{bhd}).
+#' @param bhd_rate \code{Numeric vector} referring to the observed baseline
+#' health data expressed as rates by year (and age group, sex and outcome).
+#' To be entered together with \code{bhd_rate_metric}, as an alternative to
+#' \code{bhd} and \code{population_observed}.
+#' @param bhd_rate_metric \code{String} or \code{string vector} specifying the
+#' metric of \code{bhd_rate}, e.g. "cases_per_100k_inhab".
+#' @param year \code{Numeric vector} referring to the year of each observation.
+#' @param age_group,sex,health_outcome \code{String vector} (optional) specifying the
+#' age group, sex and health health_outcome of each observation, respectively. A
+#' separate trend is fitted for each combination of them. Default: "unspecified",
+#' i.e. no stratification.
+#' @param projection_years \code{Numeric vector} specifying the years to be
+#' projected.
 #' @param population_projected \code{Numeric vector} (optional) referring to
 #' the population of the projected years, e.g. from official population
 #' projections. If entered, the projected rates are converted to cases. One
@@ -22,19 +35,6 @@
 #' first appearance in the observed data and, within each combination, the
 #' projection years in ascending order. Only together with \code{bhd} and
 #' \code{population_observed}.
-#' @param bhd_rate \code{Numeric vector} referring to the observed baseline
-#' health data expressed as rates by year (and age group, sex and outcome).
-#' To be entered together with \code{bhd_rate_metric}, as an alternative to
-#' \code{bhd} and \code{population_observed}.
-#' @param bhd_rate_metric \code{String} or \code{string vector} specifying the
-#' metric of \code{bhd_rate}, e.g. "cases_per_100k_inhab".
-#' @param age_group,sex,health_outcome \code{String vector} (optional) specifying the
-#' age group, sex and health health_outcome of each observation, respectively. A
-#' separate trend is fitted for each combination of them. Default: "unspecified",
-#' i.e. no stratification.
-#' @param year \code{Numeric vector} referring to the year of each observation.
-#' @param projection_years \code{Numeric vector} specifying the years to be
-#' projected.
 #' @param excluded_years \code{Numeric vector} (optional) specifying observed
 #' years that are not used to fit the trend, e.g. years affected by the
 #' COVID-19 pandemic.
@@ -155,11 +155,16 @@
 
 project_bhd <-
   function(
-    bhd = NULL,
-    population_observed = NULL, population_projected = NULL,
+    # OBSERVED DATA: bhd + population_observed OR bhd_rate + bhd_rate_metric
+    bhd = NULL, population_observed = NULL,
     bhd_rate = NULL, bhd_rate_metric = NULL,
+    year,
+    # STRATIFICATION (OPTIONAL)
     age_group = "unspecified", sex = "unspecified", health_outcome = "unspecified",
-    year, projection_years,
+    # PROJECTION
+    projection_years,
+    population_projected = NULL,
+    # TREND MODEL (OPTIONAL)
     excluded_years = NULL,
     trend_shape = "linear",
     is_anchored = TRUE){
