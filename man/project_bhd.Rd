@@ -13,9 +13,9 @@ project_bhd(
   age_group = "unspecified",
   sex = "unspecified",
   health_outcome = "unspecified",
-  projection_years,
+  years_projected,
   population_projected = NULL,
-  excluded_years = NULL,
+  years_excluded = NULL,
   trend_shape = "linear",
   is_anchored = TRUE
 )
@@ -45,7 +45,7 @@ age group, sex and health health_outcome of each observation, respectively. A
 separate trend is fitted for each combination of them. Default: "unspecified",
 i.e. no stratification.}
 
-\item{projection_years}{\code{Numeric vector} specifying the years to be
+\item{years_projected}{\code{Numeric vector} specifying the years to be
 projected.}
 
 \item{population_projected}{\code{Numeric vector} (optional) referring to
@@ -57,7 +57,7 @@ first appearance in the observed data and, within each combination, the
 projection years in ascending order. Only together with \code{bhd} and
 \code{population_observed}.}
 
-\item{excluded_years}{\code{Numeric vector} (optional) specifying observed
+\item{years_excluded}{\code{Numeric vector} (optional) specifying observed
 years that are not used to fit the trend, e.g. years affected by the
 COVID-19 pandemic.}
 
@@ -94,8 +94,8 @@ between the last year with available data and the year of the assessment.
 \strong{Methodology}
 
 For each combination of age group, sex and health_outcome, a time trend is fitted
-to the observed years (excluding \code{excluded_years}) and used to obtain
-the rates of \code{projection_years}. Three shapes of the time trend are
+to the observed years (excluding \code{years_excluded}) and used to obtain
+the rates of \code{years_projected}. Three shapes of the time trend are
 available:
 \itemize{
  \item \code{"linear"}: linear regression of the rate on the year.
@@ -156,8 +156,8 @@ results <- project_bhd(
   bhd = c(820, 815, 830, 825, 840, 760, 870, 860),
   population_observed = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
   year = 2015:2022,
-  projection_years = 2023:2025,
-  excluded_years = 2020, # e.g. year affected by the COVID-19 pandemic
+  years_projected = 2023:2025,
+  years_excluded = 2020, # e.g. year affected by the COVID-19 pandemic
   population_projected = c(104000, 104500, 105000) # to obtain the cases
 )
 results$bhd_main

@@ -25,7 +25,7 @@
 #' age group, sex and health health_outcome of each observation, respectively. A
 #' separate trend is fitted for each combination of them. Default: "unspecified",
 #' i.e. no stratification.
-#' @param projection_years \code{Numeric vector} specifying the years to be
+#' @param years_projected \code{Numeric vector} specifying the years to be
 #' projected.
 #' @param population_projected \code{Numeric vector} (optional) referring to
 #' the population of the projected years, e.g. from official population
@@ -35,7 +35,7 @@
 #' first appearance in the observed data and, within each combination, the
 #' projection years in ascending order. Only together with \code{bhd} and
 #' \code{population_observed}.
-#' @param excluded_years \code{Numeric vector} (optional) specifying observed
+#' @param years_excluded \code{Numeric vector} (optional) specifying observed
 #' years that are not used to fit the trend, e.g. years affected by the
 #' COVID-19 pandemic.
 #' @param trend_shape \code{String} (optional) specifying the shape of the time
@@ -51,8 +51,8 @@
 #' \strong{Methodology}
 #'
 #' For each combination of age group, sex and health_outcome, a time trend is fitted
-#' to the observed years (excluding \code{excluded_years}) and used to obtain
-#' the rates of \code{projection_years}. Three shapes of the time trend are
+#' to the observed years (excluding \code{years_excluded}) and used to obtain
+#' the rates of \code{years_projected}. Three shapes of the time trend are
 #' available:
 #' \itemize{
 #'  \item \code{"linear"}: linear regression of the rate on the year.
@@ -131,8 +131,8 @@
 #'   bhd = c(820, 815, 830, 825, 840, 760, 870, 860),
 #'   population_observed = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
 #'   year = 2015:2022,
-#'   projection_years = 2023:2025,
-#'   excluded_years = 2020, # e.g. year affected by the COVID-19 pandemic
+#'   years_projected = 2023:2025,
+#'   years_excluded = 2020, # e.g. year affected by the COVID-19 pandemic
 #'   population_projected = c(104000, 104500, 105000) # to obtain the cases
 #' )
 #' results$bhd_main
@@ -162,19 +162,19 @@ project_bhd <-
     # STRATIFICATION (OPTIONAL)
     age_group = "unspecified", sex = "unspecified", health_outcome = "unspecified",
     # PROJECTION
-    projection_years,
+    years_projected,
     population_projected = NULL,
     # TREND MODEL (OPTIONAL)
-    excluded_years = NULL,
+    years_excluded = NULL,
     trend_shape = "linear",
     is_anchored = TRUE){
 
     # DATA VALIDATION ######
 
-    # year and projection_years have no default
-    if (missing(year) || missing(projection_years)) {
+    # year and years_projected have no default
+    if (missing(year) || missing(years_projected)) {
       stop(
-        "year and projection_years have to be provided.",
+        "year and years_projected have to be provided.",
         call. = FALSE)
     }
 
@@ -195,17 +195,17 @@ project_bhd <-
       args = input_args_value,
       arg_names = c("bhd", "bhd_rate", "population_observed",
                     "population_projected",
-                    "year", "projection_years", "excluded_years"),
+                    "year", "years_projected", "years_excluded"),
       is_valid = is.numeric,
       message = "{arg} must contain numeric value(s).")
 
     ## error_if_na
-    # year and projection_years identify the observations and the projected
+    # year and years_projected identify the observations and the projected
     # years, so they cannot be missing. population_projected is needed for
     # the cases of each projected year
     validate_args(
       args = input_args_value,
-      arg_names = c("year", "projection_years", "population_projected"),
+      arg_names = c("year", "years_projected", "population_projected"),
       is_valid = function(x){!anyNA(x)},
       message = "The following arguments must not contain NA: {arg}.",
       report = "unspecified")
@@ -213,7 +213,7 @@ project_bhd <-
     ## error_if_not_whole_number
     validate_args(
       args = input_args_value,
-      arg_names = c("year", "projection_years", "excluded_years"),
+      arg_names = c("year", "years_projected", "years_excluded"),
       is_valid = function(x){all(x == floor(x), na.rm = TRUE)},
       message = "{arg} must contain whole numeric value(s).")
 
@@ -333,20 +333,20 @@ project_bhd <-
         call. = FALSE)
     }
 
-    ## error_if_projection_years_not_after_observed_years
+    ## error_if_years_projected_not_after_observed_years
     # Otherwise an observed year would also appear as projected, or the trend
     # would be projected backwards from the anchor year
     last_observed_year <- max(year, na.rm = TRUE)
-    projection_years_too_early <-
-      projection_years[!is.na(projection_years) &
-                         projection_years <= last_observed_year]
+    years_projected_too_early <-
+      years_projected[!is.na(years_projected) &
+                         years_projected <= last_observed_year]
 
-    if (length(projection_years_too_early) > 0) {
+    if (length(years_projected_too_early) > 0) {
       stop(
         paste0(
-          "projection_years must be after the last observed year (",
+          "years_projected must be after the last observed year (",
           last_observed_year, "). Please remove: ",
-          toString(projection_years_too_early), "."),
+          toString(years_projected_too_early), "."),
         call. = FALSE)
     }
 
@@ -363,7 +363,7 @@ project_bhd <-
 
     # COMPILE OBSERVED DATA ####
 
-    bhd_projection <- tibble::tibble(year = projection_years)
+    bhd_projection <- tibble::tibble(year = years_projected)
 
     # all observed data
     observed <- tibble::tibble(
@@ -397,7 +397,7 @@ project_bhd <-
       dplyr::select(-is_bhd_rate_available) |>
       dplyr::mutate(
         is_year_included_in_model =
-          !year %in% excluded_years
+          !year %in% years_excluded
       )
 
     ## error_if_population_projected_wrong_length
@@ -408,7 +408,7 @@ project_bhd <-
     if (!is.null(population_projected)) {
 
       groups_population <- dplyr::distinct(observed, age_group, sex)
-      years_population <- as.integer(sort(unique(projection_years)))
+      years_population <- as.integer(sort(unique(years_projected)))
       n_population_projected <-
         nrow(groups_population) * length(years_population)
 
@@ -435,7 +435,7 @@ project_bhd <-
           population = population_projected)
     }
 
-    # training subset (excludes excluded_years, e.g. years affected by COVID-19)
+    # training subset (excludes years_excluded, e.g. years affected by COVID-19)
     training_data <- observed |>
       dplyr::filter(is_year_included_in_model)
 
@@ -498,7 +498,7 @@ project_bhd <-
     ## error_if_too_few_years
     # At least 2 years are needed for a trend and at least 3 to estimate its
     # uncertainty (confidence interval). Only the years used for the fit count
-    # (not excluded_years, not NA)
+    # (not years_excluded, not NA)
     n_years_by_group <-
       observed |>
       dplyr::summarize(
@@ -510,7 +510,7 @@ project_bhd <-
     if (nrow(groups_with_too_few_years) > 0) {
       stop(
         paste0("At least 3 years with a value are needed to fit the trend ",
-               "(excluding excluded_years and NA). Years available for: ",
+               "(excluding years_excluded and NA). Years available for: ",
                paste0(label_groups(groups_with_too_few_years), " (",
                       groups_with_too_few_years$n_years, ")", collapse = "; "),
                "."),
@@ -551,7 +551,7 @@ project_bhd <-
 
     ## error_if_rate_0_with_log_linear
     # log(0) is not defined, so "log_linear" cannot be fitted on rates of 0.
-    # Only the years used for the fit are checked (not excluded_years, not NA)
+    # Only the years used for the fit are checked (not years_excluded, not NA)
     if (trend_shape == "log_linear") {
 
       groups_with_rate_0 <-
@@ -612,7 +612,7 @@ project_bhd <-
       # population enters the model only as offset. Predicting with a
       # population of 1E5 gives the cases per 100 000 inhabitants, i.e. the rate
       future_data <- tibble::tibble(
-        year = projection_years,
+        year = years_projected,
         population = 1E5
       )
 
