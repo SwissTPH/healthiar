@@ -16,7 +16,7 @@ project_bhd(
   years_projected,
   population_projected = NULL,
   years_excluded = NULL,
-  trend_shape = "linear",
+  trend_model = "linear",
   is_anchored = TRUE
 )
 }
@@ -61,7 +61,7 @@ projection years in ascending order. Only together with \code{bhd} and
 years that are not used to fit the trend, e.g. years affected by the
 COVID-19 pandemic.}
 
-\item{trend_shape}{\code{String} (optional) specifying the shape of the time
+\item{trend_model}{\code{String} (optional) specifying the model of the time
 trend. Options: "linear" (default; same absolute change per year),
 "log_linear" (same relative change per year; only for rates above 0),
 "quasi_poisson" (same relative change per year, fitted on the cases; for

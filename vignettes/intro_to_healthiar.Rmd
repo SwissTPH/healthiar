@@ -2290,7 +2290,7 @@ To estimate the baseline health data (e.g. deaths) of years for which no data ar
 
 The *healthiar* function `project_bhd()` fits a time trend to the health rates of the observed years (e.g. deaths per 100 000 inhabitants) and continues it into the projected years [@Dyba2000_sm]. A separate trend is fitted for each age group, sex and health outcome. Rates are projected instead of cases, because the number of cases also changes with the size and the age structure of the population.
 
-Three shapes of the time trend are available (argument `trend_shape`):
+Three models of the time trend are available (argument `trend_model`):
 
 - `"linear"`: $rate_t = a + b \times t$, i.e. the same absolute change per year. Small and falling rates can be projected below 0 (with a warning).
 - `"log_linear"`: $\log(rate_t) = a + b \times t$, i.e. the same relative change per year. Only applicable to rates above 0. The back-transformation from the logarithm is corrected with the smearing estimate [@Duan1983_jasa].

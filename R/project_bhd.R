@@ -38,7 +38,7 @@
 #' @param years_excluded \code{Numeric vector} (optional) specifying observed
 #' years that are not used to fit the trend, e.g. years affected by the
 #' COVID-19 pandemic.
-#' @param trend_shape \code{String} (optional) specifying the shape of the time
+#' @param trend_model \code{String} (optional) specifying the model of the time
 #' trend. Options: "linear" (default; same absolute change per year),
 #' "log_linear" (same relative change per year; only for rates above 0),
 #' "quasi_poisson" (same relative change per year, fitted on the cases; for
@@ -127,7 +127,7 @@ project_bhd <-
     population_projected = NULL,
     # TREND MODEL (OPTIONAL)
     years_excluded = NULL,
-    trend_shape = "linear",
+    trend_model = "linear",
     is_anchored = TRUE){
 
     # DATA VALIDATION ######
@@ -194,14 +194,14 @@ project_bhd <-
       is_valid = function(x){all(x > 0, na.rm = TRUE)},
       message = "The value(s) of {arg} must be higher than 0.")
 
-    # trend_shape has to be one of the implemented options
-    shape_options <- c("linear", "log_linear", "quasi_poisson")
+    # trend_model has to be one of the implemented options
+    model_options <- c("linear", "log_linear", "quasi_poisson")
 
-    if (length(trend_shape) != 1 || !trend_shape %in% shape_options) {
+    if (length(trend_model) != 1 || !trend_model %in% model_options) {
       stop(
         paste0(
-          "trend_shape has to be one of: ",
-          paste0(shape_options, collapse = ", "), "."),
+          "trend_model has to be one of: ",
+          paste0(model_options, collapse = ", "), "."),
         call. = FALSE)
     }
 
@@ -312,11 +312,11 @@ project_bhd <-
     }
 
     # Fitted on cases with a population offset
-    if (trend_shape == "quasi_poisson") {
+    if (trend_model == "quasi_poisson") {
       if (!has_cases) {
         stop(
           paste0(
-            "trend_shape = \"quasi_poisson\" requires bhd and population_observed ",
+            "trend_model = \"quasi_poisson\" requires bhd and population_observed ",
             "(cases), it cannot be fitted on bhd_rate."),
           call. = FALSE)
       }
@@ -513,7 +513,7 @@ project_bhd <-
     ## error_if_rate_0_with_log_linear
     # log(0) is not defined, so "log_linear" cannot be fitted on rates of 0.
     # Only the years used for the fit are checked (not years_excluded, not NA)
-    if (trend_shape == "log_linear") {
+    if (trend_model == "log_linear") {
 
       groups_with_rate_0 <-
         training_data |>
@@ -522,10 +522,10 @@ project_bhd <-
 
       if (nrow(groups_with_rate_0) > 0) {
         stop(
-          paste0("trend_shape = \"log_linear\" requires rates above 0, ",
+          paste0("trend_model = \"log_linear\" requires rates above 0, ",
                  "but there are rates of 0 for: ",
                  paste0(label_groups(groups_with_rate_0), collapse = "; "), ". ",
-                 "Consider trend_shape = \"quasi_poisson\", which can handle zeros."),
+                 "Consider trend_model = \"quasi_poisson\", which can handle zeros."),
           call. = FALSE)
       }
     }
@@ -539,9 +539,9 @@ project_bhd <-
         .by = dplyr::all_of(grouping_variables)) |>
       dplyr::mutate(
         model = purrr::map(data, ~ {
-          if (trend_shape == "log_linear") {
+          if (trend_model == "log_linear") {
             stats::lm(log(bhd_rate) ~ year, data = .x)
-          } else if (trend_shape == "quasi_poisson") {
+          } else if (trend_model == "quasi_poisson") {
             # Quasi-Poisson and not negative binomial regression, because
             # the latter requires the package MASS and its dispersion
             # parameter cannot be estimated (warnings) if the cases are
@@ -559,14 +559,14 @@ project_bhd <-
         # Smearing factor (Duan 1983) to correct back-transformation bias for log-linear;
         # set to 1 (no-op) for linear so the same downstream formula works for both
         smear = purrr::map_dbl(model, ~ {
-          if (trend_shape == "log_linear") mean(exp(stats::residuals(.x))) else 1
+          if (trend_model == "log_linear") mean(exp(stats::residuals(.x))) else 1
         })
       )
 
     # PROJECT ####
 
     # Create projections (predictions)
-    if (trend_shape == "quasi_poisson") {
+    if (trend_model == "quasi_poisson") {
 
       # The population of the projected years is not needed: the projected
       # rate (cases / population) does not depend on it, because the
@@ -690,18 +690,18 @@ project_bhd <-
             list(model, anchor_year, smear),
             function(mod, anchor_year,smear) {
               pred <- stats::predict(mod, newdata = data.frame(year = anchor_year))
-              if (trend_shape == "log_linear") exp(pred) *smear else pred
+              if (trend_model == "log_linear") exp(pred) *smear else pred
             }),
           # Anchoring on the scale on which the trend is a straight line:
           # additive for "linear", multiplicative for "log_linear".
-          # NULL: the column of the other shape is not created.
+          # NULL: the column of the other model is not created.
           # Without anchoring, the offset is 0 and the factor 1
           offset =
-            if (trend_shape == "linear") {
+            if (trend_model == "linear") {
               if (is_anchored) anchor_rate - fit_anchor else 0
             } else NULL,
           anchor_factor =
-            if (trend_shape == "log_linear") {
+            if (trend_model == "log_linear") {
               if (is_anchored) anchor_rate / fit_anchor else 1
             } else NULL,
           pred =
@@ -723,11 +723,11 @@ project_bhd <-
         tidyr::unnest(pred) |>
         dplyr::mutate(
           bhd_rate =
-            if (trend_shape == "log_linear") exp(.fitted) * smear * anchor_factor else .fitted + offset,
+            if (trend_model == "log_linear") exp(.fitted) * smear * anchor_factor else .fitted + offset,
           bhd_rate_lower =
-            if (trend_shape == "log_linear") exp(.lower) * smear * anchor_factor else .lower + offset,
+            if (trend_model == "log_linear") exp(.lower) * smear * anchor_factor else .lower + offset,
           bhd_rate_upper =
-            if (trend_shape == "log_linear") exp(.upper) * smear * anchor_factor else .upper + offset,
+            if (trend_model == "log_linear") exp(.upper) * smear * anchor_factor else .upper + offset,
           type = "projected",
           year = as.integer(year),
           is_year_included_in_model = FALSE)
@@ -750,7 +750,7 @@ project_bhd <-
       warning(
         paste0("Projected rates below 0 for: ",
                paste0(label_groups(negative_groups), collapse = "; "), ". ",
-               "Consider trend_shape = \"log_linear\" or \"quasi_poisson\", which assume a relative change per year."),
+               "Consider trend_model = \"log_linear\" or \"quasi_poisson\", which assume a relative change per year."),
         call. = FALSE)
     }
 
