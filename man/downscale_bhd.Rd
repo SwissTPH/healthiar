@@ -71,7 +71,8 @@ This function returns a \code{tibble} containing the columns:
  \item \code{bhd_rate_macro} (\code{numeric}) containing the rate
  \code{bhd_macro / population_macro} applied to the micro units
  \item and more columns containing input data or results, e.g.
- \code{health_outcome}, \code{geo_id_micro} and \code{age_group_range}
+ \code{health_outcome}, \code{geo_id_micro}, \code{age_group_range} and
+ the \code{info} columns (if entered)
 }
 }
 \description{
