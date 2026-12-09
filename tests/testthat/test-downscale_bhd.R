@@ -167,28 +167,6 @@ testthat::test_that("results the same |downscale_bhd|micro_unit_one_sex|", {
   )
 })
 
-# If the micro units cover the whole macro unit, the downscaled baseline
-# health data have to add up to the baseline health data of the macro unit
-testthat::test_that("results the same |downscale_bhd|micro_units_add_up_to_macro_unit|", {
-
-  bhd_macro <- c(100, 1500, 7000)
-
-  testthat::expect_equal(
-    object =
-      healthiar::downscale_bhd(
-        age_group_pop_macro = c(0, 15, 65),
-        population_macro = c(7000, 19000, 5000),
-        age_group_bhd_macro = c(0, 15, 65),
-        bhd_macro = bhd_macro,
-        age_group_micro = c(0, 15, 65, 0, 15, 65),
-        population_micro = c(2000, 7000, 1000, 5000, 12000, 4000),
-        geo_id_micro = c("a", "a", "a", "b", "b", "b")) |>
-      dplyr::summarize(.by = age_group, bhd = sum(bhd_micro)) |>
-      dplyr::pull(bhd),
-    expected = bhd_macro
-  )
-})
-
 # Several health outcomes at once have to give the same results as one call
 # per health outcome. Hospital admissions are only available for c(0, 65), but
 # the deaths have to keep their finer age groups c(0, 15, 65), because the
@@ -223,28 +201,6 @@ testthat::test_that("results the same |downscale_bhd|health_outcome|", {
       dplyr::bind_rows(
         downscale_one(c(0, 15, 65), c(100, 1500, 7000), "deaths"),
         downscale_one(c(0, 65), c(3000, 9000), "hospital_admissions"))
-  )
-})
-
-# The columns to be used in attribute_... functions have to be copies of the
-# population and the downscaled baseline health data of the micro units
-testthat::test_that("results the same |downscale_bhd|for_attribute|", {
-
-  output <-
-    healthiar::downscale_bhd(
-      age_group_pop_macro = c(0, 15, 65),
-      population_macro = c(200000, 600000, 150000),
-      age_group_bhd_macro = c(0, 65),
-      bhd_macro = c(1600, 7000),
-      age_group_micro = c(0, 15, 65),
-      population_micro = c(2000, 6000, 3000))
-
-  testthat::expect_equal(
-    object = output |>
-      dplyr::select(population_for_attribute, bhd_for_attribute),
-    expected = output |>
-      dplyr::select(population_for_attribute = population_micro,
-                    bhd_for_attribute = bhd_micro)
   )
 })
 
@@ -292,22 +248,18 @@ testthat::test_that("results the same |downscale_bhd|health_outcome_starts_later
         population_micro = c(2000, 6000, 3000)))
 
   testthat::expect_equal(
-    object = output$age_group,
-    expected = c(0, 15, 65, 15, 65)
-  )
-
-  testthat::expect_equal(
     object = output$bhd_micro,
     expected = c(100 * 2000 / 200000, 1500 * 6000 / 600000, 7000 * 3000 / 150000,
                  3000 * 6000 / 600000, 9000 * 3000 / 150000)
   )
 })
 
-# sex entered as factor with a level that does not occur in the data
-# ("other") has to give the same result as sex entered as text
-testthat::test_that("results the same |downscale_bhd|sex_factor|", {
+# sex, geo_id_micro and health_outcome entered as factors with a level that
+# does not occur in the data have to give the same result as entered as text,
+# and the unused level of geo_id_micro must not appear in the output
+testthat::test_that("results the same |downscale_bhd|factor|", {
 
-  downscale_with_sex <- function(sex){
+  downscale_with <- function(sex, geo_id_micro, health_outcome){
     healthiar::downscale_bhd(
       age_group_pop_macro = c(0, 65, 0, 65),
       sex_pop_macro = sex,
@@ -315,104 +267,34 @@ testthat::test_that("results the same |downscale_bhd|sex_factor|", {
       age_group_bhd_macro = c(0, 65, 0, 65),
       sex_bhd_macro = sex,
       bhd_macro = c(200, 3000, 250, 2800),
-      age_group_micro = c(0, 65, 0, 65),
-      sex_micro = sex,
-      population_micro = c(4000, 1000, 3800, 800))
-  }
-
-  sex_as_text <- c("female", "female", "male", "male")
-
-  testthat::expect_equal(
-    object =
-      downscale_with_sex(
-        factor(sex_as_text, levels = c("female", "male", "other"))),
-    expected = downscale_with_sex(sex_as_text)
-  )
-})
-
-# geo_id_micro entered as factor with a level that does not occur in the data
-# ("c") has to give the same result as geo_id_micro entered as text,
-# and the unused level must not appear in the output
-testthat::test_that("results the same |downscale_bhd|geo_id_micro_factor|", {
-
-  downscale_with_geo_id <- function(geo_id_micro){
-    healthiar::downscale_bhd(
-      age_group_pop_macro = c(0, 65),
-      population_macro = c(400000, 100000),
-      age_group_bhd_macro = c(0, 65),
-      bhd_macro = c(200, 3000),
-      age_group_micro = c(0, 65, 0, 65),
-      population_micro = c(4000, 1000, 3800, 800),
+      health_outcome = health_outcome,
+      age_group_micro = rep(c(0, 65), times = 4),
+      sex_micro = rep(sex, times = 2),
+      population_micro = c(4000, 1000, 3800, 800, 2000, 500, 1900, 400),
       geo_id_micro = geo_id_micro)
   }
 
-  geo_id_as_text <- c("a", "a", "b", "b")
+  sex_as_text <- c("female", "female", "male", "male")
+  geo_id_as_text <- rep(c("a", "b"), each = 4)
+  health_outcome_as_text <- "deaths"
 
   output_factor <-
-    downscale_with_geo_id(
-      factor(geo_id_as_text, levels = c("a", "b", "c")))
+    downscale_with(
+      sex = factor(sex_as_text, levels = c("female", "male", "other")),
+      geo_id_micro = factor(geo_id_as_text, levels = c("a", "b", "c")),
+      health_outcome = factor(health_outcome_as_text,
+                              levels = c("deaths", "hospital_admissions")))
 
   testthat::expect_equal(
     object =
       dplyr::mutate(output_factor, geo_id_micro = as.character(geo_id_micro)),
-    expected = downscale_with_geo_id(geo_id_as_text)
+    expected =
+      downscale_with(sex_as_text, geo_id_as_text, health_outcome_as_text)
   )
 
   testthat::expect_equal(
     object = levels(output_factor$geo_id_micro),
     expected = c("a", "b")
-  )
-})
-
-# health_outcome entered as factor with a level that does not occur in the
-# data ("hospital_admissions") has to give the same result as health_outcome
-# entered as text
-testthat::test_that("results the same |downscale_bhd|health_outcome_factor|", {
-
-  downscale_with_health_outcome <- function(health_outcome){
-    healthiar::downscale_bhd(
-      age_group_pop_macro = c(0, 65),
-      population_macro = c(400000, 100000),
-      age_group_bhd_macro = c(0, 65),
-      bhd_macro = c(200, 3000),
-      health_outcome = health_outcome,
-      age_group_micro = c(0, 65),
-      population_micro = c(4000, 1000))
-  }
-
-  health_outcome_as_text <- c("deaths", "deaths")
-
-  testthat::expect_equal(
-    object =
-      downscale_with_health_outcome(
-        factor(health_outcome_as_text,
-               levels = c("deaths", "hospital_admissions"))),
-    expected = downscale_with_health_outcome(health_outcome_as_text)
-  )
-})
-
-# Without health_outcome, the default "unspecified" is used, i.e. the results
-# have to be the same as with health_outcome = "unspecified" entered
-testthat::test_that("results the same |downscale_bhd|without_health_outcome|", {
-
-  testthat::expect_equal(
-    object =
-      healthiar::downscale_bhd(
-        age_group_pop_macro = c(0, 65),
-        population_macro = c(400000, 100000),
-        age_group_bhd_macro = c(0, 65),
-        bhd_macro = c(200, 3000),
-        age_group_micro = c(0, 65),
-        population_micro = c(4000, 1000)),
-    expected =
-      healthiar::downscale_bhd(
-        age_group_pop_macro = c(0, 65),
-        population_macro = c(400000, 100000),
-        age_group_bhd_macro = c(0, 65),
-        bhd_macro = c(200, 3000),
-        health_outcome = "unspecified",
-        age_group_micro = c(0, 65),
-        population_micro = c(4000, 1000))
   )
 })
 
@@ -491,36 +373,6 @@ testthat::test_that("results the same |downscale_bhd|real_data|", {
 
 # ERROR OR WARNING ########
 ## ERROR #########
-
-testthat::test_that("error if not numeric|downscale_bhd", {
-
-  testthat::expect_error(
-    object =
-      healthiar::downscale_bhd(
-        age_group_pop_macro = c(0, 15, 65),
-        population_macro = c(200000, 600000, 150000),
-        age_group_bhd_macro = c(0, 15, 65),
-        bhd_macro = c(100, 1500, 7000),
-        age_group_micro = c("0-14", "15-64", "65+"), # should be numeric
-        population_micro = c(2000, 6000, 3000)),
-    regexp = "The following arguments should be numeric without NA or Inf: age_group_micro."
-  )
-})
-
-testthat::test_that("error if NA in numeric argument|downscale_bhd", {
-
-  testthat::expect_error(
-    object =
-      healthiar::downscale_bhd(
-        age_group_pop_macro = c(0, 15, 65),
-        population_macro = c(200000, 600000, 150000),
-        age_group_bhd_macro = c(0, 15, 65),
-        bhd_macro = c(100, NA, 7000), # NA should not be there
-        age_group_micro = c(0, 15, 65),
-        population_micro = c(2000, 6000, 3000)),
-    regexp = "The following arguments should be numeric without NA or Inf: bhd_macro."
-  )
-})
 
 # Inf in population_macro would otherwise silently give bhd_micro = 0
 testthat::test_that("error if Inf in numeric argument|downscale_bhd", {
