@@ -352,8 +352,14 @@ get_output <-
     # Create the functions
     put_first_cols <-
       function(x, cols){
+        # Each column followed by its _collapsed column (if any),
+        # so that both stay next to each other (see collapse_df_by_group())
+        cols_with_collapsed <-
+          purrr::map(cols, ~ c(.x, paste0(.x, "_collapsed"))) |>
+          unlist()
+
         dplyr::select(x,
-                      dplyr::any_of(cols),
+                      dplyr::any_of(cols_with_collapsed),
                       dplyr::everything())
       }
 

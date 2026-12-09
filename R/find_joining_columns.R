@@ -34,5 +34,16 @@ find_joining_columns <-
       # Finally exclude
       dplyr::setdiff(except)
 
+    # A collapsed column is NA and has its values in <name>_collapsed
+    # (see collapse_df_by_group()). Both columns describe the same variable,
+    # so the column is only identical if <name>_collapsed is identical too.
+    # Otherwise the NA of both data frames would be used to join,
+    # e.g. exp would not get the suffixes _scen_1 and _scen_2 in compare()
+    joining_columns <- joining_columns |>
+      purrr::discard(
+        ~ paste0(.x, "_collapsed") %in% union(names(df_1), names(df_2)) &&
+          !paste0(.x, "_collapsed") %in% joining_columns)
+
+    return(joining_columns)
 
   }

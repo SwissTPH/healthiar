@@ -118,6 +118,15 @@ daly <-
     results_raw_yll <- output_attribute_yll[["health_detailed"]][["results_by_geo_id_micro"]]
     results_raw_yld <- output_attribute_yld[["health_detailed"]][["results_by_geo_id_micro"]]
 
+    # sex and age_group are set to "total" below, so their collapsed values
+    # (e.g. sex_collapsed = "female, male") do not apply anymore.
+    # Removed before capturing the column names, so that they are not used
+    # to join the years of life lost and the years lived with disability
+    results_raw_yll <- results_raw_yll |>
+      dplyr::select(-dplyr::any_of(c("sex_collapsed", "age_group_collapsed")))
+    results_raw_yld <- results_raw_yld |>
+      dplyr::select(-dplyr::any_of(c("sex_collapsed", "age_group_collapsed")))
+
     # Capture all column names
     # They should be the same for yll and yld but just in case
     column_names_results_raw <-

@@ -104,9 +104,9 @@ This function returns a \code{list} containing:
  \item \code{input_table} (\code{tibble}) containing the inputs after preparation
  \item \code{results_raw} (\code{tibble}) containing results for all combinations of input (geo units, uncertainty, age and sex specific data...)
  \item \code{results_by_...} (\code{tibble}) containing results stratified by each geographic unit, age or sex.
-
-
 }
+
+Collapsed columns: if a row of the results merges several values of a column (e.g. the exposure categories of an exposure distribution or the age groups summed in \code{health_main}), the column is \code{NA} in that row and its values are pasted as text in a new column \code{<column name>_collapsed}, e.g. \code{exp = NA} and \code{exp_collapsed = "8, 9, 10"}. Here \code{NA} means "several values" and not "missing value". In this way each column keeps its type and the results of different assessments can be combined (e.g. with \code{dplyr::bind_rows()}).
 }
 \description{
 This function assesses premature deaths or years of life lost (YLL) attributable to exposure to an environmental stressor using a life table approach.
