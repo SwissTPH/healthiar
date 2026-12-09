@@ -2288,13 +2288,13 @@ To estimate the baseline health data (e.g. deaths) of years for which no data ar
 
 ### Methods
 
-The *healthiar* function `project_bhd()` fits a time trend to the rates of the observed years (e.g. deaths per 100 000 inhabitants) and continues it into the projected years. A separate trend is fitted for each age group, sex and health outcome. Rates are projected instead of cases, because the number of cases also changes with the size and the age structure of the population.
+The *healthiar* function `project_bhd()` fits a time trend to the health rates of the observed years (e.g. deaths per 100 000 inhabitants) and continues it into the projected years [@Dyba2000_sm]. A separate trend is fitted for each age group, sex and health outcome. Rates are projected instead of cases, because the number of cases also changes with the size and the age structure of the population.
 
 Three shapes of the time trend are available (argument `trend_shape`):
 
 - `"linear"`: $rate_t = a + b \times t$, i.e. the same absolute change per year. Small and falling rates can be projected below 0 (with a warning).
-- `"log_linear"`: $\log(rate_t) = a + b \times t$, i.e. the same relative change per year. Only applicable to rates above 0.
-- `"quasi_poisson"`: $\log(E[bhd_t]) = a + b \times t + \log(population_t)$, i.e. also the same relative change per year, but fitted on the cases. Applicable to data with few cases and zeros.
+- `"log_linear"`: $\log(rate_t) = a + b \times t$, i.e. the same relative change per year. Only applicable to rates above 0. The back-transformation from the logarithm is corrected with the smearing estimate [@Duan1983_jasa].
+- `"quasi_poisson"`: $\log(E[bhd_t]) = a + b \times t + \log(population_t)$, i.e. also the same relative change per year, but fitted on the cases. Applicable to data with few cases and zeros. The confidence interval accounts for overdispersion of the cases [@VerHoef2007_e]. It requires `bhd` and `population_observed`.
 
 where:
 
@@ -2303,11 +2303,13 @@ where:
 - $population_t$ is the population in year $t$.
 - $a$ and $b$ are the intercept and the slope of the trend.
 
-Years that do not follow the usual trend, e.g. the years of the COVID-19 pandemic, can be excluded from the fit with the argument `years_excluded`.
+Years that do not follow the usual trend, e.g. the years of the COVID-19 pandemic, can be excluded from the fit with the argument `years_excluded`. Missing values (NA) are not used to fit the trend either.
 
-By default, the projection is anchored to the last observed year, i.e. the trend is shifted so that it passes through the rate observed in that year. With `is_anchored = FALSE`, the projection follows the fitted trend. This is less sensitive to random variation of a single year, e.g. for small numbers of cases.
+By default, the projection is anchored to the last observed year used for the fit, i.e. the trend is shifted so that it passes through the rate observed in that year. The shift is made on the scale on which the trend is a straight line: for `"linear"`, the difference between the observed and the fitted rate is added; for `"log_linear"` and `"quasi_poisson"`, the projected rates are multiplied by the ratio of the observed to the fitted rate, which keeps the same relative change per year and the rates above 0. The confidence interval is shifted accordingly. If the last observed year has no value, the projection is anchored to the last year with a value (with a warning). With `"quasi_poisson"`, a group whose rate is 0 in the anchor year is not anchored (with a warning), because a constant relative change cannot pass through 0.
 
-The confidence interval describes the uncertainty of the trend, not of the rate of a single year. The projection assumes that the trend of the observed years continues in the projected years. The further the projected years lie from the observed years, the more uncertain the projection is.
+With `is_anchored = FALSE`, the projection follows the fitted trend. This is less sensitive to random variation of a single year, e.g. for small numbers of cases, but the projected rates may not connect to the last observed rate.
+
+The confidence interval describes the uncertainty of the trend, not of the rate of a single year. The rates actually observed in the projected years can lie outside of it, because they also vary randomly around the trend. The projection assumes that the trend of the observed years continues in the projected years. The further the projected years lie from the observed years, the more uncertain the projection is [@Moller2003_sm].
 
 To obtain cases, the population of the projected years can be entered in the argument `population_projected`, ideally from official population projections. The output columns `population`, `bhd`, `bhd_lower` and `bhd_upper` of `project_bhd()` can then be entered in the arguments `population`, `bhd_central`, `bhd_lower` and `bhd_upper` of *healthiar* functions such as `attribute_health()`. Their confidence interval does not include the uncertainty of the population projection.
 

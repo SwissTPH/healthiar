@@ -39,73 +39,34 @@
 #' years that are not used to fit the trend, e.g. years affected by the
 #' COVID-19 pandemic.
 #' @param trend_shape \code{String} (optional) specifying the shape of the time
-#' trend. Options: "linear" (default), "log_linear", "quasi_poisson" (see
-#' Details).
+#' trend. Options: "linear" (default; same absolute change per year),
+#' "log_linear" (same relative change per year; only for rates above 0),
+#' "quasi_poisson" (same relative change per year, fitted on the cases; for
+#' few cases and zeros; only with \code{bhd} and \code{population_observed}).
 #' @param is_anchored \code{Boolean} (optional) (TRUE vs. FALSE) specifying
 #' whether the projection is anchored to the last observed year (TRUE, default)
-#' or follows the fitted trend (FALSE) (see Details).
+#' or follows the fitted trend (FALSE).
 
 # DETAILS ######################################################################
 #' @details
-#'
 #' \strong{Methodology}
 #'
-#' For each combination of age group, sex and health_outcome, a time trend is fitted
-#' to the observed years (excluding \code{years_excluded}) and used to obtain
-#' the rates of \code{years_projected}. Three shapes of the time trend are
-#' available:
-#' \itemize{
-#'  \item \code{"linear"}: linear regression of the rate on the year.
-#'  Applicable if the baseline health data can be zero. Small and falling
-#'  rates can be projected below 0 (with a warning).
-#'  \item \code{"log_linear"}: linear regression of the logarithm of the rate
-#'  on the year, i.e. a constant relative change per year. Only applicable to
-#'  strictly positive rates. The back-transformation from the logarithm is
-#'  corrected with the smearing estimate \insertCite{Duan1983_jasa}{healthiar}.
-#'  \item \code{"quasi_poisson"}: quasi-Poisson regression of the cases
-#'  on the year with the logarithm of the population as offset, i.e. a
-#'  constant relative change per year. The confidence interval accounts for
-#'  overdispersion of the cases \insertCite{VerHoef2007_e}{healthiar}.
-#'  Applicable to data with few cases and zeros. It requires \code{bhd} and
-#'  \code{population_observed}.
-#'  }
-#'
-#' By default (\code{is_anchored = TRUE}), the projection is anchored to the
-#' last observed year used for the fit for all three shapes: the projected
-#' trend is shifted so that it passes through
-#' the rate observed in that year. The shift is made on the scale on which the
-#' trend is a straight line. For \code{"linear"}, the difference between the
-#' observed and the fitted rate is added (additive). For \code{"log_linear"}
-#' and \code{"quasi_poisson"}, the projected rates are multiplied by the ratio
-#' of the observed to the fitted rate (multiplicative), which keeps the
-#' constant relative change per year and the rates above 0. The confidence
-#' interval is shifted accordingly. With \code{"quasi_poisson"}, a group whose
-#' rate is 0 in the anchor year is not anchored (with a warning), because a
-#' constant relative change cannot pass through 0.
-#'
-#' With \code{is_anchored = FALSE}, the projection is the fitted trend without
-#' shift. This is less sensitive to random variation of a single year, e.g. for
-#' small numbers of cases, but the projected rates may not connect to the last
-#' observed rate.
-#'
-#' The confidence interval describes the uncertainty of the trend, not of the
-#' rate of a single year. The rates actually observed in the projected years
-#' can lie outside of it, because they also vary randomly around the trend.
-#'
-#' Missing values (NA) are not used to fit the trend. If the projection is
-#' anchored and the last observed year has no value, it is anchored to the
-#' last year with a value (with a warning).
-#'
-#' If \code{population_projected} is entered, the projected cases are the
-#' projected rates multiplied by the population of the projected years. Their
-#' confidence interval only includes the uncertainty of the trend, not the
-#' uncertainty of the population projection.
+#' For each combination of age group, sex and health outcome, a time trend is
+#' fitted to the rates of the observed years and continued into the projected
+#' years, either on the rates or, assuming a Poisson distribution, on the cases
+#' \insertCite{Dyba2000_sm}{healthiar}.
 #'
 #' \strong{Assumption}
 #'
-#' The projection assumes that the trend of the observed years continues in
-#' the projected years. The further the projected years lie from the observed
-#' years, the more uncertain the projection is.
+#' The trend of the observed years continues in the projected years. The
+#' further the projected years lie from the observed years, the more uncertain
+#' the projection is \insertCite{Moller2003_sm}{healthiar}.
+#'
+#' Detailed information about the methodology (including equations)
+#' is available in the package vignette.
+#' More specifically, see chapter:
+#' \itemize{
+#'  \item \href{https://swisstph.github.io/healthiar/articles/intro_to_healthiar.html#projection-of-baseline-health-data}{Projection of baseline health data}}
 
 # VALUE ########################################################################
 #' @returns
