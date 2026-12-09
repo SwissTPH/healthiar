@@ -30,7 +30,7 @@
 #' metric of \code{bhd_rate}, e.g. "cases_per_100k_inhab".
 #' @param age_group,sex,health_outcome \code{String vector} (optional) specifying the
 #' age group, sex and health health_outcome of each observation, respectively. A
-#' separate trend is fitted for each combination of them. Default: "all",
+#' separate trend is fitted for each combination of them. Default: "unspecified",
 #' i.e. no stratification.
 #' @param year \code{Numeric vector} referring to the year of each observation.
 #' @param projection_years \code{Numeric vector} specifying the years to be
@@ -158,7 +158,7 @@ project_bhd <-
     bhd = NULL,
     population_observed = NULL, population_projected = NULL,
     bhd_rate = NULL, bhd_rate_metric = NULL,
-    age_group = "all", sex = "all", health_outcome = "all",
+    age_group = "unspecified", sex = "unspecified", health_outcome = "unspecified",
     year, projection_years,
     excluded_years = NULL,
     trend_shape = "linear",
@@ -203,7 +203,7 @@ project_bhd <-
       arg_names = c("year", "projection_years", "population_projected"),
       is_valid = function(x){!anyNA(x)},
       message = "The following arguments must not contain NA: {arg}.",
-      report = "all")
+      report = "unspecified")
 
     ## error_if_not_whole_number
     validate_args(
@@ -291,7 +291,7 @@ project_bhd <-
         available_vars)
 
     # The optional arguments can also have one single value, which then
-    # applies to all observations (e.g. the default age_group = "all")
+    # applies to all observations (e.g. the default age_group = "unspecified")
     optional_observation_vars <- c("age_group", "sex", "health_outcome")
 
     observation_lengths <-
@@ -364,7 +364,7 @@ project_bhd <-
     observed <- tibble::tibble(
       # Compile some of the input data in one tibble
       # tibble and not data frame to remove columns where the value is NULL
-      # (age_group, sex and health_outcome are always present, "all" if not entered)
+      # (age_group, sex and health_outcome are always present, "unspecified" if not entered)
       year = year,
       age_group = age_group,
       sex = sex,
@@ -458,7 +458,10 @@ project_bhd <-
         call. = FALSE)
     }
 
-    # Labels of the groups (e.g. "health_outcome = all, sex = all, age_group = 0-64")
+    # Labels of the groups (e.g. 
+    # "health_outcome =  unspecified, 
+    # sex =  unspecified, 
+    # age_group = 0-64")
     # to name them in the warnings below
     label_groups <- function(df){
       apply(df[, grouping_variables, drop = FALSE], 1,
