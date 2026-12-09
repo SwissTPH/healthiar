@@ -149,7 +149,7 @@
 #'
 #' \insertAllCited{}
 #'
-#' @author Adrian Aebi
+#' @author Adrian Aebi & Alberto Castro
 
 #' @export
 
