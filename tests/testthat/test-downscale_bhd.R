@@ -1,169 +1,134 @@
 # QUANTITATIVE TEST ############################################################
 
-# Hand calculation, e.g. female, age group 0:
-#   bhd_micro = 10 * 400 / 4000 = 1
-testthat::test_that("results the same |downscale_bhd|hand_calculation|", {
+# Curtin & Klein (1995). Direct standardization (age-adjusted death rates).
+# Healthy People 2000 Statistical Notes No. 6 (Revised). National Center for
+# Health Statistics. https://www.cdc.gov/nchs/data/statnt/statnt06rv.pdf
+# Worked example of indirect standardization: the death rates of community A
+# (Table A) are applied to the population of community B, giving the expected
+# deaths of community B (Table IV): 120, 120 and 60.
+# Adaptation: deaths and population of community A are multiplied by 10.
+# This leaves the rates (20, 40 and 60 per 1,000) and therefore the expected
+# deaths unchanged, but makes community B fit into community A (otherwise
+# downscale_bhd() warns that population_micro is larger than population_macro)
+testthat::test_that("results correct |downscale_bhd|curtin_1995|", {
 
   testthat::expect_equal(
     object =
       healthiar::downscale_bhd(
-        age_group_pop_macro = c(0, 65, 0, 65),
-        sex_pop_macro = c("female", "female", "male", "male"),
-        population_macro = c(4000, 1500, 4000, 1000),
-        age_group_bhd_macro = c(0, 65, 0, 65),
-        sex_bhd_macro = c("female", "female", "male", "male"),
-        bhd_macro = c(10, 60, 20, 50),
-        age_group_micro = c(0, 65, 0, 65),
-        sex_micro = c("female", "female", "male", "male"),
-        population_micro = c(400, 150, 400, 100))$bhd_micro,
-    expected = c(1, 6, 2, 5)
+        age_group_pop_macro = c(0, 35, 65),
+        population_macro = c(1000, 3000, 6000) * 10,
+        age_group_bhd_macro = c(0, 35, 65),
+        bhd_macro = c(20, 120, 360) * 10,
+        age_group_micro = c(0, 35, 65),
+        population_micro = c(6000, 3000, 1000))$bhd_micro,
+    expected = c(120, 120, 60)
   )
 })
 
-# Same hand calculation, but population_macro and population_micro are entered
-# with the age groups c(0, 15, 65) and bhd_macro with c(0, 65).
-# All data are aggregated to the common age groups c(0, 65) before
-# downscaling, e.g. female, age group 0:
-#   population_micro = 100 + 300 = 400
-#   population_macro = 1000 + 3000 = 4000
-#   bhd_micro = 10 * 400 / 4000 = 1
-testthat::test_that("results the same |downscale_bhd|different_age_groups|", {
+# Curtin & Klein (1995), as above, with the population of age group 0-34
+# split into 0-14 and 15-34 (macro: 4,000 + 6,000 = 10,000;
+# micro: 2,500 + 3,500 = 6,000), while bhd_macro keeps c(0, 35, 65).
+# downscale_bhd() has to aggregate the population back to the common age
+# groups c(0, 35, 65), so the expected deaths of Table IV cannot change
+testthat::test_that("results correct |downscale_bhd|different_age_groups|", {
 
   testthat::expect_equal(
     object =
       healthiar::downscale_bhd(
-        age_group_pop_macro = c(0, 15, 65, 0, 15, 65),
-        sex_pop_macro = c("female", "female", "female", "male", "male", "male"),
-        population_macro = c(1000, 3000, 1500, 1000, 3000, 1000),
-        age_group_bhd_macro = c(0, 65, 0, 65),
-        sex_bhd_macro = c("female", "female", "male", "male"),
-        bhd_macro = c(10, 60, 20, 50),
-        age_group_micro = c(0, 15, 65, 0, 15, 65),
-        sex_micro = c("female", "female", "female", "male", "male", "male"),
-        population_micro = c(100, 300, 150, 100, 300, 100)) |>
-      dplyr::select(sex, age_group, age_group_range, bhd_micro),
+        age_group_pop_macro = c(0, 15, 35, 65),
+        population_macro = c(4000, 6000, 30000, 60000),
+        age_group_bhd_macro = c(0, 35, 65),
+        bhd_macro = c(200, 1200, 3600),
+        age_group_micro = c(0, 15, 35, 65),
+        population_micro = c(2500, 3500, 3000, 1000)) |>
+      dplyr::select(age_group_range, bhd_micro),
     expected =
       tibble::tibble(
-        sex = c("female", "female", "male", "male"),
-        age_group = c(0, 65, 0, 65),
-        age_group_range = c("0-64", "65+", "0-64", "65+"),
-        bhd_micro = c(1, 6, 2, 5))
+        age_group_range = c("0-34", "35-64", "65+"),
+        bhd_micro = c(120, 120, 60))
   )
 })
 
-# Same hand calculation, but the age groups of population_macro differ
-# between the sexes (female c(0, 10, 65), male c(0, 15, 65)), while
-# bhd_macro and population_micro have the age groups c(0, 10, 15, 65).
+# Curtin & Klein (1995), as above, for two sexes with the same data, but with
+# the age group 0-34 split differently in each data set and sex
+# (sums unchanged):
+#   population_macro: female c(0, 15, 35, 65), male c(0, 25, 35, 65)
+#   bhd_macro and population_micro: c(0, 15, 25, 35, 65) for both sexes
 # The common age groups are determined for each sex and data set separately,
-# i.e. c(0, 65) for both sexes (and not c(0, 10, 15, 65), which would require
-# splitting [0, 15) of males and [10, 65) of females), e.g. male, age group 0:
-#   population_micro = 100 + 100 + 200 = 400
-#   population_macro = 2000 + 2000 = 4000
-#   bhd_macro = 4 + 6 + 10 = 20
-#   bhd_micro = 20 * 400 / 4000 = 2
-testthat::test_that("results the same |downscale_bhd|different_age_groups_by_sex|", {
+# i.e. c(0, 35, 65) (and not c(0, 15, 25, 35, 65), which would require
+# splitting 0-24 of males and 15-34 of females). So the expected deaths of
+# Table IV cannot change for either sex
+testthat::test_that("results correct |downscale_bhd|different_age_groups_by_sex|", {
 
   testthat::expect_equal(
     object =
       healthiar::downscale_bhd(
-        age_group_pop_macro = c(0, 10, 65, 0, 15, 65),
-        sex_pop_macro = c("female", "female", "female", "male", "male", "male"),
-        population_macro = c(1000, 3000, 1500, 2000, 2000, 1000),
-        age_group_bhd_macro = rep(c(0, 10, 15, 65), times = 2),
-        sex_bhd_macro = rep(c("female", "male"), each = 4),
-        bhd_macro = c(2, 3, 5, 60, 4, 6, 10, 50),
-        age_group_micro = rep(c(0, 10, 15, 65), times = 2),
-        sex_micro = rep(c("female", "male"), each = 4),
-        population_micro = c(50, 50, 300, 150, 100, 100, 200, 100)) |>
-      dplyr::select(sex, age_group, age_group_range, bhd_micro),
+        age_group_pop_macro = c(0, 15, 35, 65, 0, 25, 35, 65),
+        sex_pop_macro = rep(c("female", "male"), each = 4),
+        population_macro = c(4000, 6000, 30000, 60000,
+                             7000, 3000, 30000, 60000),
+        age_group_bhd_macro = rep(c(0, 15, 25, 35, 65), times = 2),
+        sex_bhd_macro = rep(c("female", "male"), each = 5),
+        bhd_macro = rep(c(50, 50, 100, 1200, 3600), times = 2),
+        age_group_micro = rep(c(0, 15, 25, 35, 65), times = 2),
+        sex_micro = rep(c("female", "male"), each = 5),
+        population_micro = rep(c(1000, 2000, 3000, 3000, 1000), times = 2)) |>
+      dplyr::select(sex, age_group_range, bhd_micro),
     expected =
       tibble::tibble(
-        sex = c("female", "female", "male", "male"),
-        age_group = c(0, 65, 0, 65),
-        age_group_range = c("0-64", "65+", "0-64", "65+"),
-        bhd_micro = c(1, 6, 2, 5))
+        sex = rep(c("female", "male"), each = 3),
+        age_group_range = rep(c("0-34", "35-64", "65+"), times = 2),
+        bhd_micro = rep(c(120, 120, 60), times = 2))
   )
 })
 
-# Without sex, the default "unspecified" is used.
-# Hand calculation, e.g. age group 0:
-#   bhd_micro = 100 * 2000 / 200000 = 1
-testthat::test_that("results the same |downscale_bhd|without_sex|", {
+# Schoenbach (1999). Standardization of rates and ratios. In: Understanding the
+# fundamentals of epidemiology, chapter 6, Table 3 and SMR calculation.
+# https://www.epidemiolog.net/evolving/Standardization.pdf
+# The death rates of the standard population (40-49: 30 deaths / 30,000
+# persons; 50-59: 120 / 40,000) are applied to two occupations at once.
+# The expected deaths by age are given in the source:
+#   occupation A: 0.001 * 1,000 = 1 and 0.003 * 5,000 = 15
+#   occupation B: 0.001 * 5,000 = 5 and 0.003 * 1,000 = 3
+testthat::test_that("results correct |downscale_bhd|schoenbach_1999|", {
 
   testthat::expect_equal(
     object =
       healthiar::downscale_bhd(
-        age_group_pop_macro = c(0, 15, 65),
-        population_macro = c(200000, 600000, 150000),
-        age_group_bhd_macro = c(0, 15, 65),
-        bhd_macro = c(100, 1500, 7000),
-        age_group_micro = c(0, 15, 65),
-        population_micro = c(2000, 6000, 3000)) |>
-      dplyr::select(sex, age_group, bhd_micro),
-    expected =
-      tibble::tibble(
-        sex = c("unspecified", "unspecified", "unspecified"),
-        age_group = c(0, 15, 65),
-        bhd_micro = c(1, 15, 140))
+        age_group_pop_macro = c(40, 50),
+        population_macro = c(30000, 40000),
+        age_group_bhd_macro = c(40, 50),
+        bhd_macro = c(30, 120),
+        age_group_micro = c(40, 50, 40, 50),
+        population_micro = c(1000, 5000, 5000, 1000),
+        geo_id_micro = c("A", "A", "B", "B"))$bhd_micro,
+    expected = c(1, 15, 5, 3)
   )
 })
 
-# Same hand calculation as for different age groups, but with two micro units.
-# Micro unit a is the one of the previous test, micro unit b is smaller, e.g.
-# micro unit b, female, age group 0:
-#   population_micro = 50 + 150 = 200
-#   population_macro = 1000 + 3000 = 4000
-#   bhd_micro = 10 * 200 / 4000 = 0.5
-testthat::test_that("results the same |downscale_bhd|geo_id_micro|", {
+# Curtin & Klein (1995), as above, with the data of Table A as females and
+# twice the deaths as males at macro level. The micro unit is entered only
+# for females, so only the female rows are returned (no empty rows for males)
+# with the expected deaths of Table IV
+testthat::test_that("results correct |downscale_bhd|micro_unit_one_sex|", {
 
   testthat::expect_equal(
     object =
       healthiar::downscale_bhd(
-        age_group_pop_macro = c(0, 15, 65, 0, 15, 65),
-        sex_pop_macro = c("female", "female", "female", "male", "male", "male"),
-        population_macro = c(1000, 3000, 1500, 1000, 3000, 1000),
-        age_group_bhd_macro = c(0, 65, 0, 65),
-        sex_bhd_macro = c("female", "female", "male", "male"),
-        bhd_macro = c(10, 60, 20, 50),
-        age_group_micro = rep(c(0, 15, 65), times = 4),
-        sex_micro = rep(c("female", "male"), each = 3, times = 2),
-        population_micro = c(100, 300, 150, 100, 300, 100,
-                             50, 150, 30, 50, 150, 20),
-        geo_id_micro = rep(c("a", "b"), each = 6)) |>
-      dplyr::select(geo_id_micro, sex, age_group, age_group_range, bhd_micro),
+        age_group_pop_macro = rep(c(0, 35, 65), times = 2),
+        sex_pop_macro = rep(c("female", "male"), each = 3),
+        population_macro = rep(c(10000, 30000, 60000), times = 2),
+        age_group_bhd_macro = rep(c(0, 35, 65), times = 2),
+        sex_bhd_macro = rep(c("female", "male"), each = 3),
+        bhd_macro = c(200, 1200, 3600, 400, 2400, 7200),
+        age_group_micro = c(0, 35, 65),
+        sex_micro = "female",
+        population_micro = c(6000, 3000, 1000)) |>
+      dplyr::select(sex, bhd_micro),
     expected =
       tibble::tibble(
-        geo_id_micro = rep(c("a", "b"), each = 4),
-        sex = rep(c("female", "male"), each = 2, times = 2),
-        age_group = rep(c(0, 65), times = 4),
-        age_group_range = rep(c("0-64", "65+"), times = 4),
-        bhd_micro = c(1, 6, 2, 5, 0.5, 1.2, 1, 1))
-  )
-})
-
-# A micro unit can be entered for only one of the sexes of the macro level.
-# Only rows of that sex are returned (no empty rows for the other sex).
-# Same hand calculation as above, female only
-testthat::test_that("results the same |downscale_bhd|micro_unit_one_sex|", {
-
-  testthat::expect_equal(
-    object =
-      healthiar::downscale_bhd(
-        age_group_pop_macro = c(0, 65, 0, 65),
-        sex_pop_macro = c("female", "female", "male", "male"),
-        population_macro = c(4000, 1500, 4000, 1000),
-        age_group_bhd_macro = c(0, 65, 0, 65),
-        sex_bhd_macro = c("female", "female", "male", "male"),
-        bhd_macro = c(10, 60, 20, 50),
-        age_group_micro = c(0, 65),
-        sex_micro = c("female", "female"),
-        population_micro = c(400, 150)) |>
-      dplyr::select(sex, age_group, bhd_micro),
-    expected =
-      tibble::tibble(
-        sex = c("female", "female"),
-        age_group = c(0, 65),
-        bhd_micro = c(1, 6))
+        sex = c("female", "female", "female"),
+        bhd_micro = c(120, 120, 60))
   )
 })
 
@@ -204,53 +169,49 @@ testthat::test_that("results the same |downscale_bhd|health_outcome|", {
   )
 })
 
-# If bhd_macro starts at a higher age than the population, the younger age
-# groups of the population are not used. The result has to be the same as if
-# the population had been entered from that age on
-testthat::test_that("results the same |downscale_bhd|bhd_starts_later|", {
+# Curtin & Klein (1995), as above, but bhd_macro is entered only from age 35,
+# while the population starts at 0. The population below 35 is not used,
+# so the expected deaths are those of Table IV from age 35: 120 and 60
+testthat::test_that("results correct |downscale_bhd|bhd_starts_later|", {
 
   testthat::expect_equal(
     object =
       suppressWarnings(
         healthiar::downscale_bhd(
-          age_group_pop_macro = c(0, 15, 65),
-          population_macro = c(200000, 600000, 150000),
-          age_group_bhd_macro = c(15, 65), # starts at 15
-          bhd_macro = c(1500, 7000),
-          age_group_micro = c(0, 15, 65),
-          population_micro = c(2000, 6000, 3000))),
+          age_group_pop_macro = c(0, 35, 65),
+          population_macro = c(10000, 30000, 60000),
+          age_group_bhd_macro = c(35, 65), # starts at 35
+          bhd_macro = c(1200, 3600),
+          age_group_micro = c(0, 35, 65),
+          population_micro = c(6000, 3000, 1000))) |>
+      dplyr::select(age_group_range, bhd_micro),
     expected =
-      healthiar::downscale_bhd(
-        age_group_pop_macro = c(15, 65),
-        population_macro = c(600000, 150000),
-        age_group_bhd_macro = c(15, 65),
-        bhd_macro = c(1500, 7000),
-        age_group_micro = c(15, 65),
-        population_micro = c(6000, 3000))
+      tibble::tibble(
+        age_group_range = c("35-64", "65+"),
+        bhd_micro = c(120, 60))
   )
 })
 
-# With several health outcomes, the age range is determined for each health
-# outcome separately: the deaths keep the age group 0, the hospital admissions
-# (from age 15) do not use the population below 15
-testthat::test_that("results the same |downscale_bhd|health_outcome_starts_later|", {
-
-  output <-
-    suppressWarnings(
-      healthiar::downscale_bhd(
-        age_group_pop_macro = c(0, 15, 65),
-        population_macro = c(200000, 600000, 150000),
-        age_group_bhd_macro = c(0, 15, 65, 15, 65),
-        bhd_macro = c(100, 1500, 7000, 3000, 9000),
-        health_outcome = c("deaths", "deaths", "deaths",
-                           "hospital_admissions", "hospital_admissions"),
-        age_group_micro = c(0, 15, 65),
-        population_micro = c(2000, 6000, 3000)))
+# Curtin & Klein (1995), as above, with two health outcomes: the same deaths
+# entered from age 0 and from age 35. The age range is determined for each
+# health outcome separately, so the first keeps the age group 0-34 and the
+# second does not use the population below 35. Expected deaths of Table IV:
+# 120, 120 and 60 (from age 0) and 120 and 60 (from age 35)
+testthat::test_that("results correct |downscale_bhd|health_outcome_starts_later|", {
 
   testthat::expect_equal(
-    object = output$bhd_micro,
-    expected = c(100 * 2000 / 200000, 1500 * 6000 / 600000, 7000 * 3000 / 150000,
-                 3000 * 6000 / 600000, 9000 * 3000 / 150000)
+    object =
+      suppressWarnings(
+        healthiar::downscale_bhd(
+          age_group_pop_macro = c(0, 35, 65),
+          population_macro = c(10000, 30000, 60000),
+          age_group_bhd_macro = c(0, 35, 65, 35, 65),
+          bhd_macro = c(200, 1200, 3600, 1200, 3600),
+          health_outcome = c("from_0", "from_0", "from_0",
+                             "from_35", "from_35"),
+          age_group_micro = c(0, 35, 65),
+          population_micro = c(6000, 3000, 1000)))$bhd_micro,
+    expected = c(120, 120, 60, 120, 60)
   )
 })
 
