@@ -423,14 +423,24 @@ downscale_bhd <- function(
   # no macro data to be downscaled from and would silently disappear in the
   # join below. Joined also by sex, so that "by" is not empty if no info is
   # entered (after the sex checks, which give a more specific message)
+
+  # The info (and sex) of the micro data that each health outcome needs,
+  # e.g. 2020 and 2021 for both deaths and asthma
+  micro_info_by_health_outcome <- tidyr::crossing(
+    dplyr::distinct(macro_input_bhd, health_outcome),
+    dplyr::distinct(micro_input, dplyr::pick(dplyr::contains("info"), sex)))
+
+  # bhd_macro is checked for each health outcome, e.g. an error if asthma
+  # is only available for 2020
   is_info_micro_not_in_macro <-
     nrow(dplyr::anti_join(micro_input, macro_input_pop,
                           by = c(info_column_names, "sex"))) > 0 ||
-    nrow(dplyr::anti_join(micro_input, macro_input_bhd,
-                          by = c(info_column_names, "sex"))) > 0
+    nrow(dplyr::anti_join(micro_info_by_health_outcome, macro_input_bhd,
+                          by = c("health_outcome", info_column_names, "sex"))) > 0
 
   if (is_info_micro_not_in_macro) {
-    stop("The values of info_micro must also be in info_pop_macro and info_bhd_macro.",
+    stop(paste0("The values of info_micro must also be in info_pop_macro and ",
+                "info_bhd_macro (for each health_outcome)."),
          call. = FALSE)
   }
 

@@ -553,7 +553,7 @@ testthat::test_that("error if info values of micro not in macro|downscale_bhd", 
         age_group_micro = 0,
         population_micro = 100,
         info_micro = data.frame(year = 2021)), # 2021 not in macro
-    regexp = "The values of info_micro must also be in info_pop_macro and info_bhd_macro."
+    regexp = "The values of info_micro must also be in info_pop_macro and info_bhd_macro"
   )
 })
 
