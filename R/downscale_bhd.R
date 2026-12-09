@@ -406,6 +406,10 @@ downscale_bhd <- function(
   # combinations. Therefore, the min() can be evaluated in the whole table
   start_age_pop <- min(macro_input_pop$age_group)
 
+  # Set to TRUE in the loop below if bhd_macro of at least one health outcome
+  # starts later than the population (for the warning after the loop)
+  is_population_restricted <- FALSE
+
   # Each health outcome can have its own age range, so the checks below are
   # done for each health outcome. For example, macro_input_bhd:
   #   health_outcome  sex       age_group
@@ -475,10 +479,16 @@ downscale_bhd <- function(
              call. = FALSE)
       }
 
-      ## warning_if_population_restricted
-      warning("The population younger than bhd_macro was not used.",
-              call. = FALSE)
+      is_population_restricted <- TRUE
     }
+  }
+
+  ## warning_if_population_restricted
+  # After the loop, so that the warning appears only once even if several
+  # health outcomes start later than the population
+  if (is_population_restricted) {
+    warning("The population younger than bhd_macro was not used.",
+            call. = FALSE)
   }
 
   # DOWNSCALE #####
