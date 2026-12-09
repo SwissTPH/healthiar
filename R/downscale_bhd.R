@@ -103,7 +103,7 @@
 #' is available in the package vignette.
 #' More specifically, see chapters:
 #' \itemize{
-#'  \item \href{https://swisstph.github.io/healthiar/articles/intro_to_healthiar.html#downscaling}{Downscaling}}
+#'  \item \href{https://swisstph.github.io/healthiar/articles/intro_to_healthiar.html#downscaling-of-baseline-health-data}{Downscaling}}
 
 # VALUE ########################################################################
 #' @returns This function returns a \code{tibble} containing the columns:
