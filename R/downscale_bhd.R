@@ -309,9 +309,11 @@ downscale_bhd <- function(
   # COMPILE DATA #####
   # Compile input data in three different tables.
   # Between the two validation blocks:
-  # before the checks of the tables, because these combine several
-  # arguments (e.g. sex and age group), which the tables already do.
-  # Otherwise, each check would have to build the same tables again
+  # - after the checks of the arguments, so that tibble() does not fail with
+  #   an unclear message if the lengths do not fit
+  # - before the checks of the tables, because these combine several
+  #   arguments (e.g. sex and age group), which the tables already do.
+  #   Otherwise, each check would have to build the same tables again.
   # tibble() repeats the optional arguments entered as one single value
 
   macro_input_pop <- tibble::tibble(
