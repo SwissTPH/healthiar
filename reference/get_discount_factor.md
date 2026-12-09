@@ -17,10 +17,10 @@ get_discount_factor(discount_rate, n_years, discount_shape = "exponential")
 - n_years:
 
   `Numeric value` or `numeric vector` specifying the number of years
-  elapsed for which the discount factor is to be calculated. One factor
-  is returned per entered value. The year 0, i.e. the present, gets a
-  factor of 1 (no discounting). Note that this differs from the argument
-  of the same name in
+  elapsed for which the factor is to be calculated. One factor is
+  returned per entered value. The year 0, i.e. the present, gets a
+  factor of 1. Note that this differs from the argument of the same name
+  in
   [`monetize()`](https://swisstph.github.io/healthiar/reference/monetize.md),
   which is the time horizon:
   [`monetize()`](https://swisstph.github.io/healthiar/reference/monetize.md)
