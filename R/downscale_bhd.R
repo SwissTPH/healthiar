@@ -488,16 +488,17 @@ downscale_bhd <- function(
   #   "deaths"        "male"    30, 35, 40, ...
   #   "asthma"        "female"  0, 15, 65
   #   "asthma"        "male"    0, 15, 65
-  for (h in unique(macro_input_bhd$health_outcome)) {
+  for (this_health_outcome in unique(macro_input_bhd$health_outcome)) {
 
     # e.g. only the rows of "deaths" in the table above
-    bhd_macro_table <- dplyr::filter(macro_input_bhd, health_outcome == h)
+    bhd_macro_this_outcome <-
+      dplyr::filter(macro_input_bhd, health_outcome == this_health_outcome)
 
     ## error_if_bhd_starts_at_different_ages
 
     # One start age per sex, e.g. c(30, 30) for deaths (fine),
     # or c(30, 25) if males start at 25 (error)
-    is_different_start_age_bhd_macro <- bhd_macro_table |>
+    is_different_start_age_bhd_macro <- bhd_macro_this_outcome |>
       dplyr::summarize(
         .by = c(sex, dplyr::contains("info")),
         start_age = min(age_group)) |>
@@ -510,11 +511,11 @@ downscale_bhd <- function(
     }
 
     # The same for all sexes (checked above), e.g. 30 for deaths
-    start_age_bhd_macro <- min(bhd_macro_table$age_group)
+    start_age_this_outcome <- min(bhd_macro_this_outcome$age_group)
 
     # bhd earlier or later than pop
-    is_bhd_earlier_than_pop <- start_age_bhd_macro < start_age_pop
-    is_bhd_later_than_pop <- start_age_bhd_macro > start_age_pop
+    is_bhd_earlier_than_pop <- start_age_this_outcome < start_age_pop
+    is_bhd_later_than_pop <- start_age_this_outcome > start_age_pop
 
     ## error_if_population_starts_later_than_bhd
 
@@ -542,7 +543,7 @@ downscale_bhd <- function(
       is_pop_age_group_split_by_bhd <- age_table_pop |>
         dplyr::summarize(
           .by = c(data_set, geo_id_micro, sex, dplyr::contains("info")),
-          is_split = !(start_age_bhd_macro %in% age_group)) |>
+          is_split = !(start_age_this_outcome %in% age_group)) |>
         dplyr::pull(is_split) |>
         any()
 
@@ -589,16 +590,18 @@ downscale_bhd <- function(
   # for c(0, 65)), which must not make the age groups of the others coarser
   downscale_one_health_outcome <- function(this_health_outcome){
 
-    bhd_macro_table <-
+    # All tables and values below refer to this_health_outcome only
+
+    bhd_macro_this_outcome <-
       dplyr::filter(macro_input_bhd, health_outcome == this_health_outcome)
 
     ## Drop the population younger than bhd_macro ####
     # e.g. bhd_macro from 30: population 0-29 not used
-    start_age_bhd_macro <- min(bhd_macro_table$age_group)
-    pop_macro_table <-
-      dplyr::filter(macro_input_pop, age_group >= start_age_bhd_macro)
-    pop_micro_table <-
-      dplyr::filter(micro_input, age_group >= start_age_bhd_macro)
+    start_age_this_outcome <- min(bhd_macro_this_outcome$age_group)
+    pop_macro_this_outcome <-
+      dplyr::filter(macro_input_pop, age_group >= start_age_this_outcome)
+    pop_micro_this_outcome <-
+      dplyr::filter(micro_input, age_group >= start_age_this_outcome)
 
     ## Find the common age groups ####
     # i.e. the age groups that start in all combinations of data set,
@@ -609,9 +612,9 @@ downscale_bhd <- function(
     # All data in one table. data_set says where each row comes from.
     # geo_id_micro is NA in the rows of pop_macro and bhd_macro
     age_table <- dplyr::bind_rows(
-      pop_macro = pop_macro_table,
-      bhd_macro = bhd_macro_table,
-      pop_micro = pop_micro_table,
+      pop_macro = pop_macro_this_outcome,
+      bhd_macro = bhd_macro_this_outcome,
+      pop_micro = pop_micro_this_outcome,
       .id = "data_set")
 
     # e.g. 6 for population and bhd_macro by sex and population_micro by sex
@@ -651,18 +654,18 @@ downscale_bhd <- function(
         paste0(age_group_first, "-", age_group_last)))
 
     ## Sum population and bhd within each common age group ####
-    pop_macro_table <-
-      aggregate_to_common_age_group(pop_macro_table, common_age_group)
-    bhd_macro_table <-
-      aggregate_to_common_age_group(bhd_macro_table, common_age_group)
-    pop_micro_table <-
-      aggregate_to_common_age_group(pop_micro_table, common_age_group)
+    pop_macro_this_outcome <-
+      aggregate_to_common_age_group(pop_macro_this_outcome, common_age_group)
+    bhd_macro_this_outcome <-
+      aggregate_to_common_age_group(bhd_macro_this_outcome, common_age_group)
+    pop_micro_this_outcome <-
+      aggregate_to_common_age_group(pop_micro_this_outcome, common_age_group)
 
     ## Put the macro data together ####
     # One row per info, sex and age group
     macro_table <- dplyr::inner_join(
-      pop_macro_table,
-      bhd_macro_table,
+      pop_macro_this_outcome,
+      bhd_macro_this_outcome,
       by = c(info_column_names, "sex", "age_group"))
 
     ## Downscale ####
@@ -670,7 +673,7 @@ downscale_bhd <- function(
     # unit with the same info (e.g. year). Several micro units share the same
     # macro row
     dplyr::inner_join(
-      pop_micro_table,
+      pop_micro_this_outcome,
       macro_table,
       by = c(info_column_names, "sex", "age_group")) |>
       dplyr::arrange(dplyr::pick(dplyr::contains("info")),
