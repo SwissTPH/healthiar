@@ -2,7 +2,7 @@
 
 # Hand calculation, e.g. female, age group 0:
 #   bhd_micro = 10 * 400 / 4000 = 1
-testthat::test_that("results correct |downscale_bhd|hand_calculation|", {
+testthat::test_that("results the same |downscale_bhd|hand_calculation|", {
 
   testthat::expect_equal(
     object =
@@ -27,7 +27,7 @@ testthat::test_that("results correct |downscale_bhd|hand_calculation|", {
 #   population_micro = 100 + 300 = 400
 #   population_macro = 1000 + 3000 = 4000
 #   bhd_micro = 10 * 400 / 4000 = 1
-testthat::test_that("results correct |downscale_bhd|different_age_groups|", {
+testthat::test_that("results the same |downscale_bhd|different_age_groups|", {
 
   testthat::expect_equal(
     object =
@@ -61,7 +61,7 @@ testthat::test_that("results correct |downscale_bhd|different_age_groups|", {
 #   population_macro = 2000 + 2000 = 4000
 #   bhd_macro = 4 + 6 + 10 = 20
 #   bhd_micro = 20 * 400 / 4000 = 2
-testthat::test_that("results correct |downscale_bhd|different_age_groups_by_sex|", {
+testthat::test_that("results the same |downscale_bhd|different_age_groups_by_sex|", {
 
   testthat::expect_equal(
     object =
@@ -88,7 +88,7 @@ testthat::test_that("results correct |downscale_bhd|different_age_groups_by_sex|
 # Without sex, the default "unspecified" is used.
 # Hand calculation, e.g. age group 0:
 #   bhd_micro = 100 * 2000 / 200000 = 1
-testthat::test_that("results correct |downscale_bhd|without_sex|", {
+testthat::test_that("results the same |downscale_bhd|without_sex|", {
 
   testthat::expect_equal(
     object =
@@ -114,7 +114,7 @@ testthat::test_that("results correct |downscale_bhd|without_sex|", {
 #   population_micro = 50 + 150 = 200
 #   population_macro = 1000 + 3000 = 4000
 #   bhd_micro = 10 * 200 / 4000 = 0.5
-testthat::test_that("results correct |downscale_bhd|geo_id_micro|", {
+testthat::test_that("results the same |downscale_bhd|geo_id_micro|", {
 
   testthat::expect_equal(
     object =
@@ -144,7 +144,7 @@ testthat::test_that("results correct |downscale_bhd|geo_id_micro|", {
 # A micro unit can be entered for only one of the sexes of the macro level.
 # Only rows of that sex are returned (no empty rows for the other sex).
 # Same hand calculation as above, female only
-testthat::test_that("results correct |downscale_bhd|micro_unit_one_sex|", {
+testthat::test_that("results the same |downscale_bhd|micro_unit_one_sex|", {
 
   testthat::expect_equal(
     object =
@@ -169,7 +169,7 @@ testthat::test_that("results correct |downscale_bhd|micro_unit_one_sex|", {
 
 # If the micro units cover the whole macro unit, the downscaled baseline
 # health data have to add up to the baseline health data of the macro unit
-testthat::test_that("results correct |downscale_bhd|micro_units_add_up_to_macro_unit|", {
+testthat::test_that("results the same |downscale_bhd|micro_units_add_up_to_macro_unit|", {
 
   bhd_macro <- c(100, 1500, 7000)
 
@@ -424,7 +424,7 @@ testthat::test_that("results the same |downscale_bhd|without_health_outcome|", {
 # multiplied by the population of the canton (by sex and common age group),
 # and, as the cantons cover the whole country, they have to add up to the
 # deaths of Switzerland
-testthat::test_that("results correct |downscale_bhd|real_data|", {
+testthat::test_that("results the same |downscale_bhd|real_data|", {
 
   data <-
     readRDS(testthat::test_path("testdata", "eurostat_ch_cantons_2023.rds")) |>
