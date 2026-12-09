@@ -579,8 +579,8 @@ downscale_bhd <- function(
       by = c("sex", "age_group"))
 
     ## Downscale ####
-    # Each micro unit gets the bhd of the macro unit in proportion to its
-    # population. Several micro units share the same macro row
+    # The rate of the macro unit is applied to the population of each micro
+    # unit. Several micro units share the same macro row
     dplyr::inner_join(
       pop_micro_table,
       macro_table,
