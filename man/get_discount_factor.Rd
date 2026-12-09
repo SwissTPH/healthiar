@@ -7,7 +7,8 @@
 get_discount_factor(discount_rate, n_years, discount_shape = "exponential")
 }
 \arguments{
-\item{discount_rate}{\code{Numeric value} showing the discount rate for future years.}
+\item{discount_rate}{\code{Numeric value} showing the discount rate for
+future years.}
 
 \item{n_years}{\code{Numeric value} or \code{numeric vector} specifying the number of years
 elapsed for which the discount factor is to be calculated. One factor is
@@ -16,7 +17,10 @@ returned per entered value. The year 0, i.e. the present, gets a factor of 1
 in \code{monetize()}, which is the time horizon: \code{monetize()} calls this
 function with each single year from 0 to that horizon.}
 
-\item{discount_shape}{\code{String} referring to the assumed equation for the discount factor. By default: \code{"exponential"}. Otherwise: \code{"hyperbolic_harvey_1986"} or \code{"hyperbolic_mazur_1987"}.}
+\item{discount_shape}{\code{String} referring to the assumed equation for
+the discount factor.
+By default: \code{"exponential"}. Otherwise: \code{"hyperbolic_harvey_1986"}
+or \code{"hyperbolic_mazur_1987"}.}
 }
 \value{
 This function returns the \code{numeric} discount factor(s),
