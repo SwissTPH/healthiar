@@ -395,7 +395,8 @@ downscale_bhd <- function(
     dplyr::n_distinct() > 1
 
   if (is_different_start_age_pop) {
-    stop("The population must start at the same age in all sexes and micro units.",
+    stop(paste0("population_macro and population_micro must start at the same ",
+                "age (in all sexes and micro units)."),
          call. = FALSE)
   }
 

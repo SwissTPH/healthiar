@@ -691,7 +691,8 @@ testthat::test_that("error if youngest age group differs|downscale_bhd", {
         bhd_macro = c(100, 1500, 7000),
         age_group_micro = c(5, 15, 65), # starts at 5 instead of 0
         population_micro = c(2000, 6000, 3000)),
-    regexp = "The population must start at the same age in all sexes and micro units."
+    regexp = "population_macro and population_micro must start at the same age (in all sexes and micro units).",
+    fixed = TRUE
   )
 })
 
