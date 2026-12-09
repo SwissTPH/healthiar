@@ -593,7 +593,7 @@ downscale_bhd <- function(
         bhd_rate_macro = bhd_macro / population_macro,
         # Applied to the population of the micro unit
         bhd_micro = bhd_rate_macro * population_micro) |>
-      # Add lables
+      # Add labels
       dplyr::left_join(common_age_group_labels, by = "age_group")
   }
 
