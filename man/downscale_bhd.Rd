@@ -102,49 +102,24 @@ applies to all elements (e.g. the default
 
 \strong{Different age groups}
 
-\code{population_macro}, \code{bhd_macro} and \code{population_micro} can be
-entered with different age groups. Before the calculation, all three are
-aggregated to the finest age groups that are common to all of them.
-For example, age groups starting at c(0, 15, 65) and c(0, 10, 20, 65)
-result in age groups starting at c(0, 65). If several health outcomes are
-entered, the common age groups (and the age range) are determined for each
-health outcome separately.
-
-The population of the macro and the micro units has to start at the same
-age. The baseline health data can start at a higher age, e.g. if they are
-only available for adults, but this age has to be the start of an age
-group of the population. The younger age groups of the population are
-then not used (with a warning).
+The three data sets can be entered with different age groups, which are
+aggregated to the age groups common to all of them, e.g. c(0, 15, 65) and
+c(0, 10, 20, 65) result in c(0, 65). The baseline health data can start
+at a higher age than the population (e.g. only adults); the younger
+population is then not used.
 
 \strong{Methodology}
 
-The baseline health data of the micro units are obtained by applying the
-age- (and sex-) specific health rates (i.e. cases per inhabitant) at the
-macro level to the age- (and sex-) specific population of the micro units:
+The age- (and sex-) specific rates of the macro unit are applied to the
+population of the micro units
+\insertCite{Kheirbek2013_aqah}{healthiar}:
 
 \deqn{bhd_{micro,i} = \frac{bhd_{macro,i}}{population_{macro,i}} \times population_{micro,i}}
 
-where \eqn{i} is the age group (and sex).
-
-The approach can be used when baseline health data are not available at
-the micro level of the assessment. It assumes that the age- (and sex-)
-specific rates are the same in the micro units as in the corresponding
-macro unit. Local differences in the rates (e.g. due to socio-economic
-factors) are not reflected. This can lead to an over- or underestimation
-of the baseline health data in single micro units
-\insertCite{Kheirbek2013_aqah}{healthiar}.
-The approach is therefore more suitable to estimate the health impacts of
-all micro units together than to compare single micro units. Whenever
-baseline health data are available at the micro level, they should be
-preferred.
-
-The function returns point estimates without uncertainty. In micro units
-with a small population, the actual number of cases can differ
-considerably from the downscaled value due to random variation.
-
-Each micro unit is calculated separately. Therefore, the micro units are
-not required to cover the whole macro unit, i.e. their baseline health
-data do not need to add up to \code{bhd_macro}.
+where \eqn{i} is the age group (and sex). The approach assumes that these
+rates are the same in the micro units as in the macro unit. The results
+are therefore more suitable to estimate the health impacts of all micro
+units together than to compare single micro units.
 
 Detailed information about the methodology (including equations)
 is available in the package vignette.
