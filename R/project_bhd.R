@@ -9,7 +9,7 @@
 # ARGUMENTS ####################################################################
 #' @param bhd \code{Numeric vector} referring to the observed baseline health
 #' data as number of cases (e.g. deaths) by year (and age group, sex and
-#' outcome).
+#' health outcome).
 #' To be entered together with \code{population_observed}, as an alternative to
 #' \code{bhd_rate} and \code{bhd_rate_metric}.
 #' @param population_observed \code{Numeric vector} referring to the population of the
@@ -28,8 +28,8 @@
 #' \code{bhd} and \code{population_observed}.
 #' @param bhd_rate_metric \code{String} or \code{string vector} specifying the
 #' metric of \code{bhd_rate}, e.g. "cases_per_100k_inhab".
-#' @param age_group,sex,outcome \code{String vector} (optional) specifying the
-#' age group, sex and health outcome of each observation, respectively. A
+#' @param age_group,sex,health_outcome \code{String vector} (optional) specifying the
+#' age group, sex and health health_outcome of each observation, respectively. A
 #' separate trend is fitted for each combination of them. Default: "all",
 #' i.e. no stratification.
 #' @param year \code{Numeric vector} referring to the year of each observation.
@@ -50,7 +50,7 @@
 #'
 #' \strong{Methodology}
 #'
-#' For each combination of age group, sex and outcome, a time trend is fitted
+#' For each combination of age group, sex and health_outcome, a time trend is fitted
 #' to the observed years (excluding \code{excluded_years}) and used to obtain
 #' the rates of \code{projection_years}. Three shapes of the time trend are
 #' available:
@@ -112,7 +112,7 @@
 #' This function returns a \code{list} containing:
 #'
 #' 1) \code{bhd_main} (\code{tibble}) containing the observed and the projected
-#' rates (column \code{type}) by outcome, sex, age group and year, with the
+#' rates (column \code{type}) by health_outcome, sex, age group and year, with the
 #' columns \code{bhd_rate}, \code{bhd_rate_lower}, \code{bhd_rate_upper}
 #' (95\% confidence interval of the projected rates), \code{bhd_rate_metric}
 #' and \code{is_year_included_in_model}. If \code{bhd} and
@@ -158,7 +158,7 @@ project_bhd <-
     bhd = NULL,
     population_observed = NULL, population_projected = NULL,
     bhd_rate = NULL, bhd_rate_metric = NULL,
-    age_group = "all", sex = "all", outcome = "all",
+    age_group = "all", sex = "all", health_outcome = "all",
     year, projection_years,
     excluded_years = NULL,
     trend_shape = "linear",
@@ -286,13 +286,13 @@ project_bhd <-
     # bhd_rate_metric excluded: usually one value for all observations
     observation_vars <-
       intersect(
-        c("year", "age_group", "sex", "outcome",
+        c("year", "age_group", "sex", "health_outcome",
           "bhd", "population_observed", "bhd_rate"),
         available_vars)
 
     # The optional arguments can also have one single value, which then
     # applies to all observations (e.g. the default age_group = "all")
-    optional_observation_vars <- c("age_group", "sex", "outcome")
+    optional_observation_vars <- c("age_group", "sex", "health_outcome")
 
     observation_lengths <-
       purrr::map_int(input_args_value[observation_vars], length)
@@ -364,11 +364,11 @@ project_bhd <-
     observed <- tibble::tibble(
       # Compile some of the input data in one tibble
       # tibble and not data frame to remove columns where the value is NULL
-      # (age_group, sex and outcome are always present, "all" if not entered)
+      # (age_group, sex and health_outcome are always present, "all" if not entered)
       year = year,
       age_group = age_group,
       sex = sex,
-      outcome = outcome,
+      health_outcome = health_outcome,
       bhd = bhd,
       population = population_observed,
       bhd_rate = bhd_rate,
@@ -397,7 +397,7 @@ project_bhd <-
 
     ## error_if_population_projected_wrong_length
     # One value per combination of age group and sex (the population does not
-    # depend on the outcome) and projection year: the combinations in the order
+    # depend on the health_outcome) and projection year: the combinations in the order
     # of their first appearance in the observed data and, within each
     # combination, the projection years in ascending order
     if (!is.null(population_projected)) {
@@ -438,7 +438,7 @@ project_bhd <-
     # This variable will be used often below
     # Using intersect() to ignore variables that are not present
     grouping_variables <- intersect(
-      c("outcome", "sex", "age_group"),
+      c("health_outcome", "sex", "age_group"),
       colnames(training_data)
       )
 
@@ -454,11 +454,11 @@ project_bhd <-
     if (any(n_metrics_by_group$n_metrics > 1)) {
       stop(
         paste0("bhd_rate_metric must be the same for all years of the same ",
-               "outcome, sex and age group."),
+               "health outcome, sex and age group."),
         call. = FALSE)
     }
 
-    # Labels of the groups (e.g. "outcome = all, sex = all, age_group = 0-64")
+    # Labels of the groups (e.g. "health_outcome = all, sex = all, age_group = 0-64")
     # to name them in the warnings below
     label_groups <- function(df){
       apply(df[, grouping_variables, drop = FALSE], 1,
@@ -479,7 +479,7 @@ project_bhd <-
 
     if (nrow(duplicated_years) > 0) {
       stop(
-        paste0("Each year must appear only once for each outcome, sex and ",
+        paste0("Each year must appear only once for each health outcome, sex and ",
                "age group. Duplicated years for: ",
                paste0(label_groups(duplicated_years), " (",
                       duplicated_years$years, ")", collapse = "; "),
@@ -563,7 +563,7 @@ project_bhd <-
 
     # FIT TRENDS ####
 
-    # One model per combination of outcome, sex and age group
+    # One model per combination of health_outcome, sex and age group
     models <- training_data |>
       # Create nested tibble
       tidyr::nest(
@@ -787,7 +787,7 @@ project_bhd <-
 
     # Cases of the projected years: projected rate (per 100 000 inhabitants)
     # multiplied by the projected population. The same population is used for
-    # all outcomes ("many-to-one"). The uncertainty of the population
+    # all health outcomes ("many-to-one"). The uncertainty of the population
     # projection is not included in the confidence interval
     if (!is.null(population_projected)) {
       projections <-
@@ -834,7 +834,7 @@ project_bhd <-
       # Age groups in the order of the input, because text such as "5-14"
       # would otherwise be sorted after "15-64". The type of age_group is kept
       dplyr::arrange(
-        outcome, sex,
+        health_outcome, sex,
         match(age_group, unique(observed$age_group)),
         year)
 

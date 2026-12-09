@@ -2288,7 +2288,7 @@ To estimate the baseline health data (e.g. deaths) of years for which no data ar
 
 ### Methods
 
-The *healthiar* function `project_bhd()` fits a time trend to the rates of the observed years (e.g. deaths per 100 000 inhabitants) and continues it into the projected years. A separate trend is fitted for each age group, sex and outcome. Rates are projected instead of cases, because the number of cases also changes with the size and the age structure of the population.
+The *healthiar* function `project_bhd()` fits a time trend to the rates of the observed years (e.g. deaths per 100 000 inhabitants) and continues it into the projected years. A separate trend is fitted for each age group, sex and health outcome. Rates are projected instead of cases, because the number of cases also changes with the size and the age structure of the population.
 
 Three shapes of the time trend are available (argument `trend_shape`):
 
