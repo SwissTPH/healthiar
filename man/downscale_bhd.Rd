@@ -6,50 +6,45 @@
 \usage{
 downscale_bhd(
   age_group_pop_macro,
-  sex_pop_macro = "all",
+  sex_pop_macro = "unspecified",
   population_macro,
   age_group_bhd_macro,
-  sex_bhd_macro = "all",
+  sex_bhd_macro = "unspecified",
   bhd_macro,
-  outcome = "all",
+  health_outcome = "unspecified",
   age_group_micro,
-  sex_micro = "all",
+  sex_micro = "unspecified",
   population_micro,
-  geo_id_micro = "a"
+  geo_id_micro = "unspecified"
 )
 }
 \arguments{
 \item{age_group_pop_macro, age_group_bhd_macro, age_group_micro}{\code{Numeric vector} referring to the first years of the age groups of
 \code{population_macro}, \code{bhd_macro} and \code{population_micro},
-respectively. E.g. c(0, 20, 40, 60) means [0, 20), [20, 40), [40, 60), [60, ).
-The three data sets can have different age groups (see Details).}
+respectively. The three data sets can have different age groups
+(see Details).}
 
-\item{sex_pop_macro, sex_bhd_macro, sex_micro}{\code{Character vector} referring to the sex of
+\item{sex_pop_macro, sex_bhd_macro, sex_micro}{\code{String vector} referring to the sex of
 \code{population_macro}, \code{bhd_macro} and \code{population_micro},
-respectively. E.g. c("female", "female", "male", "male").
-Default: "all", i.e. no stratification by sex. If entered, all three
-have to be entered. \emph{Optional arguments.}}
+respectively. Default: "unspecified", i.e. no stratification by sex.
+If entered, all three have to be entered. \emph{Optional arguments.}}
 
-\item{population_macro}{\code{Numeric vector} referring to the population
-at macro level by age group (and sex).}
+\item{population_macro, population_micro}{\code{Numeric vector} referring to
+the population at macro level and micro level, respectively,
+by age group (and optionally by sex).}
 
 \item{bhd_macro}{\code{Numeric vector} referring to the baseline health data
-(e.g. deaths) at macro level by age group (and sex).}
+(e.g. deaths) at macro level by age group (and optionally by sex).}
 
-\item{outcome}{\code{String vector} specifying the health outcome of each
-value of \code{bhd_macro}, e.g.
-c("deaths", "deaths", "hospital_admissions", "hospital_admissions").
-It enables the downscaling of several health outcomes at once with the
-same population data. Default: "all", i.e. one single health outcome.
-\emph{Optional argument.}}
-
-\item{population_micro}{\code{Numeric vector} referring to the population
-of the micro units by age group (and sex).}
+\item{health_outcome}{\code{String vector} specifying the health outcome of each
+value of \code{bhd_macro}. It enables the downscaling of several health
+outcomes at once with the same population data. Default: "unspecified",
+i.e. one single health outcome. \emph{Optional argument.}}
 
 \item{geo_id_micro}{\code{Numeric vector} or \code{string vector} specifying
 the unique ID codes of each micro unit (one value per element of
-\code{population_micro}). Default: "a", i.e. one single micro unit.
-\emph{Optional argument.}}
+\code{population_micro}). Default: "unspecified", i.e. one single micro
+unit. \emph{Optional argument.}}
 }
 \value{
 This function returns a \code{tibble} containing the columns:
@@ -58,90 +53,88 @@ This function returns a \code{tibble} containing the columns:
  population of the micro units by (common) age group (and sex)
  \item \code{bhd_for_attribute} (\code{numeric}) containing the downscaled
  baseline health data of the micro units by (common) age group (and sex)
- \item \code{pop_ratio} (\code{numeric}) containing the ratio
- \code{population_micro / population_macro}
+ \item \code{bhd_rate_macro} (\code{numeric}) containing the rate
+ \code{bhd_macro / population_macro} applied to the micro units
  \item and more columns containing input data or results, e.g.
- \code{outcome}, \code{geo_id_micro} and \code{age_group_range}
+ \code{health_outcome}, \code{geo_id_micro} and \code{age_group_range}
 }
 }
 \description{
 This function estimates the baseline health data (e.g. deaths) of one or
 more small geographic units (micro level, e.g. municipalities) based on the
-baseline health data and the population of a larger geographic unit
-(macro level, e.g. region or country) and the population of the micro units.
+baseline health data of a larger geographic unit
+(macro level, e.g. region or country) and
+the population of the macro and micro units.
 }
 \details{
-\strong{Methodology}
+\strong{Structure of the input data}
 
-The baseline health data of the micro unit are obtained by applying the
-age- and sex-specific rates of the macro level to the population of the
-micro unit, i.e. for each age group and sex:
-
-\deqn{bhd_{micro} = bhd_{macro} \times \frac{population_{micro}}{population_{macro}}}
-
-This approach is used when baseline health data are not available at the
-level of the assessment, e.g. to apply city-level age-specific mortality
-rates to the population of grid cells \insertCite{Iungman2023_tl}{healthiar}.
-
-\strong{Assumption}
-
-The approach assumes that the age- (and sex-) specific rates are the same
-in the micro units as in the macro unit. Differences between the micro
-units only come from the age (and sex) structure of their population.
-Local differences in the rates (e.g. due to socio-economic factors) are not
-reflected. This can lead to an over- or underestimation of the baseline
-health data (and consequently of the attributable health impacts) in
-single micro units.
-
-These local differences can be large. In New York City, for instance, the
-rates of emergency department visits for asthma varied four-fold between
-counties but twenty-fold between neighbourhoods
-\insertCite{Kheirbek2013_aqah}{healthiar}. When the county rates were
-applied to the neighbourhoods, the attributable health impacts of the whole
-city hardly changed, but the differences between neighbourhoods, e.g. by
-poverty level, were not captured \insertCite{Kheirbek2013_aqah}{healthiar}.
-Downscaled baseline health data are therefore more suitable to estimate the
-health impacts of all micro units together than to compare single micro
-units, e.g. in analyses of social inequalities. Whenever baseline health
-data are available at the micro level, they should be preferred.
-
-The function returns point estimates without uncertainty. In micro units
-with a small population, the actual number of cases can differ
-considerably from the downscaled value due to random variation.
+Each of the three data sets (population and baseline health data at macro
+level, population at micro level) is entered as vectors of the same
+length. The elements at the same position belong together, like the rows
+of a table. Therefore, values of age group, sex, health outcome and micro
+unit are repeated as needed. For example, the population at macro level
+for the age groups [0, 65) and [65, ) and both sexes is entered as:
+\preformatted{
+age_group_pop_macro = c(0, 65, 0, 65)
+sex_pop_macro = c("female", "female", "male", "male")
+population_macro = c(400000, 150000, 400000, 100000)
+}
+Optional arguments can also be entered as one single value, which then
+applies to all elements (e.g. the default
+\code{sex_pop_macro = "unspecified"}).
 
 \strong{Different age groups}
 
 \code{population_macro}, \code{bhd_macro} and \code{population_micro} can be
 entered with different age groups. Before the calculation, all three are
-aggregated to the finest age groups that are common to all of them, i.e.
-the age groups whose limits are present in all input data. E.g. age groups
-starting at c(0, 15, 65) and c(0, 10, 20, 65) result in age groups starting
-at c(0, 65).
+aggregated to the finest age groups that are common to all of them.
+For example, age groups starting at c(0, 15, 65) and c(0, 10, 20, 65)
+result in age groups starting at c(0, 65). If several health outcomes are
+entered, the common age groups (and the age range) are determined for each
+health outcome separately.
 
-The baseline health data can start at a higher age than the population,
-e.g. if they are only available for adults. The younger age groups of the
-population are then not used (with a warning). This requires that the
-youngest age of the baseline health data is the start of an age group of
-the population. The population of the macro and the micro units has to
-start at the same age, and it cannot start at a higher age than the
-baseline health data.
+The population of the macro and the micro units has to start at the same
+age. The baseline health data can start at a higher age, e.g. if they are
+only available for adults, but this age has to be the start of an age
+group of the population. The younger age groups of the population are
+then not used (with a warning).
 
-If several outcomes are entered, the common age groups (and the age range)
-are determined for each outcome separately. The age groups of one outcome
-therefore do not make the age groups of another one coarser.
+\strong{Methodology}
 
-\strong{Several micro units}
+The baseline health data of the micro units are obtained by applying the
+age- (and sex-) specific health rates (i.e. cases per inhabitant) at the
+macro level to the age- (and sex-) specific population of the micro units:
 
-Several micro units can be entered at once with \code{geo_id_micro}.
-The micro units are not required to cover the whole macro unit, i.e.
-the baseline health data of the micro units do not need to add up to
-\code{bhd_macro}.
+\deqn{bhd_{micro,i} = \frac{bhd_{macro,i}}{population_{macro,i}} \times population_{micro,i}}
+
+where \eqn{i} is the age group (and sex).
+
+The approach can be used when baseline health data are not available at
+the micro level of the assessment. It assumes that the age- (and sex-)
+specific rates are the same in the micro units as in the corresponding
+macro unit. Local differences in the rates (e.g. due to socio-economic
+factors) are not reflected. This can lead to an over- or underestimation
+of the baseline health data in single micro units
+\insertCite{Kheirbek2013_aqah}{healthiar}.
+The approach is therefore more suitable to estimate the health impacts of
+all micro units together than to compare single micro units. Whenever
+baseline health data are available at the micro level, they should be
+preferred.
+
+The function returns point estimates without uncertainty. In micro units
+with a small population, the actual number of cases can differ
+considerably from the downscaled value due to random variation.
+
+Each micro unit is calculated separately. Therefore, the micro units are
+not required to cover the whole macro unit, i.e. their baseline health
+data do not need to add up to \code{bhd_macro}.
 
 Detailed information about the methodology (including equations)
 is available in the package vignette.
 More specifically, see chapters:
 \itemize{
- \item \href{https://swisstph.github.io/healthiar/articles/intro_to_healthiar.html#downscaling}{Downscaling}}
+ \item \href{https://swisstph.github.io/healthiar/articles/intro_to_healthiar.html#downscaling-of-baseline-health-data}{Downscaling}}
 }
 \examples{
 # Goal: Downscale deaths from a region to a municipality
@@ -177,12 +170,12 @@ results <- downscale_bhd(
   population_macro = c(200000, 600000, 150000),
   age_group_bhd_macro = c(0, 15, 65, 0, 65),
   bhd_macro = c(100, 1500, 7000, 3000, 9000),
-  outcome = c("deaths", "deaths", "deaths",
-              "hospital_admissions", "hospital_admissions"),
+  health_outcome = c("deaths", "deaths", "deaths",
+                     "hospital_admissions", "hospital_admissions"),
   age_group_micro = c(0, 15, 65),
   population_micro = c(2000, 7000, 1000)
 )
-results[, c("outcome", "age_group_range", "bhd_for_attribute")]
+results[, c("health_outcome", "age_group_range", "bhd_for_attribute")]
 
 
 }
@@ -196,5 +189,5 @@ results[, c("outcome", "age_group_range", "bhd_for_attribute")]
 }
 }
 \author{
-Gianni Ardielli
+Gianni Ardielli, Adrian Aebi & Alberto Castro
 }
