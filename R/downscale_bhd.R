@@ -546,7 +546,20 @@ downscale_bhd <- function(
         is_in_all_combinations =
           n_combinations_by_age_group == n_combinations) |>
       dplyr::filter(is_in_all_combinations) |>
-      dplyr::pull(age_group)
+      dplyr::pull(age_group) |>
+      # Sorted for findInterval() and lead() below
+      sort()
+
+    # Labels of the common age groups, e.g. c(0, 15, 65) → "0-14", "15-64", "65+"
+    common_age_group_labels <- tibble::tibble(
+      age_group = common_age_group,
+      age_group_first = as.integer(common_age_group),
+      # The next age group minus 1 (NA for the last age group)
+      age_group_last = as.integer(dplyr::lead(common_age_group) - 1),
+      age_group_range = dplyr::if_else(
+        is.na(age_group_last),
+        paste0(age_group_first, "+"),
+        paste0(age_group_first, "-", age_group_last)))
 
     ## Sum population and bhd within each common age group ####
     pop_macro_table <-
@@ -573,27 +586,20 @@ downscale_bhd <- function(
       dplyr::arrange(geo_id_micro, sex, age_group) |>
       dplyr::mutate(
         pop_ratio = population_micro / population_macro,
-        bhd_micro = bhd_macro * pop_ratio)
+        bhd_micro = bhd_macro * pop_ratio) |>
+      # Add lables
+      dplyr::left_join(common_age_group_labels, by = "age_group")
   }
 
   # Use downscale_one_health_outcome() across all health outcomes
   downscaled_bhd <-
+    # All results in one data frame
     purrr::map(
       unique(macro_input_bhd$health_outcome),
       downscale_one_health_outcome) |>
     dplyr::bind_rows() |>
+    # Put column health_outcome first
     dplyr::relocate(health_outcome) |>
-    ## Labels of the age groups ####
-    # e.g. age groups c(0, 15, 65) → "0-14", "15-64", "65+"
-    dplyr::mutate(
-      .by = c(health_outcome, geo_id_micro, sex),
-      age_group_first = as.integer(age_group),
-      # The next age group minus 1 (NA for the last age group)
-      age_group_last = as.integer(dplyr::lead(age_group) - 1),
-      age_group_range = dplyr::if_else(
-        is.na(age_group_last),
-        paste0(age_group_first, "+"),
-        paste0(age_group_first, "-", age_group_last))) |>
     # Copy columns to indicate which ones are to be used in attribute_... functions
     # (as in prepare_lifetable())
     dplyr::mutate(
