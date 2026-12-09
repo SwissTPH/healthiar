@@ -2310,9 +2310,11 @@ The population of the macro and the micro units has to start at the same age. Th
 
 Several micro units can be downscaled at once with the argument `geo_id_micro` and several health outcomes (e.g. deaths and hospital admissions) with the argument `health_outcome`. The micro units are not required to cover the whole macro unit.
 
+Further sub-groups (e.g. several years or regions) can be downscaled at once with the arguments `info_pop_macro`, `info_bhd_macro` and `info_micro`. The micro data of each sub-group then get the rates of the macro data of the same sub-group, e.g. the population of a municipality in 2023 gets the rates of the region in 2023. Either all three arguments or none of them have to be entered, in the same way (e.g. all as data frames with a column `year`), because the macro and micro data are matched by these columns. As in `attribute_health()`, the columns get the prefix `info_` in the output (e.g. `info_year`). The arguments can also be entered as vectors, which result in one single column `info`.
+
 The output columns `population_for_attribute` and `bhd_for_attribute` of `downscale_bhd()` can be entered in the arguments `population` and `bhd_central` of *healthiar* functions such as `attribute_health()`, together with the columns `geo_id_micro`, `sex` and `age_group_range`.
 
-### Example
+### Example 1: several micro units
 
 In the example below, we downscale the deaths of a region to two of its municipalities. The population is available by sex in three age groups (0-14, 15-64 and 65+ years), whereas the deaths are only available by sex in two age groups (0-64 and 65+ years).
 
@@ -2344,6 +2346,39 @@ The population and the downscaled deaths of the municipalities by sex and (commo
 ```{r}
 knitr::kable(
   as.data.frame(results[, c("geo_id_micro", "sex", "age_group_range",
+                            "population_for_attribute", "bhd_for_attribute")]))
+```
+
+### Example 2: several years
+
+In the example below, we downscale the deaths of a region to one of its municipalities for two years at once. The years are entered as `info`, so that the population of the municipality in each year gets the rates of the region in the same year. No loop over the years is needed.
+
+#### Function call
+
+```{r}
+results <- healthiar::downscale_bhd(
+  # Population of the region
+  age_group_pop_macro = c(0, 65, 0, 65),
+  population_macro = c(800000, 200000, 790000, 210000),
+  info_pop_macro = data.frame(year = c(2022, 2022, 2023, 2023)),
+  # Deaths of the region
+  age_group_bhd_macro = c(0, 65, 0, 65),
+  bhd_macro = c(900, 8000, 880, 8600),
+  info_bhd_macro = data.frame(year = c(2022, 2022, 2023, 2023)),
+  # Population of the municipality
+  age_group_micro = c(0, 65, 0, 65),
+  population_micro = c(12000, 3000, 11800, 3200),
+  info_micro = data.frame(year = c(2022, 2022, 2023, 2023))
+)
+```
+
+#### Main results
+
+The population and the downscaled deaths of the municipality by year and (common) age group:
+
+```{r}
+knitr::kable(
+  as.data.frame(results[, c("info_year", "age_group_range",
                             "population_for_attribute", "bhd_for_attribute")]))
 ```
 

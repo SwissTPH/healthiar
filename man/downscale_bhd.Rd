@@ -15,7 +15,10 @@ downscale_bhd(
   age_group_micro,
   sex_micro = "unspecified",
   population_micro,
-  geo_id_micro = "unspecified"
+  geo_id_micro = "unspecified",
+  info_pop_macro = NULL,
+  info_bhd_macro = NULL,
+  info_micro = NULL
 )
 }
 \arguments{
@@ -45,6 +48,18 @@ i.e. one single health outcome. \emph{Optional argument.}}
 the unique ID codes of each micro unit (one value per element of
 \code{population_micro}). Default: "unspecified", i.e. one single micro
 unit. \emph{Optional argument.}}
+
+\item{info_pop_macro, info_bhd_macro, info_micro}{\code{Vector} or
+\code{data frame} providing information about \code{population_macro},
+\code{bhd_macro} and \code{population_micro}, respectively
+(one value or row per element, or one single value or row for all).
+Different values define sub-groups (e.g. years or regions), which are
+downscaled separately: the micro data of each sub-group get the rates of
+the macro data of the same sub-group. As in \code{\link{attribute_health}},
+the columns get the prefix \code{info_}. Either all three or none of them
+have to be entered, in the same way (all as vectors or all as data frames
+with the same columns, e.g. \code{year}), because the macro and micro data are
+matched by these columns. \emph{Optional arguments.}}
 }
 \value{
 This function returns a \code{tibble} containing the columns:

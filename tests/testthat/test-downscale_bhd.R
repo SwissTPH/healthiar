@@ -215,6 +215,34 @@ testthat::test_that("results correct |downscale_bhd|health_outcome_starts_later|
   )
 })
 
+# Curtin & Klein (1995), as above, for two years entered as info: 2020 with
+# the data of Table A and 2021 with twice the deaths at macro level.
+# The population of community B is entered for two micro units (a and b),
+# so the micro data have more rows (12) than the macro data (6) and both
+# micro units share the macro rows of the same year.
+# Each year has to be downscaled with its own rates, so the expected deaths
+# of Table IV for 2020 (120, 120 and 60) and twice them for 2021, in each
+# micro unit
+testthat::test_that("results correct |downscale_bhd|info|", {
+
+  testthat::expect_equal(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = rep(c(0, 35, 65), times = 2),
+        population_macro = rep(c(10000, 30000, 60000), times = 2),
+        info_pop_macro = rep(c(2020, 2021), each = 3),
+        age_group_bhd_macro = rep(c(0, 35, 65), times = 2),
+        bhd_macro = c(200, 1200, 3600, 400, 2400, 7200),
+        info_bhd_macro = rep(c(2020, 2021), each = 3),
+        age_group_micro = rep(c(0, 35, 65), times = 4),
+        population_micro = rep(c(6000, 3000, 1000), times = 4),
+        geo_id_micro = rep(c("a", "b"), each = 3, times = 2),
+        info_micro = rep(c(2020, 2021), each = 6))$bhd_micro,
+    expected = c(120, 120, 60, 120, 120, 60, # 2020: a, b
+                 240, 240, 120, 240, 240, 120) # 2021: a, b
+  )
+})
+
 # sex, geo_id_micro and health_outcome entered as factors with a level that
 # does not occur in the data have to give the same result as entered as text,
 # and the unused level of geo_id_micro must not appear in the output
@@ -490,6 +518,42 @@ testthat::test_that("error if sex categories of micro do not match|downscale_bhd
         age_group_micro = 0,
         population_micro = 100), # sex_micro missing, i.e. "unspecified"
     regexp = "sex_micro must only contain categories of sex_pop_macro"
+  )
+})
+
+testthat::test_that("error if info columns do not match|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = 0,
+        population_macro = 1000,
+        info_pop_macro = data.frame(year = 2020),
+        age_group_bhd_macro = 0,
+        bhd_macro = 10,
+        info_bhd_macro = data.frame(year = 2020),
+        age_group_micro = 0,
+        population_micro = 100,
+        info_micro = data.frame(region = "a")), # region instead of year
+    regexp = "info_pop_macro, info_bhd_macro and info_micro must have the same columns."
+  )
+})
+
+testthat::test_that("error if info values of micro not in macro|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = 0,
+        population_macro = 1000,
+        info_pop_macro = data.frame(year = 2020),
+        age_group_bhd_macro = 0,
+        bhd_macro = 10,
+        info_bhd_macro = data.frame(year = 2020),
+        age_group_micro = 0,
+        population_micro = 100,
+        info_micro = data.frame(year = 2021)), # 2021 not in macro
+    regexp = "The values of info_micro must also be in info_pop_macro and info_bhd_macro."
   )
 })
 
