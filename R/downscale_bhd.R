@@ -112,8 +112,8 @@
 #'  population of the micro units by (common) age group (and sex)
 #'  \item \code{bhd_for_attribute} (\code{numeric}) containing the downscaled
 #'  baseline health data of the micro units by (common) age group (and sex)
-#'  \item \code{pop_ratio} (\code{numeric}) containing the ratio
-#'  \code{population_micro / population_macro}
+#'  \item \code{bhd_rate_macro} (\code{numeric}) containing the rate
+#'  \code{bhd_macro / population_macro} applied to the micro units
 #'  \item and more columns containing input data or results, e.g.
 #'  \code{health_outcome}, \code{geo_id_micro} and \code{age_group_range}
 #' }
@@ -281,7 +281,7 @@ downscale_bhd <- function(
 
   ## error_if_not_greater_than_min
   # population_macro must be > 0 (zero is not accepted)
-  # because it is the denominator of pop_ratio
+  # because it is the denominator of bhd_rate_macro
   validate_args(
     args = input_args_value,
     arg_names = "population_macro",
@@ -547,7 +547,8 @@ downscale_bhd <- function(
           n_combinations_by_age_group == n_combinations) |>
       dplyr::filter(is_in_all_combinations) |>
       dplyr::pull(age_group) |>
-      # Sorted for findInterval() and lead() below
+      # Sorted, because lead() below and findInterval() in
+      # aggregate_to_common_age_group() need ascending ages
       sort()
 
     # Labels of the common age groups, e.g. c(0, 15, 65) → "0-14", "15-64", "65+"
@@ -585,8 +586,10 @@ downscale_bhd <- function(
       by = c("sex", "age_group")) |>
       dplyr::arrange(geo_id_micro, sex, age_group) |>
       dplyr::mutate(
-        pop_ratio = population_micro / population_macro,
-        bhd_micro = bhd_macro * pop_ratio) |>
+        # Rate at macro level (e.g. deaths per inhabitant)
+        bhd_rate_macro = bhd_macro / population_macro,
+        # Applied to the population of the micro unit
+        bhd_micro = bhd_rate_macro * population_micro) |>
       # Add lables
       dplyr::left_join(common_age_group_labels, by = "age_group")
   }
@@ -609,8 +612,11 @@ downscale_bhd <- function(
   ## warning_if_micro_larger_than_macro
   # A micro unit is expected to be part of the macro unit.
   # The only check after the calculation, because it needs the population
-  # aggregated to the common age groups (pop_ratio)
-  if (any(downscaled_bhd$pop_ratio > 1)) {
+  # aggregated to the common age groups
+  is_micro_larger_than_macro <-
+    any(downscaled_bhd$population_micro > downscaled_bhd$population_macro)
+
+  if (is_micro_larger_than_macro) {
     warning(
       paste0("population_micro is larger than population_macro in at least ",
              "one age group. Please check that the micro units are part of ",
