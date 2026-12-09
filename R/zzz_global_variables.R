@@ -16,7 +16,7 @@ utils::globalVariables(unique(c(
 # compile_input: 
 "age_group", "age_start", "exp_length", "geo_id_micro", "max_age", "min_age", "sex", 
 # downscale_bhd: 
-"age_group", "age_group_first", "age_group_last", "bhd_macro", "bhd_micro", "geo_id_micro", "health_outcome", "is_same_sex_categories", "is_split", "n", "pop_ratio", "population_macro", "population_micro", "sex", "start_age", "subgroup", 
+"age_group", "age_group_first", "age_group_last", "bhd_macro", "bhd_micro", "data_set", "geo_id_micro", "health_outcome", "is_in_all_combinations", "is_same_sex_categories", "is_split", "n_combinations", "n_combinations_by_age_group", "pop_ratio", "population_macro", "population_micro", "sex", "start_age", 
 # daly: 
 "impact", "impact_yld", "impact_yll", "population", "population_yld", "population_yll", 
 # get_impact: 
