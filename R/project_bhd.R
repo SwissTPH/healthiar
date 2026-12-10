@@ -272,18 +272,24 @@ project_bhd <-
 
     # The optional arguments can also have one single value, which then
     # applies to all observations (e.g. the default age_group = "unspecified")
-    optional_observation_vars <- c("age_group", "sex", "health_outcome")
+    observation_vars_optional <- c("age_group", "sex", "health_outcome")
 
-    observation_lengths <-
+    # year and bhd and population_observed (or bhd_rate)
+    observation_vars_required <-
+      setdiff(observation_vars, observation_vars_optional)
+
+    # Named vector, e.g. c(year = 8, bhd = 8, age_group = 1)
+    lengths_observation <-
       purrr::map_int(input_args_value[observation_vars], length)
 
-    # Number of observations, given by the arguments that are not optional
+    # Number of observations. Only the required arguments define it, because
+    # the optional ones can also have one single value (e.g. age_group = "unspecified")
     n_observation <-
-      max(observation_lengths[!observation_vars %in% optional_observation_vars])
+      max(lengths_observation[observation_vars_required])
 
     is_valid_length <-
-      observation_lengths == n_observation |
-      (observation_vars %in% optional_observation_vars & observation_lengths == 1)
+      lengths_observation == n_observation |
+      (observation_vars %in% observation_vars_optional & lengths_observation == 1)
 
     if (!all(is_valid_length)) {
       stop(
@@ -291,11 +297,11 @@ project_bhd <-
           "The vectors describing the observed data must have the same ",
           "length. Lengths entered: ",
           paste0(
-            observation_vars, " = ", observation_lengths,
+            observation_vars, " = ", lengths_observation,
             collapse = ", "),
           ". ",
           "The optional arguments (",
-          paste0(optional_observation_vars, collapse = ", "),
+          paste0(observation_vars_optional, collapse = ", "),
           ") can also have one single value."),
         call. = FALSE)
     }
