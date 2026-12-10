@@ -157,34 +157,34 @@ testthat::test_that("results the same |project_bhd|constant|anchored|", {
   )
 })
 
-# With noisy data, the log-linear projection is the fitted trend (with the
-# smearing factor) multiplied by the ratio of the observed to the fitted rate
-# of the last observed year (multiplicative anchoring)
-testthat::test_that("results the same |project_bhd|log_linear|anchoring|", {
+# Study: Fracheboud et al. (2004), Br J Cancer 91(5):861-867,
+# doi:10.1038/sj.bjc.6602075 (same input as the test
+# |log_linear|annual_change|trend_study|).
+# Expected: EAPC, 2.46% (Table 1 of the study).
+# Derivation: EAPC = 100 x (exp(slope) - 1). With anchoring, the projection
+# is the fitted trend multiplied by a constant ratio (the smearing factor
+# cancels out), so each projected rate divided by the one of the year before
+# is exp(slope) = 1 + EAPC / 100 = 1.0246.
+# Tolerance: the EAPC is published with two decimals, i.e. the ratio can
+# differ by up to 0.00005 (relative 5E-5)
+testthat::test_that("results correct |project_bhd|log_linear|anchoring|trend_study|", {
 
-  bhd <- c(820, 815, 830, 825, 840, 835, 870, 860)
-  year <- 2015:2022
+  output <-
+    healthiar::project_bhd(
+      bhd_rate_observed = c(103.1, 108.8, 114.5, 123.5, 127.3, 129.8, 124.0,
+                            125.8, 126.3),
+      bhd_rate_metric_observed = "cases_per_100k_inhab",
+      year_observed = 1989:1997,
+      year_projected = 1998:2000,
+      trend_model = "log_linear")
 
-  # Log-linear trend fitted by hand and multiplied to the last observed rate
-  fit <- stats::lm(log(bhd) ~ year)
-  smear <- mean(exp(stats::residuals(fit)))
-  fitted_2022 <-
-    exp(stats::predict(fit, newdata = data.frame(year = 2022))) * smear
-  expected <-
-    unname(exp(stats::predict(fit, newdata = data.frame(year = 2023:2025))) *
-             smear * bhd[8] / fitted_2022)
+  projected_rate <-
+    output$bhd_main$bhd_rate[output$bhd_main$type == "projected"]
 
   testthat::expect_equal(
-    object =
-      healthiar::project_bhd(
-        bhd_observed = bhd,
-        population_observed = rep(100000, 8),
-        year_observed = year,
-        year_projected = 2023:2025,
-        trend_model = "log_linear")$bhd_main |>
-      dplyr::filter(type == "projected") |>
-      dplyr::pull(bhd_rate),
-    expected = expected
+    object = projected_rate[-1] / projected_rate[-3],
+    expected = c(1.0246, 1.0246),
+    tolerance = 5E-5
   )
 })
 
