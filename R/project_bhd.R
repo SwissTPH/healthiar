@@ -326,14 +326,12 @@ project_bhd <-
     }
 
     # Fitted on cases with a population offset
-    if (trend_model == "quasi_poisson") {
-      if (!has_cases) {
-        stop(
-          paste0(
-            "trend_model = \"quasi_poisson\" can only be used together with bhd and ",
-            "population_observed, not with bhd_rate."),
-          call. = FALSE)
-      }
+    if (trend_model == "quasi_poisson" && !has_cases) {
+      stop(
+        paste0(
+          "trend_model = \"quasi_poisson\" can only be used together with bhd and ",
+          "population_observed, not with bhd_rate."),
+        call. = FALSE)
     }
 
     # COMPILE OBSERVED DATA ####
