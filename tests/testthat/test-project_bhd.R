@@ -80,6 +80,33 @@ testthat::test_that("results correct |project_bhd|linear|anchoring|excess_mortal
   )
 })
 
+# Hand calculation: with "constant", the projected rate is the rate of the last
+# observed year (anchored) or the mean rate of the years used for the fit
+# (not anchored; here without the excluded year 2020):
+#   anchored: 860
+#   not anchored: mean(820, 815, 830, 825, 840, 870, 860) = 837.1429
+testthat::test_that("results the same |project_bhd|constant|", {
+
+  project_constant <- function(is_anchored){
+    output <-
+      healthiar::project_bhd(
+        bhd_rate_observed = c(820, 815, 830, 825, 840, 760, 870, 860),
+        bhd_rate_metric_observed = "cases_per_100k_inhab",
+        year_observed = 2015:2022,
+        year_projected = 2023:2024,
+        years_excluded = 2020,
+        trend_model = "constant",
+        is_anchored = is_anchored)
+    output$bhd_main$bhd_rate[output$bhd_main$type == "projected"]
+  }
+
+  testthat::expect_equal(
+    object = c(project_constant(is_anchored = TRUE),
+               project_constant(is_anchored = FALSE)),
+    expected = c(860, 860, rep(mean(c(820, 815, 830, 825, 840, 870, 860)), 2))
+  )
+})
+
 # With noisy data, the log-linear projection is the fitted trend (with the
 # smearing factor) multiplied by the ratio of the observed to the fitted rate
 # of the last observed year (multiplicative anchoring)
@@ -965,7 +992,7 @@ testthat::test_that("error if trend_model not an option|project_bhd", {
         year_observed = 2015:2022,
         year_projected = 2023:2025,
         trend_model = "quadratic"), # not an option
-    regexp = "trend_model must be one of: linear, log_linear, quasi_poisson."
+    regexp = "trend_model must be one of: constant, linear, log_linear, quasi_poisson."
   )
 })
 

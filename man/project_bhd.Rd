@@ -71,7 +71,9 @@ years that are not used to fit the trend, e.g. years affected by the
 COVID-19 pandemic.}
 
 \item{trend_model}{\code{String} (optional) specifying the model of the time
-trend. Options: "linear" (default; same absolute change per year),
+trend. Options: "constant" (no change; the rate of the last observed year
+or, with \code{is_anchored = FALSE}, the mean rate of the observed years),
+"linear" (default; same absolute change per year),
 "log_linear" (same relative change per year; only for rates above 0),
 "quasi_poisson" (same relative change per year, fitted on the cases; for
 few cases and zeros; only with \code{bhd_observed} and
@@ -119,7 +121,10 @@ years, either on the rates or, assuming a Poisson distribution, on the cases
 
 The trend of the observed years continues in the projected years. The
 further the projected years lie from the observed years, the more uncertain
-the projection is \insertCite{Moller2003_sm}{healthiar}.
+the projection is \insertCite{Moller2003_sm}{healthiar}. With
+\code{trend_model = "constant"}, the rate is assumed not to change, i.e.
+only the population changes; the confidence interval then describes the
+uncertainty of the mean rate of the observed years.
 
 Detailed information about the methodology (including equations)
 is available in the package vignette.

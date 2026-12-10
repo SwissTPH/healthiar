@@ -45,7 +45,9 @@
 #' years that are not used to fit the trend, e.g. years affected by the
 #' COVID-19 pandemic.
 #' @param trend_model \code{String} (optional) specifying the model of the time
-#' trend. Options: "linear" (default; same absolute change per year),
+#' trend. Options: "constant" (no change; the rate of the last observed year
+#' or, with \code{is_anchored = FALSE}, the mean rate of the observed years),
+#' "linear" (default; same absolute change per year),
 #' "log_linear" (same relative change per year; only for rates above 0),
 #' "quasi_poisson" (same relative change per year, fitted on the cases; for
 #' few cases and zeros; only with \code{bhd_observed} and
@@ -72,7 +74,10 @@
 #'
 #' The trend of the observed years continues in the projected years. The
 #' further the projected years lie from the observed years, the more uncertain
-#' the projection is \insertCite{Moller2003_sm}{healthiar}.
+#' the projection is \insertCite{Moller2003_sm}{healthiar}. With
+#' \code{trend_model = "constant"}, the rate is assumed not to change, i.e.
+#' only the population changes; the confidence interval then describes the
+#' uncertainty of the mean rate of the observed years.
 #'
 #' Detailed information about the methodology (including equations)
 #' is available in the package vignette.
@@ -228,7 +233,7 @@ project_bhd <-
       message = "The value(s) of {arg} must be higher than 0.")
 
     # trend_model has to be one of the implemented options
-    model_options <- c("linear", "log_linear", "quasi_poisson")
+    model_options <- c("constant", "linear", "log_linear", "quasi_poisson")
 
     is_valid_trend_model <-
       length(trend_model) == 1 && trend_model %in% model_options
@@ -667,7 +672,10 @@ project_bhd <-
 
     # Fit of the trend model to the data of one group
     fit_trend <- function(training_data_of_group){
-      if (trend_model == "linear") {
+      if (trend_model == "constant") {
+        # Only an intercept, i.e. a horizontal line at the mean rate
+        stats::lm(bhd_rate ~ 1, data = training_data_of_group)
+      } else if (trend_model == "linear") {
         stats::lm(bhd_rate ~ year, data = training_data_of_group)
       } else if (trend_model == "log_linear") {
         stats::lm(log(bhd_rate) ~ year, data = training_data_of_group)
@@ -682,6 +690,10 @@ project_bhd <-
           data = training_data_of_group)
       }
     }
+
+    # "log_linear" and "quasi_poisson" model the logarithm of the rate,
+    # "constant" and "linear" the rate itself
+    is_log_scale <- trend_model %in% c("log_linear", "quasi_poisson")
 
     # One model per combination of health_outcome, sex and age group
     models <- training_data |>
@@ -708,7 +720,8 @@ project_bhd <-
     }
 
     # Prediction with 95% confidence interval on the scale of the model (x):
-    # the rate for "linear", log(rate) for "log_linear" and "quasi_poisson"
+    # the rate for "constant" and "linear", log(rate) for "log_linear" and
+    # "quasi_poisson"
     predict_trend <- function(model, newdata){
       if (trend_model == "quasi_poisson") {
         prediction <-
@@ -742,7 +755,7 @@ project_bhd <-
     # log scale and back-transformed, so it stays above 0.
     # smear: smearing factor of "log_linear" (see above); 1 for "quasi_poisson",
     # which fits the expected cases directly, not the mean of log(rate)
-      if (trend_model == "linear") x else exp(x) * smear
+      if (is_log_scale) exp(x) * smear else x
     }
 
     # Years to be projected, as input of predict().
@@ -750,7 +763,7 @@ project_bhd <-
     # - "quasi_poisson" predicts cases, i.e. population x rate per inhabitant
     #   (population as offset). With a population of 100 000, the predicted
     #   cases are the rate per 100 000
-    # - "linear" and "log_linear" predict the rate directly and ignore 
+    # - the other models predict the rate directly and ignore
     #   the population
     # The cases of the projected years are obtained below from
     # population_projected
@@ -804,9 +817,10 @@ project_bhd <-
         ## Anchor: 
         # The projection is shifted so that it passes through the observed
         # rate of the anchor year:
-        # - "linear": anchored by difference, i.e. the difference between the
-        #   observed and the fitted rate is added (the same absolute change
-        #   per year is kept)
+        # - "constant" and "linear": anchored by difference, i.e. the
+        #   difference between the observed and the fitted rate is added (the
+        #   same absolute change per year is kept; for "constant", the
+        #   projected rate is then the rate of the anchor year)
         # - "log_linear" and "quasi_poisson": anchored by ratio, i.e. the rates
         #   are multiplied by the ratio of the observed to the fitted rate (the
         #   same relative change per year is kept and the rates stay above 0)
@@ -814,9 +828,9 @@ project_bhd <-
         # the observed rate of the anchor year is 0, because no ratio can turn
         # the fitted rate into 0 (see warning below)
         is_anchored_by_difference =
-          is_anchored & trend_model == "linear",
+          is_anchored & !is_log_scale,
         is_anchored_by_ratio =
-          is_anchored & trend_model != "linear" & anchor_rate != 0,
+          is_anchored & is_log_scale & anchor_rate != 0,
         # Not anchored: difference 0 and ratio 1, i.e. no shift
         anchor_difference =
           dplyr::if_else(is_anchored_by_difference, anchor_rate - fit_anchor, 0),
@@ -838,7 +852,7 @@ project_bhd <-
       dplyr::filter(anchor_rate == 0) |>
       dplyr::distinct(dplyr::across(dplyr::all_of(grouping_variables)))
 
-    if (is_anchored && trend_model != "linear" && nrow(groups_not_anchored) > 0) {
+    if (is_anchored && is_log_scale && nrow(groups_not_anchored) > 0) {
       warning(
         paste0("The rate of the anchor year is 0 for: ",
                paste0(label_groups(groups_not_anchored), collapse = "; "), ". ",
