@@ -24,7 +24,7 @@
 #' by age group (and optionally by sex).
 #' @param bhd_macro \code{Numeric vector} referring to the baseline health data
 #' (e.g. deaths) at macro level by age group (and optionally by sex).
-#' @param health_outcome \code{String vector} specifying the health outcome of each
+#' @param health_outcome_bhd_macro \code{String vector} specifying the health outcome of each
 #' value of \code{bhd_macro}. It enables the downscaling of several health
 #' outcomes at once with the same population data. Default: "unspecified",
 #' i.e. one single health outcome. \emph{Optional argument.}
@@ -140,8 +140,8 @@
 #'   population_macro = c(200000, 600000, 150000),
 #'   age_group_bhd_macro = c(0, 15, 65, 0, 65),
 #'   bhd_macro = c(100, 1500, 7000, 3000, 9000),
-#'   health_outcome = c("deaths", "deaths", "deaths",
-#'                      "hospital_admissions", "hospital_admissions"),
+#'   health_outcome_bhd_macro = c("deaths", "deaths", "deaths",
+#'                                "hospital_admissions", "hospital_admissions"),
 #'   age_group_micro = c(0, 15, 65),
 #'   population_micro = c(2000, 7000, 1000)
 #' )
@@ -166,7 +166,7 @@
 downscale_bhd <- function(
   age_group_pop_macro, sex_pop_macro = "unspecified", population_macro,
   age_group_bhd_macro, sex_bhd_macro = "unspecified", bhd_macro,
-  health_outcome = "unspecified",
+  health_outcome_bhd_macro = "unspecified",
   age_group_micro, sex_micro = "unspecified", population_micro,
   geo_id_micro = "unspecified",
   info_pop_macro = NULL, info_bhd_macro = NULL, info_micro = NULL){
@@ -180,7 +180,7 @@ downscale_bhd <- function(
     age_group_bhd_macro = age_group_bhd_macro,
     sex_bhd_macro = sex_bhd_macro,
     bhd_macro = bhd_macro,
-    health_outcome = health_outcome,
+    health_outcome_bhd_macro = health_outcome_bhd_macro,
     age_group_micro = age_group_micro,
     sex_micro = sex_micro,
     population_micro = population_micro,
@@ -209,7 +209,7 @@ downscale_bhd <- function(
   # For the arguments that are not numeric
   validate_args(
     args = input_args_value,
-    arg_names = c("sex_pop_macro", "sex_bhd_macro", "health_outcome",
+    arg_names = c("sex_pop_macro", "sex_bhd_macro", "health_outcome_bhd_macro",
                   "sex_micro", "geo_id_micro"),
     is_valid = function(x){!anyNA(x)},
     message = "The following arguments must not contain NA: {arg}.",
@@ -245,7 +245,7 @@ downscale_bhd <- function(
 
   validate_args(
     args = input_args_value,
-    arg_names = c("sex_bhd_macro", "health_outcome", "info_bhd_macro"),
+    arg_names = c("sex_bhd_macro", "health_outcome_bhd_macro", "info_bhd_macro"),
     is_valid = function(x){NROW(x) %in% c(1, length(age_group_bhd_macro))},
     message = "{arg} must have length 1 or the length of age_group_bhd_macro.")
 
@@ -316,7 +316,7 @@ downscale_bhd <- function(
     add_info(info = info_pop_macro)
 
   macro_input_bhd <- tibble::tibble(
-    health_outcome = as.character(health_outcome),
+    health_outcome = as.character(health_outcome_bhd_macro),
     sex = as.character(sex_bhd_macro),
     age_group = age_group_bhd_macro,
     bhd_macro = bhd_macro) |>
@@ -373,7 +373,7 @@ downscale_bhd <- function(
     stop(
       paste0("Each age group must appear only once in ",
              toString(tables_with_duplicates),
-             " (for each sex, geo_id_micro, health_outcome and info)."),
+             " (for each sex, geo_id_micro, health_outcome_bhd_macro and info)."),
       call. = FALSE)
   }
 
@@ -390,7 +390,7 @@ downscale_bhd <- function(
   if (!all(is_same_sex_categories_by_health_outcome)) {
     stop(
       paste0("sex_bhd_macro must contain the same categories as sex_pop_macro ",
-             "(for each health_outcome): ", toString(unique(sex_pop_macro)), "."),
+             "(for each health_outcome_bhd_macro): ", toString(unique(sex_pop_macro)), "."),
       call. = FALSE)
   }
 
@@ -416,7 +416,7 @@ downscale_bhd <- function(
 
   if (is_info_micro_not_in_macro) {
     stop(paste0("The values of info_micro must also be in info_pop_macro and ",
-                "info_bhd_macro (for each health_outcome)."),
+                "info_bhd_macro (for each health_outcome_bhd_macro)."),
          call. = FALSE)
   }
 

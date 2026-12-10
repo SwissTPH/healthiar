@@ -11,7 +11,7 @@ downscale_bhd(
   age_group_bhd_macro,
   sex_bhd_macro = "unspecified",
   bhd_macro,
-  health_outcome = "unspecified",
+  health_outcome_bhd_macro = "unspecified",
   age_group_micro,
   sex_micro = "unspecified",
   population_micro,
@@ -39,7 +39,7 @@ by age group (and optionally by sex).}
 \item{bhd_macro}{\code{Numeric vector} referring to the baseline health data
 (e.g. deaths) at macro level by age group (and optionally by sex).}
 
-\item{health_outcome}{\code{String vector} specifying the health outcome of each
+\item{health_outcome_bhd_macro}{\code{String vector} specifying the health outcome of each
 value of \code{bhd_macro}. It enables the downscaling of several health
 outcomes at once with the same population data. Default: "unspecified",
 i.e. one single health outcome. \emph{Optional argument.}}
@@ -161,8 +161,8 @@ results <- downscale_bhd(
   population_macro = c(200000, 600000, 150000),
   age_group_bhd_macro = c(0, 15, 65, 0, 65),
   bhd_macro = c(100, 1500, 7000, 3000, 9000),
-  health_outcome = c("deaths", "deaths", "deaths",
-                     "hospital_admissions", "hospital_admissions"),
+  health_outcome_bhd_macro = c("deaths", "deaths", "deaths",
+                               "hospital_admissions", "hospital_admissions"),
   age_group_micro = c(0, 15, 65),
   population_micro = c(2000, 7000, 1000)
 )
