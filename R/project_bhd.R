@@ -509,8 +509,9 @@ project_bhd <-
 
       projected_duplicated <-
         projected |>
-        dplyr::filter(.by = c(age_group, sex, year), dplyr::n() > 1) |>
-        dplyr::distinct(age_group, sex, year)
+        # Number of values of population_projected per age group, sex and year
+        dplyr::count(age_group, sex, year, name = "n_values") |>
+        dplyr::filter(n_values > 1)
 
       if (nrow(projected_duplicated) > 0) {
         stop(
