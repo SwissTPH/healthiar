@@ -99,6 +99,19 @@
 #' results$bhd_main
 #'
 #'
+#' # Goal: Project mortality rates (per 100 000) from 2015-2022 to 2023-2025
+#' # assuming the same relative change per year
+#' results_rate <- project_bhd(
+#'   bhd_rate = c(820, 811, 822, 813, 824, 741, 845, 831),
+#'   bhd_rate_metric = "cases_per_100k_inhab",
+#'   year = 2015:2022,
+#'   years_projected = 2023:2025,
+#'   years_excluded = 2020, # e.g. year affected by the COVID-19 pandemic
+#'   trend_model = "log_linear"
+#' )
+#' results_rate$bhd_main
+#'
+#'
 #' @seealso
 #' \itemize{
 #'   \item Downstream: \code{\link{attribute_health}},

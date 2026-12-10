@@ -2313,7 +2313,7 @@ The confidence interval describes the uncertainty of the trend, not of the rate 
 
 To obtain cases, the population of the projected years can be entered in the argument `population_projected`, ideally from official population projections. The output columns `population`, `bhd`, `bhd_lower` and `bhd_upper` of `project_bhd()` can then be entered in the arguments `population`, `bhd_central`, `bhd_lower` and `bhd_upper` of *healthiar* functions such as `attribute_health()`. Their confidence interval does not include the uncertainty of the population projection.
 
-### Example
+### Example 1
 
 In the example below, we project the deaths of a region in two age groups (0-64 and 65+ years) from 2015-2022 to 2023-2025. The year 2020 is excluded because of the COVID-19 pandemic.
 
@@ -2352,8 +2352,44 @@ knitr::kable(
   digits = 1)
 ```
 
+### Example 2
+
+In the example below, we use the deaths projected in Example 1 for the year 2025 to quantify the deaths attributable to PM2.5 exposure in that year.
+
+#### Function call
+
+```{r}
+# Projected deaths of the year of the assessment
+bhd_2025 <- results$bhd_main[results$bhd_main$type == "projected" &
+                               results$bhd_main$year == 2025, ]
+
+results_pm_2025 <- healthiar::attribute_health(
+  erf_shape = "log_linear",
+  rr_central = 1.118,
+  rr_increment = 10,
+  exp_central = 8.85,
+  cutoff_central = 5,
+  age_group = bhd_2025$age_group,
+  # Output columns of project_bhd() as input of attribute_health()
+  bhd_central = bhd_2025$bhd,
+  bhd_lower = bhd_2025$bhd_lower,
+  bhd_upper = bhd_2025$bhd_upper,
+  population = bhd_2025$population
+)
+```
+
+#### Main results
+
+The deaths attributable to PM2.5 exposure in 2025, summed over the age groups:
+
+```{r}
+results_pm_2025$health_main$impact_rounded
+```
+
+The results by age group, including those obtained with the lower and upper bounds of the projected deaths, are available in `health_detailed`\>`results_raw`.
+
 ```{r eval=TRUE, include=FALSE, echo=FALSE}
-rm(results)
+rm(results, bhd_2025, results_pm_2025)
 ```
 
 
