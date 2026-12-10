@@ -461,7 +461,7 @@ project_bhd <-
     # Using intersect() to ignore variables that are not present
     grouping_variables <- intersect(
       c("health_outcome", "sex", "age_group"),
-      colnames(training_data)
+      colnames(observed)
       )
 
     if (!is.null(population_projected)) {
