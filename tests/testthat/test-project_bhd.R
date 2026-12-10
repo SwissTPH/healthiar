@@ -156,49 +156,38 @@ testthat::test_that("results the same |project_bhd|log_linear|anchoring|", {
   )
 })
 
-# The quasi-Poisson projection is the prediction of a quasi-Poisson
-# regression of the cases on the year with log(population) as offset,
-# multiplied by the ratio of the observed to the fitted rate of the last
-# observed year (multiplicative anchoring, as for "log_linear").
-# The cases are overdispersed (variance > mean)
-testthat::test_that("results the same |project_bhd|quasi_poisson|", {
+# Study: Nascimento et al. (2026), Cureus 18(11):e119118,
+# doi:10.7759/cureus.119118.
+# Hospitalizations for postpartum hemorrhage per live births in Espirito Santo
+# (Brazil), 2010-2024, fitted with a quasi-Poisson regression of the
+# hospitalizations on the year with log(live births) as offset.
+# Input: hospitalizations and live births per year (Table 1 of the study).
+# Expected: annual percentage change (APC) of the quasi-Poisson model,
+# 9.36% (Table 2 of the study).
+# Derivation: APC = 100 x (exp(slope) - 1). With anchoring, the projection
+# is the fitted trend multiplied by a constant ratio, so each projected rate
+# divided by the one of the year before is exp(slope) = 1 + APC / 100 = 1.0936.
+# Tolerance: the APC is published with two decimals, i.e. the ratio can differ
+# by up to 0.00005 (relative 5E-5)
+testthat::test_that("results correct |project_bhd|quasi_poisson|anchoring|trend_study|", {
 
-  bhd <- c(820, 740, 910, 780, 900, 790, 960, 850)
-  population <- seq(100000, 107000, 1000)
-  year <- 2015:2022
+  output <-
+    healthiar::project_bhd(
+      bhd_observed = c(20, 11, 18, 22, 16, 39, 36, 52, 73, 67, 39, 53, 49, 54, 52),
+      population_observed = c(51853, 53053, 52835, 54065, 56548, 56941, 53413,
+                              55846, 56721, 54925, 53767, 52493, 51729, 52187,
+                              49937),
+      year_observed = 2010:2024,
+      year_projected = 2025:2027,
+      trend_model = "quasi_poisson")
 
-  fit <-
-    stats::glm(bhd ~ year + offset(log(population)),
-               family = stats::quasipoisson)
-
-  # Fitted and observed rate of the last observed year (2022)
-  fitted_rate_2022 <-
-    unname(stats::predict(
-      fit,
-      newdata = data.frame(year = 2022, population = population[8]),
-      type = "response")) / population[8] * 1E5
-  observed_rate_2022 <- bhd[8] / population[8] * 1E5
-
-  # Predicted cases per inhabitant (population = 1), i.e. independent of the
-  # population of the projected years
-  expected_rate <-
-    unname(stats::predict(
-      fit,
-      newdata = data.frame(year = 2023:2025, population = 1),
-      type = "response")) * 1E5 *
-    observed_rate_2022 / fitted_rate_2022
+  projected_rate <-
+    output$bhd_main$bhd_rate[output$bhd_main$type == "projected"]
 
   testthat::expect_equal(
-    object =
-      healthiar::project_bhd(
-        bhd_observed = bhd,
-        population_observed = population,
-        year_observed = year,
-        year_projected = 2023:2025,
-        trend_model = "quasi_poisson")$bhd_main |>
-      dplyr::filter(type == "projected") |>
-      dplyr::pull(bhd_rate),
-    expected = expected_rate
+    object = projected_rate[-1] / projected_rate[-3],
+    expected = c(1.0936, 1.0936),
+    tolerance = 5E-5
   )
 })
 
