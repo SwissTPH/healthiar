@@ -727,7 +727,10 @@ project_bhd <-
       # because the trend is a straight line on the log scale)
       projections <- models |>
         dplyr::mutate(
-          # anchor point: last observed (year, rate) with a value per stratum
+          .by = dplyr::all_of(grouping_variables),
+          # anchor point: last observed (year, rate) with a value per stratum.
+          # Calculated for all groups, but only used if is_anchored = TRUE;
+          # otherwise the factor is 1 (see anchor_factor below)
           anchor_year =
             purrr::map_int(
               .x = data,
@@ -735,7 +738,7 @@ project_bhd <-
           anchor_rate =
             purrr::map_dbl(
               .x = data,
-              ~ .x$bhd_rate[.x$year == last_year_with_value(.x)]),
+              ~ .x$bhd_rate[.x$year == anchor_year]),
           # Fitted rate of the anchor year, i.e. fitted cases (with the
           # population of that year as offset) divided by that population
           fit_anchor =
@@ -743,7 +746,7 @@ project_bhd <-
               .x = model,
               .y = data,
               \(mod, d) {
-                anchor <- d[d$year == last_year_with_value(d), ]
+                anchor <- d[d$year == anchor_year, ]
                 stats::predict(mod, newdata = anchor, type = "response") /
                   anchor$population * 1E5
               }),
@@ -820,7 +823,9 @@ project_bhd <-
             purrr::map_chr(
               .x = data,
               ~ unique(.x$bhd_rate_metric)),
-          # anchor point: last observed (year, rate) with a value per stratum
+          # anchor point: last observed (year, rate) with a value per stratum.
+          # Calculated for all groups, but only used if is_anchored = TRUE;
+          # otherwise the offset is 0 and the factor 1 (see below)
           anchor_year =
             purrr::map_int(
               .x = data,
