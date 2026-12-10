@@ -145,6 +145,7 @@ project_bhd <-
 
     # DATA VALIDATION ######
 
+    # error_if_missing
     # year and years_projected have no default
     if (missing(year) || missing(years_projected)) {
       stop(
@@ -310,10 +311,10 @@ project_bhd <-
     ## error_if_years_projected_not_after_observed_years
     # Otherwise an observed year would also appear as projected, or the trend
     # would be projected backwards from the anchor year
-    last_observed_year <- max(year, na.rm = TRUE)
+    # year and years_projected cannot contain NA (checked above)
+    last_observed_year <- max(year)
     years_projected_too_early <-
-      years_projected[!is.na(years_projected) &
-                         years_projected <= last_observed_year]
+      years_projected[years_projected <= last_observed_year]
 
     if (length(years_projected_too_early) > 0) {
       stop(
