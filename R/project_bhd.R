@@ -143,7 +143,7 @@ project_bhd <-
     trend_model = "linear",
     is_anchored = TRUE){
 
-    # DATA VALIDATION ######
+    # VALIDATION OF ARGUMENTS ####
 
     # error_if_missing
     # year and years_projected have no default
@@ -356,7 +356,7 @@ project_bhd <-
         call. = FALSE)
     }
 
-    # COMPILE OBSERVED DATA ####
+    # COMPILE DATA ####
 
     bhd_projection <- tibble::tibble(year = years_projected)
 
@@ -383,41 +383,6 @@ project_bhd <-
       type = "observed",
       is_year_included_in_model = !year %in% years_excluded)
 
-    ## error_if_population_projected_wrong_length
-    # One value per combination of age group and sex (the population does not
-    # depend on the health_outcome) and projection year: the combinations in the order
-    # of their first appearance in the observed data and, within each
-    # combination, the projection years in ascending order
-    if (!is.null(population_projected)) {
-
-      groups_population <- dplyr::distinct(observed, age_group, sex)
-      years_population <- as.integer(sort(unique(years_projected)))
-      n_population_projected <-
-        nrow(groups_population) * length(years_population)
-
-      if (length(population_projected) != n_population_projected) {
-        stop(
-          paste0(
-            "population_projected must contain one value per combination ",
-            "of age group, sex and projected year, i.e. ",
-            n_population_projected, " values (", nrow(groups_population),
-            " combinations of age group and sex x ", length(years_population),
-            " projected years), but contains ", length(population_projected),
-            ". Order: the combinations of age group and sex in the order of ",
-            "their first appearance in the observed data and, within each ",
-            "combination, the projected years in ascending order."),
-          call. = FALSE)
-      }
-
-      population_projected_by_group <-
-        groups_population |>
-        dplyr::slice(rep(seq_len(nrow(groups_population)),
-                         each = length(years_population))) |>
-        dplyr::mutate(
-          year = rep(years_population, times = nrow(groups_population)),
-          population = population_projected)
-    }
-
     # training subset (excludes years_excluded, e.g. years affected by COVID-19)
     training_data <- observed |>
       dplyr::filter(is_year_included_in_model)
@@ -429,6 +394,50 @@ project_bhd <-
       c("health_outcome", "sex", "age_group"),
       colnames(training_data)
       )
+
+    # One row per combination of age group and sex (in the order of their
+    # first appearance) and projected year (ascending), i.e. the order of the
+    # values of population_projected. The population does not depend on the
+    # health_outcome. The values are added below (PROJECT), after checking
+    # the length (VALIDATION OF COMPILED DATA)
+    if (!is.null(population_projected)) {
+      population_projected_by_age_sex <-
+        observed |>
+        dplyr::distinct(age_group, sex) |>
+        dplyr::cross_join(
+          tibble::tibble(year = as.integer(sort(unique(years_projected)))))
+    }
+
+    # VALIDATION OF COMPILED DATA ####
+    # Checks by group (health_outcome, sex and age_group)
+
+    # Labels of the groups (e.g.
+    # "health_outcome =  unspecified,
+    # sex =  unspecified,
+    # age_group = 0-64")
+    # to name them in the messages below
+    label_groups <- function(df){
+      apply(df[, grouping_variables, drop = FALSE], 1,
+            \(x) paste0(names(x), " = ", x, collapse = ", "))
+    }
+
+    ## error_if_population_projected_wrong_length
+    if (!is.null(population_projected) &&
+        length(population_projected) != nrow(population_projected_by_age_sex)) {
+      stop(
+        paste0(
+          "population_projected must contain one value per combination ",
+          "of age group, sex and projected year, i.e. ",
+          nrow(population_projected_by_age_sex), " values (",
+          nrow(dplyr::distinct(population_projected_by_age_sex, age_group, sex)),
+          " combinations of age group and sex x ",
+          dplyr::n_distinct(population_projected_by_age_sex$year),
+          " projected years), but contains ", length(population_projected),
+          ". Order: the combinations of age group and sex in the order of ",
+          "their first appearance in the observed data and, within each ",
+          "combination, the projected years in ascending order."),
+        call. = FALSE)
+    }
 
     ## error_if_several_metrics_in_one_group
     # One trend is fitted per group, which is only meaningful if all rates of
@@ -444,16 +453,6 @@ project_bhd <-
         paste0("bhd_rate_metric must be the same for all years of the same ",
                "health outcome, sex and age group."),
         call. = FALSE)
-    }
-
-    # Labels of the groups (e.g. 
-    # "health_outcome =  unspecified, 
-    # sex =  unspecified, 
-    # age_group = 0-64")
-    # to name them in the warnings below
-    label_groups <- function(df){
-      apply(df[, grouping_variables, drop = FALSE], 1,
-            \(x) paste0(names(x), " = ", x, collapse = ", "))
     }
 
     ## error_if_duplicated_year
@@ -498,13 +497,6 @@ project_bhd <-
                       groups_with_too_few_years$n_years, ")", collapse = "; "),
                "."),
         call. = FALSE)
-    }
-
-    # NA values are not used to fit the trend. The projection is anchored to
-    # the last year with a value, which is not the last observed year if that
-    # year has no value
-    last_year_with_value <- function(d){
-      max(d$year[!is.na(d$bhd_rate)])
     }
 
     ## warning_if_last_year_without_value
@@ -588,6 +580,13 @@ project_bhd <-
       )
 
     # PROJECT ####
+
+    # NA values are not used to fit the trend. The projection is anchored to
+    # the last year with a value, which is not the last observed year if that
+    # year has no value
+    last_year_with_value <- function(d){
+      max(d$year[!is.na(d$bhd_rate)])
+    }
 
     # Create projections (predictions)
     if (trend_model == "quasi_poisson") {
@@ -783,10 +782,15 @@ project_bhd <-
     # all health outcomes ("many-to-one"). The uncertainty of the population
     # projection is not included in the confidence interval
     if (!is.null(population_projected)) {
+
+      population_projected_by_age_sex <-
+        population_projected_by_age_sex |>
+        dplyr::mutate(population = population_projected)
+
       projections <-
         projections |>
         dplyr::left_join(
-          population_projected_by_group,
+          population_projected_by_age_sex,
           by = c("age_group", "sex", "year"),
           relationship = "many-to-one") |>
         dplyr::mutate(
