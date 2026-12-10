@@ -31,6 +31,38 @@ testthat::test_that("results correct |project_bhd|linear|not_anchored|excess_mor
   )
 })
 
+# Study: Fracheboud et al. (2004), Br J Cancer 91(5):861-867,
+# doi:10.1038/sj.bjc.6602075.
+# Breast cancer incidence in the Netherlands (nine regions), all ages,
+# 1989-1997, with the estimated annual percentage change (EAPC) from a
+# regression of the natural logarithm of the rate on the year
+# (t distribution for the confidence interval).
+# Input: age-standardised incidence rates per 100 000 woman-years
+# (Table 1 of the study).
+# Expected: EAPC with 95% confidence interval, 2.46% (0.98-3.96%)
+# (Table 1 of the study).
+# Tolerance: published with two decimals
+testthat::test_that("results correct |project_bhd|log_linear|annual_change|trend_study|", {
+
+  output <-
+    healthiar::project_bhd(
+      bhd_rate_observed = c(103.1, 108.8, 114.5, 123.5, 127.3, 129.8, 124.0,
+                            125.8, 126.3),
+      bhd_rate_metric_observed = "cases_per_100k_inhab",
+      year_observed = 1989:1997,
+      year_projected = 1998,
+      trend_model = "log_linear")
+
+  testthat::expect_equal(
+    object =
+      output$bhd_detailed |>
+      dplyr::select(annual_change, annual_change_lower, annual_change_upper) |>
+      unlist(use.names = FALSE),
+    expected = c(2.46, 0.98, 3.96),
+    tolerance = 1E-3
+  )
+})
+
 # Hand calculation with an exactly log-linear trend (+2% per year).
 # The log-linear trend fits the data exactly, so all residuals are 0, the
 # smearing factor is exp(0) = 1 and the projected rates continue the trend:
