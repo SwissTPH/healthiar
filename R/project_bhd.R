@@ -788,6 +788,11 @@ project_bhd <-
         ) |>
         tidyr::unnest(pred) |>
         dplyr::mutate(
+          # exp(): back from the log scale (link of the quasi-Poisson model)
+          # to the rate per 100 000. The confidence interval is calculated on
+          # the log scale and back-transformed, so it stays above 0.
+          # No smearing correction as for "log_linear": the quasi-Poisson model
+          # fits the expected cases directly, not the mean of log(rate)
           bhd_rate = exp(.fitted) * anchor_factor,
           bhd_rate_lower = exp(.lower) * anchor_factor,
           bhd_rate_upper = exp(.upper) * anchor_factor,
