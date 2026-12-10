@@ -441,8 +441,6 @@ project_bhd <-
 
     # COMPILE DATA ####
 
-    bhd_projection <- tibble::tibble(year = unique(year_projected))
-
     # all observed data
     observed <- tibble::tibble(
       # Compile some of the input data in one tibble
@@ -709,182 +707,144 @@ project_bhd <-
       max(d$year[!is.na(d$bhd_rate)])
     }
 
-    # Create projections (predictions)
-    if (trend_model == "quasi_poisson") {
-
-      # The population of the projected years is not needed: the projected
-      # rate (cases / population) does not depend on it, because the
-      # population enters the model only as offset. Predicting with a
-      # population of 1E5 gives the cases per 100 000 inhabitants, i.e. the rate
-      future_data <- tibble::tibble(
-        year = unique(year_projected),
-        population = 1E5
-      )
-
-      # Projections anchored to the last observed value, as for "linear" and
-      # "log_linear": the projected rates are multiplied by the ratio of the
-      # observed to the fitted rate of the last observed year (multiplicative,
-      # because the trend is a straight line on the log scale)
-      projections <- models |>
-        dplyr::mutate(
-          .by = dplyr::all_of(grouping_variables),
-          # anchor point: last observed (year, rate) with a value per stratum.
-          # Calculated for all groups, but only used if is_anchored = TRUE;
-          # otherwise the factor is 1 (see anchor_factor below)
-          anchor_year =
-            purrr::map_int(
-              .x = data,
-              last_year_with_value),
-          anchor_rate =
-            purrr::map_dbl(
-              .x = data,
-              ~ .x$bhd_rate[.x$year == anchor_year]),
-          # Fitted rate of the anchor year, i.e. fitted cases (with the
-          # population of that year as offset) divided by that population
-          fit_anchor =
-            purrr::map2_dbl(
-              .x = model,
-              .y = data,
-              \(mod, d) {
-                anchor <- d[d$year == anchor_year, ]
-                stats::predict(mod, newdata = anchor, type = "response") /
-                  anchor$population * 1E5
-              }),
-          # A rate of 0 cannot be reached by a constant relative change,
-          # so these groups are not anchored (factor 1, see warning below).
-          # Without anchoring, the factor is 1 for all groups
-          anchor_factor =
-            dplyr::if_else(!is_anchored | anchor_rate == 0,
-                           1, anchor_rate / fit_anchor),
-          pred =
-            purrr::map(
-              .x = model,
-              ~ {
-
-                prediction <- stats::predict(
-                  .x,
-                  newdata = future_data,
-                  type = "link",
-                  se.fit = TRUE
-                )
-                # as.vector() removes the names that predict() gives to the
-                # predictions ("1", "2", ...), which would otherwise end up
-                # in the output columns
-                prediction$fit <- as.vector(prediction$fit)
-                prediction$se.fit <- as.vector(prediction$se.fit)
-                # t distribution, because the dispersion is estimated from
-                # the data (as for "linear" and "log_linear" via
-                # predict(interval = "confidence"))
-                t_value <- stats::qt(0.975, df = stats::df.residual(.x))
-                # Logarithm of the rate per 100 000 (link scale)
-                tibble::tibble(
-                  year = future_data$year,
-                  .fitted = prediction$fit,
-                  .lower = prediction$fit - t_value * prediction$se.fit,
-                  .upper = prediction$fit + t_value * prediction$se.fit
-                )
-              }
-            )
-        ) |>
-        tidyr::unnest(pred) |>
-        dplyr::mutate(
-          # exp(): back from the log scale (link of the quasi-Poisson model)
-          # to the rate per 100 000. The confidence interval is calculated on
-          # the log scale and back-transformed, so it stays above 0.
-          # No smearing correction as for "log_linear": the quasi-Poisson model
-          # fits the expected cases directly, not the mean of log(rate)
-          bhd_rate = exp(.fitted) * anchor_factor,
-          bhd_rate_lower = exp(.lower) * anchor_factor,
-          bhd_rate_upper = exp(.upper) * anchor_factor,
-          bhd_rate_metric = "cases_per_100k_inhab",
-          type = "projected",
-          year = as.integer(year),
-          is_year_included_in_model = FALSE
-        )
-
-      ## warning_if_anchor_rate_0
-      groups_not_anchored <-
-        projections |>
-        dplyr::filter(anchor_rate == 0) |>
-        dplyr::distinct(dplyr::across(dplyr::all_of(grouping_variables)))
-
-      if (is_anchored && nrow(groups_not_anchored) > 0) {
-        warning(
-          paste0("The rate of the anchor year is 0 for: ",
-                 paste0(label_groups(groups_not_anchored), collapse = "; "), ". ",
-                 "A trend with a constant relative change cannot pass through 0, ",
-                 "so the projection of these groups is not anchored."),
-          call. = FALSE)
+    # Prediction with 95% confidence interval on the scale of the model (x):
+    # the rate for "linear", log(rate) for "log_linear" and "quasi_poisson"
+    predict_trend <- function(model, newdata){
+      if (trend_model == "quasi_poisson") {
+        prediction <-
+          stats::predict(model, newdata = newdata, type = "link", se.fit = TRUE)
+        # t distribution, because the dispersion is estimated from the data
+        # (as for "linear" and "log_linear" via predict(interval = "confidence"))
+        t_value <- stats::qt(0.975, df = stats::df.residual(model))
+        fit <- prediction$fit
+        lower <- prediction$fit - t_value * prediction$se.fit
+        upper <- prediction$fit + t_value * prediction$se.fit
+      } else {
+        prediction <-
+          stats::predict(model, newdata = newdata, interval = "confidence")
+        fit <- prediction[, "fit"]
+        lower <- prediction[, "lwr"]
+        upper <- prediction[, "upr"]
       }
-    } else {
-      # Create projections (predictions) anchored to the last observed value
-      projections <- models |>
-        dplyr::mutate(
-          .by = dplyr::all_of(grouping_variables),
-          # The rates are projected in the metric in which they were entered
-          # (cases_per_100k_inhab if bhd_observed and population_observed were entered).
-          # Unique within the group (see error_if_several_metrics_in_one_group)
-          bhd_rate_metric =
-            purrr::map_chr(
-              .x = data,
-              ~ unique(.x$bhd_rate_metric)),
-          # anchor point: last observed (year, rate) with a value per stratum.
-          # Calculated for all groups, but only used if is_anchored = TRUE;
-          # otherwise the offset is 0 and the factor 1 (see below)
-          anchor_year =
-            purrr::map_int(
-              .x = data,
-              last_year_with_value),
-          anchor_rate =
-            purrr::map_dbl(
-              .x = data,
-              ~ .x$bhd_rate[.x$year == anchor_year])) |>
-        dplyr::mutate(
-          fit_anchor = purrr::pmap_dbl(
-            list(model, anchor_year, smear),
-            function(mod, anchor_year,smear) {
-              pred <- stats::predict(mod, newdata = data.frame(year = anchor_year))
-              if (trend_model == "log_linear") exp(pred) *smear else pred
-            }),
-          # Anchoring on the scale on which the trend is a straight line:
-          # additive for "linear", multiplicative for "log_linear".
-          # NULL: the column of the other model is not created.
-          # Without anchoring, the offset is 0 and the factor 1
-          offset =
-            if (trend_model == "linear") {
-              if (is_anchored) anchor_rate - fit_anchor else 0
-            } else NULL,
-          anchor_factor =
-            if (trend_model == "log_linear") {
-              if (is_anchored) anchor_rate / fit_anchor else 1
-            } else NULL,
-          pred =
-            purrr::map(
+      # as.vector() removes the names that predict() gives to the
+      # predictions ("1", "2", ...), which would otherwise end up
+      # in the output columns
+      tibble::tibble(
+        year = newdata$year,
+        fitted = as.vector(fit),
+        lower = as.vector(lower),
+        upper = as.vector(upper))
+    }
+
+    # From the scale of the model back to the rate. 
+    from_model_scale_to_rate <- function(x, smear){
+    # exp(): back from log(rate). The confidence interval is calculated on the
+    # log scale and back-transformed, so it stays above 0.
+    # smear: smearing factor of "log_linear" (see above); 1 for "quasi_poisson",
+    # which fits the expected cases directly, not the mean of log(rate)
+      if (trend_model == "linear") x else exp(x) * smear
+    }
+
+    # Years to be projected, as input of predict().
+    # population = 1E5 is a trick, not a real population:
+    # - "quasi_poisson" predicts cases, i.e. population x rate per inhabitant
+    #   (population as offset). With a population of 100 000, the predicted
+    #   cases are the rate per 100 000
+    # - "linear" and "log_linear" predict the rate directly and ignore 
+    #   the population
+    # The cases of the projected years are obtained below from
+    # population_projected
+    projected_years <-
+      tibble::tibble(year = unique(year_projected), population = 1E5)
+
+    projections <- models |>
+      dplyr::mutate(
+        .by = dplyr::all_of(grouping_variables),
+        # The rates are projected in the metric in which they were entered
+        # (cases_per_100k_inhab if bhd_observed and population_observed were entered).
+        # Unique within the group (see error_if_several_metrics_in_one_group)
+        bhd_rate_metric =
+          purrr::map_chr(
+            .x = data,
+            ~ unique(.x$bhd_rate_metric)),
+
+        ## Get anchor point: last observed year with a value, its observed
+        # and its fitted rate.
+        # Calculated for all groups, but only used if is_anchored = TRUE
+        anchor_year =
+          purrr::map_int(
+            .x = data,
+            last_year_with_value),
+        anchor_rate =
+          purrr::map_dbl(
+            .x = data,
+            ~ .x$bhd_rate[.x$year == anchor_year]),
+        # population = 1E5: the same trick as in projected_years
+        fit_anchor =
+          from_model_scale_to_rate(
+            x = purrr::map_dbl(
               .x = model,
-              ~ {
-                # Prediction with 95% confidence interval
-                prediction <-
-                  stats::predict(.x, newdata = bhd_projection, interval = "confidence")
-                # as.vector() removes the names that predict() gives to the
-                # predictions ("1", "2", ...), which would otherwise end up
-                # in the output columns
-                tibble::tibble(
-                  year = bhd_projection$year,
-                  .fitted = as.vector(prediction[, "fit"]),
-                  .lower = as.vector(prediction[, "lwr"]),
-                  .upper = as.vector(prediction[, "upr"]))
-              })) |>
-        tidyr::unnest(pred) |>
-        dplyr::mutate(
-          bhd_rate =
-            if (trend_model == "log_linear") exp(.fitted) * smear * anchor_factor else .fitted + offset,
-          bhd_rate_lower =
-            if (trend_model == "log_linear") exp(.lower) * smear * anchor_factor else .lower + offset,
-          bhd_rate_upper =
-            if (trend_model == "log_linear") exp(.upper) * smear * anchor_factor else .upper + offset,
-          type = "projected",
-          year = as.integer(year),
-          is_year_included_in_model = FALSE)
+              ~ predict_trend(
+                model = .x,
+                newdata = tibble::tibble(year = anchor_year, population = 1E5))$fitted),
+            smear = smear),
+
+        ## Get prediction of the projected years (scale of the model)
+        pred =
+          purrr::map(
+            .x = model,
+            ~ predict_trend(model = .x, newdata = projected_years))) |>
+      tidyr::unnest(pred) |>
+      dplyr::mutate(
+        ## Go back to the rate
+        bhd_rate = from_model_scale_to_rate(x = fitted, smear = smear),
+        bhd_rate_lower = from_model_scale_to_rate(x = lower, smear = smear),
+        bhd_rate_upper = from_model_scale_to_rate(x = upper, smear = smear),
+
+        ## Anchor: 
+        # The projection is shifted so that it passes through the observed
+        # rate of the anchor year:
+        # - "linear": anchored by difference, i.e. the difference between the
+        #   observed and the fitted rate is added (the same absolute change
+        #   per year is kept)
+        # - "log_linear" and "quasi_poisson": anchored by ratio, i.e. the rates
+        #   are multiplied by the ratio of the observed to the fitted rate (the
+        #   same relative change per year is kept and the rates stay above 0)
+        # Not anchored if is_anchored = FALSE or, when anchored by ratio, if
+        # the observed rate of the anchor year is 0, because no ratio can turn
+        # the fitted rate into 0 (see warning below)
+        is_anchored_by_difference =
+          is_anchored & trend_model == "linear",
+        is_anchored_by_ratio =
+          is_anchored & trend_model != "linear" & anchor_rate != 0,
+        # Not anchored: difference 0 and ratio 1, i.e. no shift
+        anchor_difference =
+          dplyr::if_else(is_anchored_by_difference, anchor_rate - fit_anchor, 0),
+        anchor_ratio =
+          dplyr::if_else(is_anchored_by_ratio, anchor_rate / fit_anchor, 1),
+        bhd_rate = bhd_rate * anchor_ratio + anchor_difference,
+        bhd_rate_lower = bhd_rate_lower * anchor_ratio + anchor_difference,
+        bhd_rate_upper = bhd_rate_upper * anchor_ratio + anchor_difference,
+
+        type = "projected",
+        year = as.integer(year),
+        is_year_included_in_model = FALSE)
+
+    ## warning_if_anchor_rate_0
+    # Only when anchored by ratio. With "log_linear", rates of 0 are
+    # not possible (see error_if_rate_0_with_log_linear)
+    groups_not_anchored <-
+      projections |>
+      dplyr::filter(anchor_rate == 0) |>
+      dplyr::distinct(dplyr::across(dplyr::all_of(grouping_variables)))
+
+    if (is_anchored && trend_model != "linear" && nrow(groups_not_anchored) > 0) {
+      warning(
+        paste0("The rate of the anchor year is 0 for: ",
+               paste0(label_groups(groups_not_anchored), collapse = "; "), ". ",
+               "A trend with a constant relative change cannot pass through 0, ",
+               "so the projection of these groups is not anchored."),
+        call. = FALSE)
     }
 
     ## warning_if_negative_rates
