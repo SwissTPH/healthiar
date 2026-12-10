@@ -112,6 +112,38 @@ testthat::test_that("results correct |project_bhd|linear|anchoring|excess_mortal
   )
 })
 
+# Source: European Centre for Disease Prevention and Control (ECDC) (2023),
+# Trend analysis guidance for surveillance data, Part C, section 2.3,
+# https://www.ecdc.europa.eu/sites/default/files/documents/trends-analysis-guidance-jan23.pdf.
+# Worked example with illustrative (not real) data of a "disease X",
+# 2005-2016: linear regression of the rate per 100 000 on the year.
+# Input: cases and population per year (Table 11 of the guidance).
+# Expected: slope with 95% confidence interval, -0.408 (-0.487 to -0.329)
+# cases per 100 000 per year (Table 12 of the guidance).
+# Tolerance: published with three decimals
+testthat::test_that("results correct |project_bhd|linear|annual_change|trend_guidance|", {
+
+  output <-
+    healthiar::project_bhd(
+      bhd_observed = c(221, 225, 225, 223, 222, 206, 203, 195, 182, 164, 158,
+                       150),
+      population_observed = c(2001068, 2021554, 2034601, 2045570, 2054662,
+                              2066919, 2085989, 2097938, 2108507, 2119017,
+                              2126017, 2132917),
+      year_observed = 2005:2016,
+      year_projected = 2017,
+      trend_model = "linear")
+
+  testthat::expect_equal(
+    object =
+      output$bhd_detailed |>
+      dplyr::select(annual_change, annual_change_lower, annual_change_upper) |>
+      unlist(use.names = FALSE),
+    expected = c(-0.408, -0.487, -0.329),
+    tolerance = 1E-3
+  )
+})
+
 # Study: Alahmad et al. (2021), BMC Public Health 21:1668,
 # doi:10.1186/s12889-021-11693-w.
 # Expected deaths of Kuwaitis in 2020 with the simple averaging method, i.e.
