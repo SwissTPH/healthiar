@@ -182,7 +182,7 @@ project_bhd <-
       arg_names = c("year", "years_projected", "population_projected"),
       is_valid = function(x){!anyNA(x)},
       message = "The following arguments must not contain NA: {arg}.",
-      report = "unspecified")
+      report = "all")
 
     ## error_if_not_whole_number
     validate_args(
