@@ -80,30 +80,48 @@ testthat::test_that("results correct |project_bhd|linear|anchoring|excess_mortal
   )
 })
 
-# Hand calculation: with "constant", the projected rate is the rate of the last
-# observed year (anchored) or the mean rate of the years used for the fit
-# (not anchored; here without the excluded year 2020):
-#   anchored: 860
-#   not anchored: mean(820, 815, 830, 825, 840, 870, 860) = 837.1429
-testthat::test_that("results the same |project_bhd|constant|", {
+# Study: Alahmad et al. (2021), BMC Public Health 21:1668,
+# doi:10.1186/s12889-021-11693-w.
+# Expected deaths of Kuwaitis in 2020 with the simple averaging method, i.e.
+# the mean of the deaths in 2015-2019, i.e. project_bhd() with "constant"
+# and without anchoring.
+# Input: deaths of Kuwaitis 2015-2019 (Table 1 of the study).
+# Expected: 3450 deaths (Table 2 of the study, simple averaging estimate).
+# Tolerance: the study publishes whole numbers, so the expected value can
+# differ by up to 0.5 deaths (relative 1.5E-4)
+testthat::test_that("results correct |project_bhd|constant|not_anchored|excess_mortality_study|", {
 
-  project_constant <- function(is_anchored){
-    output <-
-      healthiar::project_bhd(
-        bhd_rate_observed = c(820, 815, 830, 825, 840, 760, 870, 860),
-        bhd_rate_metric_observed = "cases_per_100k_inhab",
-        year_observed = 2015:2022,
-        year_projected = 2023:2024,
-        years_excluded = 2020,
-        trend_model = "constant",
-        is_anchored = is_anchored)
-    output$bhd_main$bhd_rate[output$bhd_main$type == "projected"]
-  }
+  output <-
+    healthiar::project_bhd(
+      bhd_rate_observed = c(3261, 3439, 3432, 3433, 3687),
+      bhd_rate_metric_observed = "deaths",
+      year_observed = 2015:2019,
+      year_projected = 2020,
+      trend_model = "constant",
+      is_anchored = FALSE)
 
   testthat::expect_equal(
-    object = c(project_constant(is_anchored = TRUE),
-               project_constant(is_anchored = FALSE)),
-    expected = c(860, 860, rep(mean(c(820, 815, 830, 825, 840, 870, 860)), 2))
+    object = output$bhd_main$bhd_rate[output$bhd_main$type == "projected"],
+    expected = 3450,
+    tolerance = 1.5E-4
+  )
+})
+
+# Hand calculation: with "constant" and anchoring, the projected rate is the
+# rate of the last observed year, i.e. 860
+testthat::test_that("results the same |project_bhd|constant|anchored|", {
+
+  output <-
+    healthiar::project_bhd(
+      bhd_rate_observed = c(820, 815, 830, 825, 840, 760, 870, 860),
+      bhd_rate_metric_observed = "cases_per_100k_inhab",
+      year_observed = 2015:2022,
+      year_projected = 2023:2024,
+      trend_model = "constant")
+
+  testthat::expect_equal(
+    object = output$bhd_main$bhd_rate[output$bhd_main$type == "projected"],
+    expected = c(860, 860)
   )
 })
 
