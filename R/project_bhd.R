@@ -164,7 +164,9 @@ project_bhd <-
 
     # error_if_missing
     # year_observed and year_projected have no default
-    if (missing(year_observed) || missing(year_projected)) {
+    is_year_missing <- missing(year_observed) || missing(year_projected)
+
+    if (is_year_missing) {
       stop(
         "year_observed and year_projected must be entered.",
         call. = FALSE)
@@ -228,7 +230,10 @@ project_bhd <-
     # trend_model has to be one of the implemented options
     model_options <- c("linear", "log_linear", "quasi_poisson")
 
-    if (length(trend_model) != 1 || !trend_model %in% model_options) {
+    is_valid_trend_model <-
+      length(trend_model) == 1 && trend_model %in% model_options
+
+    if (!is_valid_trend_model) {
       stop(
         paste0(
           "trend_model must be one of: ",
@@ -246,6 +251,9 @@ project_bhd <-
     # Either cases or rates. Not both. Not none.
     has_cases <- all(c("bhd_observed", "population_observed") %in% available_vars)
     has_rates <- all(c("bhd_rate_observed", "bhd_rate_metric_observed") %in% available_vars)
+
+    # Optional: to obtain the projected cases
+    has_population_projected <- "population_projected" %in% available_vars
 
     # Already one argument of each pair is too much, because it would
     # otherwise be ignored
@@ -275,7 +283,7 @@ project_bhd <-
     ## error_if_population_projected_without_cases
     # The cases are obtained from the projected rates per 100 000 inhabitants,
     # whereas bhd_rate_observed can be entered in any metric
-    if ("population_projected" %in% available_vars && !has_cases) {
+    if (has_population_projected && !has_cases) {
       stop(
         paste0(
           "population_projected can only be entered together with bhd_observed ",
@@ -286,8 +294,10 @@ project_bhd <-
     ## error_if_projected_labels_without_population_projected
     # Otherwise they would be ignored.
     # missing() because age_group_projected and sex_projected have a default
-    if (is.null(population_projected) &&
-        (!missing(age_group_projected) || !missing(sex_projected))) {
+    is_any_projected_label_arg <-
+      !missing(age_group_projected) || !missing(sex_projected)
+
+    if (!has_population_projected && is_any_projected_label_arg) {
       stop(
         paste0(
           "age_group_projected and sex_projected can only be entered together ",
@@ -299,7 +309,7 @@ project_bhd <-
     # Only with population_projected: then year_projected contains the year of
     # each of its values. The same as for the observed data below:
     # age_group_projected and sex_projected can also have one single value
-    if (!is.null(population_projected)) {
+    if (has_population_projected) {
 
       projected_vars <-
         c("population_projected", "year_projected",
@@ -374,7 +384,11 @@ project_bhd <-
         call. = FALSE)
     }
 
-    if (!length(bhd_rate_metric_observed) %in% c(0, 1, n_observation)) {
+    # 0: not entered (cases entered instead)
+    is_valid_length_metric <-
+      length(bhd_rate_metric_observed) %in% c(0, 1, n_observation)
+
+    if (!is_valid_length_metric) {
       stop(
         paste0(
           "bhd_rate_metric_observed must have a single value or the same length ",
@@ -464,7 +478,7 @@ project_bhd <-
       colnames(observed)
       )
 
-    if (!is.null(population_projected)) {
+    if (has_population_projected) {
 
       # Projected data as entered, one row per value of population_projected
       projected <- tibble::tibble(
@@ -505,7 +519,7 @@ project_bhd <-
 
     ## error_if_projected_duplicated
     # Otherwise the population of a projected year would be ambiguous
-    if (!is.null(population_projected)) {
+    if (has_population_projected) {
 
       projected_duplicated <-
         projected |>
@@ -526,7 +540,7 @@ project_bhd <-
     ## error_if_projected_missing
     # Otherwise the cases of these projected years could not be obtained.
     # Additional age groups and sexes are not needed and are ignored
-    if (!is.null(population_projected)) {
+    if (has_population_projected) {
 
       projected_missing <-
         dplyr::anti_join(
@@ -551,7 +565,9 @@ project_bhd <-
         .by = dplyr::all_of(grouping_variables),
         n_metrics = dplyr::n_distinct(bhd_rate_metric))
 
-    if (any(n_metrics_by_group$n_metrics > 1)) {
+    is_any_group_with_several_metrics <- any(n_metrics_by_group$n_metrics > 1)
+
+    if (is_any_group_with_several_metrics) {
       stop(
         paste0("bhd_rate_metric_observed must be the same for all years of the same ",
                "health outcome, sex and age group."),
@@ -884,7 +900,7 @@ project_bhd <-
     # multiplied by the projected population. The same population is used for
     # all health outcomes ("many-to-one"). The uncertainty of the population
     # projection is not included in the confidence interval
-    if (!is.null(population_projected)) {
+    if (has_population_projected) {
       projections <-
         projections |>
         dplyr::left_join(
