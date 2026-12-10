@@ -1,23 +1,33 @@
 # QUANTITATIVE TEST ############################################################
 
-# Hand calculation with an exactly linear trend.
-# The population is 100 000 in all years, so the rate per 100 000 inhabitants
-# equals bhd, i.e. 800, 810, ..., 870 in 2015-2022 (+10 per year).
-# The linear trend fits the data exactly, so the anchoring to the last observed
-# year changes nothing and the projected rates continue the line:
-#   2023: 880, 2024: 890, 2025: 900
-testthat::test_that("results the same |project_bhd|linear|hand_calculation|", {
+# Study: Karlinsky & Kobak (2021), eLife 10:e69336, doi:10.7554/eLife.69336.
+# Expected deaths (baseline) of Ukraine in 2020 and 2021 for the estimation of
+# excess mortality during the COVID-19 pandemic.
+# Input: monthly deaths 2015-2019 of the World Mortality Dataset
+# (github.com/akarlinsky/world_mortality, world_mortality.csv, commit e4117dd),
+# summed per year.
+# Expected: monthly baselines of the study (github.com/dkobak/excess-mortality,
+# baselines-per-year.csv, commit 2f2c629), summed per year.
+# Derivation: the study fits the monthly deaths 2015-2019 with ordinary least
+# squares on a linear trend in year plus one indicator per month. With all
+# 12 months in each year, the sum of the 12 monthly baselines equals the linear
+# trend fitted to the annual deaths, i.e. project_bhd() with "linear" and
+# without anchoring. Tolerance: the 12 monthly baselines are published with one
+# decimal, so their sum can differ by up to 0.6 deaths (relative 1E-6)
+testthat::test_that("results correct |project_bhd|linear|not_anchored|excess_mortality_study|", {
 
   output <-
     healthiar::project_bhd(
-      bhd_observed = seq(800, 870, 10),
-      population_observed = rep(100000, 8),
-      year_observed = 2015:2022,
-      year_projected = 2023:2025)
+      bhd_rate_observed = c(594795, 583631, 574123, 587665, 581114),
+      bhd_rate_metric_observed = "deaths",
+      year_observed = 2015:2019,
+      year_projected = 2020:2021,
+      is_anchored = FALSE)
 
   testthat::expect_equal(
     object = output$bhd_main$bhd_rate[output$bhd_main$type == "projected"],
-    expected = c(880, 890, 900)
+    expected = c(577267.2, 574934.4),
+    tolerance = 1E-6
   )
 })
 
@@ -41,29 +51,32 @@ testthat::test_that("results the same |project_bhd|log_linear|hand_calculation|"
   )
 })
 
-# With noisy data, the linear projection is the fitted trend shifted so that
-# it passes through the rate of the last observed year (anchoring)
-testthat::test_that("results the same |project_bhd|linear|anchoring|", {
+# Study: Karlinsky & Kobak (2021), eLife 10:e69336, doi:10.7554/eLife.69336.
+# Same input as the first test (Ukraine, annual deaths 2015-2019), but with
+# anchoring to the deaths observed in 2019 (581 114).
+# Derivation from the baselines of the study (b2020 = 577 267.2,
+# b2021 = 574 934.4, see first test):
+# - The baselines lie on a straight line, so the fitted value of 2019 is
+#   2 x b2020 - b2021 = 579600.0
+# - Anchoring adds the difference between observed and fitted 2019:
+#   581114 - 579600.0 = 1514.0
+# - Expected: 2020: 577267.2 + 1514.0 = 578781.2
+#             2021: 574934.4 + 1514.0 = 576448.4
+# Tolerance: up to 4 rounded baselines enter the expected values, i.e. up to
+# 2.4 deaths (relative 5E-6)
+testthat::test_that("results correct |project_bhd|linear|anchoring|excess_mortality_study|", {
 
-  bhd <- c(820, 815, 830, 825, 840, 835, 870, 860)
-  year <- 2015:2022
-
-  # Linear trend fitted by hand and shifted to the last observed rate
-  fit <- stats::lm(bhd ~ year)
-  shift <- bhd[8] - stats::predict(fit, newdata = data.frame(year = 2022))
-  expected <-
-    unname(stats::predict(fit, newdata = data.frame(year = 2023:2025)) + shift)
+  output <-
+    healthiar::project_bhd(
+      bhd_rate_observed = c(594795, 583631, 574123, 587665, 581114),
+      bhd_rate_metric_observed = "deaths",
+      year_observed = 2015:2019,
+      year_projected = 2020:2021)
 
   testthat::expect_equal(
-    object =
-      healthiar::project_bhd(
-        bhd_observed = bhd,
-        population_observed = rep(100000, 8),
-        year_observed = year,
-        year_projected = 2023:2025)$bhd_main |>
-      dplyr::filter(type == "projected") |>
-      dplyr::pull(bhd_rate),
-    expected = expected
+    object = output$bhd_main$bhd_rate[output$bhd_main$type == "projected"],
+    expected = c(578781.2, 576448.4),
+    tolerance = 5E-6
   )
 })
 
