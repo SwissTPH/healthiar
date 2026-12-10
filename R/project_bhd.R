@@ -148,7 +148,7 @@ project_bhd <-
     # year and years_projected have no default
     if (missing(year) || missing(years_projected)) {
       stop(
-        "year and years_projected have to be provided.",
+        "year and years_projected must be entered.",
         call. = FALSE)
     }
 
@@ -197,7 +197,7 @@ project_bhd <-
       args = input_args_value,
       arg_names = c("bhd", "bhd_rate"),
       is_valid = function(x){all(x >= 0, na.rm = TRUE)},
-      message = "The value(s) of {arg} cannot be lower than 0.")
+      message = "The value(s) of {arg} must be 0 or higher.")
 
     ## error_if_not_higher_than_0
     # The population is the denominator of the rate and enters log() as offset
@@ -213,7 +213,7 @@ project_bhd <-
     if (length(trend_model) != 1 || !trend_model %in% model_options) {
       stop(
         paste0(
-          "trend_model has to be one of: ",
+          "trend_model must be one of: ",
           paste0(model_options, collapse = ", "), "."),
         call. = FALSE)
     }
@@ -237,16 +237,16 @@ project_bhd <-
     if (is_any_case_arg && is_any_rate_arg) {
       stop(
         paste0(
-          "Either bhd and population_observed or bhd_rate and bhd_rate_metric have to ",
-          "be provided, not both."),
+          "Either bhd and population_observed or bhd_rate and bhd_rate_metric must ",
+          "be entered, not both."),
         call. = FALSE)
     }
 
     if (!has_cases && !has_rates) {
       stop(
         paste0(
-          "Either bhd and population_observed or bhd_rate and bhd_rate_metric have to ",
-          "be provided. Both of a pair are needed, not only one of them."),
+          "Either bhd and population_observed or bhd_rate and bhd_rate_metric must ",
+          "be entered. Both arguments of a pair are needed, not only one of them."),
         call. = FALSE)
     }
 
@@ -287,7 +287,7 @@ project_bhd <-
     if (!all(is_valid_length)) {
       stop(
         paste0(
-          "The vectors describing the observed data have to be identical in ",
+          "The vectors describing the observed data must have the same ",
           "length. Lengths entered: ",
           paste0(
             observation_vars, " = ", observation_lengths,
@@ -302,7 +302,7 @@ project_bhd <-
     if (!length(bhd_rate_metric) %in% c(0, 1, n_observation)) {
       stop(
         paste0(
-          "bhd_rate_metric has to be a single value or as long as the other ",
+          "bhd_rate_metric must have a single value or the same length as the other ",
           "vectors describing the observed data (", n_observation, ")."),
         call. = FALSE)
     }
@@ -319,7 +319,7 @@ project_bhd <-
       stop(
         paste0(
           "years_projected must be after the last observed year (",
-          last_observed_year, "). Please remove: ",
+          last_observed_year, "), but contains: ",
           toString(years_projected_too_early), "."),
         call. = FALSE)
     }
@@ -329,8 +329,8 @@ project_bhd <-
       if (!has_cases) {
         stop(
           paste0(
-            "trend_model = \"quasi_poisson\" requires bhd and population_observed ",
-            "(cases), it cannot be fitted on bhd_rate."),
+            "trend_model = \"quasi_poisson\" can only be used together with bhd and ",
+            "population_observed, not with bhd_rate."),
           call. = FALSE)
       }
     }
@@ -389,14 +389,14 @@ project_bhd <-
       if (length(population_projected) != n_population_projected) {
         stop(
           paste0(
-            "population_projected has to contain one value per combination ",
-            "of age group, sex and projection year, i.e. ",
+            "population_projected must contain one value per combination ",
+            "of age group, sex and projected year, i.e. ",
             n_population_projected, " values (", nrow(groups_population),
             " combinations of age group and sex x ", length(years_population),
-            " projection years), but contains ", length(population_projected),
+            " projected years), but contains ", length(population_projected),
             ". Order: the combinations of age group and sex in the order of ",
             "their first appearance in the observed data and, within each ",
-            "combination, the projection years in ascending order."),
+            "combination, the projected years in ascending order."),
           call. = FALSE)
       }
 
@@ -515,11 +515,13 @@ project_bhd <-
       groups_anchored_earlier <- anchor_by_group[is_anchor_before_last_year, ]
 
       warning(
-        paste0("For ", label_groups(groups_anchored_earlier),
-               ", the last observed year (", groups_anchored_earlier$last_year,
-               ") has no value. The projection is anchored to ",
-               groups_anchored_earlier$anchor_year, ".",
-               collapse = " "),
+        paste0("The last observed year has no value for: ",
+               paste0(label_groups(groups_anchored_earlier),
+                      " (", groups_anchored_earlier$last_year,
+                      ", anchored to ", groups_anchored_earlier$anchor_year, ")",
+                      collapse = "; "), ". ",
+               "The projection of these groups is anchored to the last year ",
+               "with a value."),
         call. = FALSE)
     }
 

@@ -870,7 +870,7 @@ testthat::test_that("error if year or years_projected missing|project_bhd", {
         bhd = seq(800, 870, 10),
         population_observed = rep(100000, 8),
         year = 2015:2022), # years_projected missing
-    regexp = "year and years_projected have to be provided."
+    regexp = "year and years_projected must be entered."
   )
 })
 
@@ -923,7 +923,7 @@ testthat::test_that("error if bhd lower than 0|project_bhd", {
         population_observed = rep(100000, 8),
         year = 2015:2022,
         years_projected = 2023:2025),
-    regexp = "The value\\(s\\) of bhd cannot be lower than 0."
+    regexp = "The value\\(s\\) of bhd must be 0 or higher."
   )
 })
 
@@ -950,7 +950,7 @@ testthat::test_that("error if trend_model not an option|project_bhd", {
         year = 2015:2022,
         years_projected = 2023:2025,
         trend_model = "quadratic"), # not an option
-    regexp = "trend_model has to be one of: linear, log_linear, quasi_poisson."
+    regexp = "trend_model must be one of: linear, log_linear, quasi_poisson."
   )
 })
 
@@ -966,9 +966,9 @@ testthat::test_that("error if population_projected has wrong length|project_bhd"
         years_projected = 2023:2025,
         population_projected = rep(100000, 5)), # 2 age groups x 3 years = 6
     regexp = paste0(
-      "population_projected has to contain one value per combination of age ",
-      "group, sex and projection year, i.e. 6 values (2 combinations of age ",
-      "group and sex x 3 projection years), but contains 5."),
+      "population_projected must contain one value per combination of age ",
+      "group, sex and projected year, i.e. 6 values (2 combinations of age ",
+      "group and sex x 3 projected years), but contains 5."),
     fixed = TRUE
   )
 })
@@ -1076,7 +1076,7 @@ testthat::test_that("error if neither cases nor rates|project_bhd", {
         bhd = seq(800, 870, 10), # population missing
         year = 2015:2022,
         years_projected = 2023:2025),
-    regexp = "Both of a pair are needed"
+    regexp = "Both arguments of a pair are needed"
   )
 })
 
@@ -1089,7 +1089,7 @@ testthat::test_that("error if different length|project_bhd", {
         population_observed = rep(100000, 7), # one value missing
         year = 2015:2022,
         years_projected = 2023:2025),
-    regexp = "The vectors describing the observed data have to be identical in length"
+    regexp = "The vectors describing the observed data must have the same length"
   )
 })
 
@@ -1103,7 +1103,7 @@ testthat::test_that("error if quasi_poisson with rates|project_bhd", {
         year = 2015:2022,
         years_projected = 2023:2025,
         trend_model = "quasi_poisson"), # requires cases
-    regexp = "it cannot be fitted on bhd_rate"
+    regexp = "trend_model = \"quasi_poisson\" can only be used together with bhd and population_observed, not with bhd_rate."
   )
 })
 
@@ -1159,7 +1159,7 @@ testthat::test_that("error if years_projected not after observed years|project_b
         population_observed = rep(100000, 8),
         year = 2015:2022,
         years_projected = 2021:2024), # 2021 and 2022 already observed
-    regexp = "years_projected must be after the last observed year (2022). Please remove: 2021, 2022.",
+    regexp = "years_projected must be after the last observed year (2022), but contains: 2021, 2022.",
     fixed = TRUE
   )
 })
@@ -1205,7 +1205,7 @@ testthat::test_that("warning if last observed year has no value|project_bhd", {
         population_observed = seq(100000, 107000, 1000),
         year = 2015:2022,
         years_projected = 2023:2025),
-    regexp = "the last observed year (2022) has no value. The projection is anchored to 2021.",
+    regexp = "The last observed year has no value for: health_outcome = unspecified, sex = unspecified, age_group = unspecified (2022, anchored to 2021).",
     fixed = TRUE
   )
 })
