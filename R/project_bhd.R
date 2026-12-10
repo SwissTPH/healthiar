@@ -924,11 +924,13 @@ project_bhd <-
         projections)
 
     # With bhd_observed and population_observed, all columns of the cases are present,
-    # also if population_projected is not entered (then NA in projected years)
-    if (has_cases) {
-      for (column in c("bhd_lower", "bhd_upper")) {
-        if (!column %in% names(combined)) combined[[column]] <- NA_real_
-      }
+    # also if population_projected is not entered (then NA in projected years).
+    # Only then bhd_lower and bhd_upper are missing: the observed data have no
+    # confidence interval and the projected data only with population_projected
+    if (has_cases && !has_population_projected) {
+      combined <-
+        combined |>
+        dplyr::mutate(bhd_lower = NA_real_, bhd_upper = NA_real_)
     }
 
     combined <-
