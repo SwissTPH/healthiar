@@ -1210,6 +1210,21 @@ testthat::test_that("warning if last observed year has no value|project_bhd", {
   )
 })
 
+testthat::test_that("warning if years_excluded not observed|project_bhd", {
+
+  testthat::expect_warning(
+    object =
+      healthiar::project_bhd(
+        bhd = seq(800, 870, 10),
+        population_observed = rep(100000, 8),
+        year = 2015:2022,
+        years_projected = 2023:2025,
+        years_excluded = 2002), # typo for 2020
+    regexp = "years_excluded contains years that are not observed: 2002. They are ignored.",
+    fixed = TRUE
+  )
+})
+
 # A constant relative change cannot pass through 0, so with "quasi_poisson"
 # a group with 0 cases in the anchor year is not anchored (factor 1),
 # i.e. the projection is the fitted trend

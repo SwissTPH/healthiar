@@ -325,6 +325,22 @@ project_bhd <-
         call. = FALSE)
     }
 
+    ## warning_if_years_excluded_not_observed
+    # A year that is not observed cannot be excluded from the fit, so it has
+    # no effect. Most likely a typo (e.g. 2002 instead of 2020), which would
+    # leave the intended year in the fit. Warning and not error, because e.g.
+    # a fixed list of COVID-19 years can be reused for data that start later
+    years_excluded_not_observed <-
+      unique(years_excluded[!is.na(years_excluded) & !years_excluded %in% year])
+
+    if (length(years_excluded_not_observed) > 0) {
+      warning(
+        paste0(
+          "years_excluded contains years that are not observed: ",
+          toString(years_excluded_not_observed), ". They are ignored."),
+        call. = FALSE)
+    }
+
     # Fitted on cases with a population offset
     if (trend_model == "quasi_poisson" && !has_cases) {
       stop(
