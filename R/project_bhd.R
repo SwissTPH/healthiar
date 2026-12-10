@@ -491,8 +491,8 @@ project_bhd <-
     # age_group = 0-64")
     # to name them in the messages below
     label_groups <- function(df){
-      apply(df[, grouping_variables, drop = FALSE], 1,
-            \(x) paste0(names(x), " = ", x, collapse = ", "))
+      paste0("health_outcome = ", df$health_outcome, ", sex = ", df$sex,
+        ", age_group = ", df$age_group)
     }
 
     # Labels of the combinations of age group, sex and year of the projected
