@@ -6,7 +6,7 @@
 # The linear trend fits the data exactly, so the anchoring to the last observed
 # year changes nothing and the projected rates continue the line:
 #   2023: 880, 2024: 890, 2025: 900
-testthat::test_that("results correct |project_bhd|linear|hand_calculation|", {
+testthat::test_that("results the same |project_bhd|linear|hand_calculation|", {
 
   output <-
     healthiar::project_bhd(
@@ -25,7 +25,7 @@ testthat::test_that("results correct |project_bhd|linear|hand_calculation|", {
 # The log-linear trend fits the data exactly, so all residuals are 0, the
 # smearing factor is exp(0) = 1 and the projected rates continue the trend:
 #   2023: 800 * 1.02^8, 2024: 800 * 1.02^9, 2025: 800 * 1.02^10
-testthat::test_that("results correct |project_bhd|log_linear|hand_calculation|", {
+testthat::test_that("results the same |project_bhd|log_linear|hand_calculation|", {
 
   output <-
     healthiar::project_bhd(
@@ -43,7 +43,7 @@ testthat::test_that("results correct |project_bhd|log_linear|hand_calculation|",
 
 # With noisy data, the linear projection is the fitted trend shifted so that
 # it passes through the rate of the last observed year (anchoring)
-testthat::test_that("results correct |project_bhd|linear|anchoring|", {
+testthat::test_that("results the same |project_bhd|linear|anchoring|", {
 
   bhd <- c(820, 815, 830, 825, 840, 835, 870, 860)
   year <- 2015:2022
@@ -70,7 +70,7 @@ testthat::test_that("results correct |project_bhd|linear|anchoring|", {
 # With noisy data, the log-linear projection is the fitted trend (with the
 # smearing factor) multiplied by the ratio of the observed to the fitted rate
 # of the last observed year (multiplicative anchoring)
-testthat::test_that("results correct |project_bhd|log_linear|anchoring|", {
+testthat::test_that("results the same |project_bhd|log_linear|anchoring|", {
 
   bhd <- c(820, 815, 830, 825, 840, 835, 870, 860)
   year <- 2015:2022
@@ -147,7 +147,7 @@ testthat::test_that("results the same |project_bhd|quasi_poisson|", {
 # The confidence interval of the quasi-Poisson projection uses the
 # t distribution (the dispersion is estimated from the data) on the link
 # scale and is multiplied by the anchoring factor as the projected rate
-testthat::test_that("results correct |project_bhd|quasi_poisson_confidence_interval|", {
+testthat::test_that("results the same |project_bhd|quasi_poisson_confidence_interval|", {
 
   bhd <- c(820, 740, 910, 780, 900, 790, 960, 850)
   population <- seq(100000, 107000, 1000)
@@ -200,7 +200,7 @@ testthat::test_that("results correct |project_bhd|quasi_poisson_confidence_inter
 # interval of the linear regression on the log scale, back-transformed with
 # the smearing factor and multiplied by the anchoring factor as the
 # projected rate
-testthat::test_that("results correct |project_bhd|log_linear_confidence_interval|", {
+testthat::test_that("results the same |project_bhd|log_linear_confidence_interval|", {
 
   bhd <- c(820, 740, 910, 780, 900, 790, 960, 850)
   year <- 2015:2022
@@ -240,7 +240,7 @@ testthat::test_that("results correct |project_bhd|log_linear_confidence_interval
 # With cases that are not overdispersed (variance < mean), the quasi-Poisson
 # trend has to work without warnings. The negative binomial regression used
 # before gave the warning "iteration limit reached" in this case
-testthat::test_that("results correct |project_bhd|quasi_poisson|no_overdispersion|", {
+testthat::test_that("results the same |project_bhd|quasi_poisson|no_overdispersion|", {
 
   testthat::expect_no_warning(
     object =
@@ -256,7 +256,7 @@ testthat::test_that("results correct |project_bhd|quasi_poisson|no_overdispersio
 # "quasi_poisson" is meant for few cases with zeros. With zeros in the
 # observed years (but not in the anchor year), it has to work without
 # warnings and give the hand-fitted quasi-Poisson projection
-testthat::test_that("results correct |project_bhd|quasi_poisson|zeros|", {
+testthat::test_that("results the same |project_bhd|quasi_poisson|zeros|", {
 
   bhd <- c(3, 0, 2, 1, 0, 2, 1, 1)
   population <- rep(100000, 8)
@@ -454,7 +454,7 @@ testthat::test_that("results the same |project_bhd|sex_and_health_outcome|", {
 
 # age_group keeps its type (here numeric) and the order of the input
 # (here not sorted)
-testthat::test_that("results correct |project_bhd|age_group_type|", {
+testthat::test_that("results the same |project_bhd|age_group_type|", {
 
   output <-
     healthiar::project_bhd(
@@ -503,7 +503,7 @@ testthat::test_that("results the same |project_bhd|bhd_rate_observed|", {
 # Rates entered with another metric are projected in that metric, so the
 # projected rows have to keep the metric of the observed rows.
 # Previously they were always labelled "cases_per_100k_inhab"
-testthat::test_that("results correct |project_bhd|bhd_rate_metric_observed|", {
+testthat::test_that("results the same |project_bhd|bhd_rate_metric_observed|", {
 
   output <-
     healthiar::project_bhd(
@@ -520,7 +520,7 @@ testthat::test_that("results correct |project_bhd|bhd_rate_metric_observed|", {
 
 # Without age_group_observed, sex_observed and health_outcome_observed, the
 # default "unspecified" is used, i.e. no stratification
-testthat::test_that("results correct |project_bhd|default_unspecified|", {
+testthat::test_that("results the same |project_bhd|default_unspecified|", {
 
   output <-
     healthiar::project_bhd(
@@ -539,7 +539,7 @@ testthat::test_that("results correct |project_bhd|default_unspecified|", {
 
 # The confidence interval of the projected rates has to contain the
 # projected rate, for all three models of the time trend
-testthat::test_that("results correct |project_bhd|confidence_interval|", {
+testthat::test_that("results the same |project_bhd|confidence_interval|", {
 
   for (trend_model in c("linear", "log_linear", "quasi_poisson")) {
 
@@ -562,7 +562,7 @@ testthat::test_that("results correct |project_bhd|confidence_interval|", {
 
 # The same has to hold if small and falling rates are projected below 0
 # (with a warning), i.e. the lower limit must not be cut at 0
-testthat::test_that("results correct |project_bhd|confidence_interval_negative_rates|", {
+testthat::test_that("results the same |project_bhd|confidence_interval_negative_rates|", {
 
   for (trend_model in c("linear", "log_linear", "quasi_poisson")) {
 
@@ -586,7 +586,7 @@ testthat::test_that("results correct |project_bhd|confidence_interval_negative_r
 # With the multiplicative anchoring, small and falling rates stay above 0
 # with "log_linear" and "quasi_poisson" (with the additive anchoring used
 # before, they were projected below 0)
-testthat::test_that("results correct |project_bhd|log_scale_rates_above_0|", {
+testthat::test_that("results the same |project_bhd|log_scale_rates_above_0|", {
 
   for (trend_model in c("log_linear", "quasi_poisson")) {
 
@@ -611,7 +611,7 @@ testthat::test_that("results correct |project_bhd|log_scale_rates_above_0|", {
 # (2020-2022) are excluded. For each of the 6 groups and each trend model, the
 # projection has to equal the trend fitted by hand to that group, anchored to
 # the rate of 2024
-testthat::test_that("results correct |project_bhd|real_data|", {
+testthat::test_that("results the same |project_bhd|real_data|", {
 
   data <- readRDS(testthat::test_path("testdata", "eurostat_ch_2014_2024.rds"))
 
@@ -679,7 +679,7 @@ testthat::test_that("results correct |project_bhd|real_data|", {
 # Without anchoring, the projection and its confidence interval are the
 # prediction of the fitted trend without shift (for "log_linear" with the
 # smearing estimate)
-testthat::test_that("results correct |project_bhd|not_anchored|", {
+testthat::test_that("results the same |project_bhd|not_anchored|", {
 
   bhd <- c(820, 815, 830, 825, 840, 835, 870, 860)
   population <- seq(100000, 107000, 1000)
@@ -736,7 +736,7 @@ testthat::test_that("results correct |project_bhd|not_anchored|", {
 })
 
 # The warnings about the anchor year are not relevant without anchoring
-testthat::test_that("results correct |project_bhd|not_anchored|no_warning|", {
+testthat::test_that("results the same |project_bhd|not_anchored|no_warning|", {
 
   # No value in the last observed year
   testthat::expect_no_warning(
@@ -769,7 +769,7 @@ testthat::test_that("results correct |project_bhd|not_anchored|no_warning|", {
 # year_projected, age_group_projected and sex_projected, not by
 # position. E.g. male, 65+, 2023:
 #   rate = 100 + 80 = 180, bhd = 180 * 1000 / 100 000 = 1.8
-testthat::test_that("results correct |project_bhd|population_projected|", {
+testthat::test_that("results the same |project_bhd|population_projected|", {
 
   base <- c(100, 800, 200, 900)
 
@@ -809,7 +809,7 @@ testthat::test_that("results correct |project_bhd|population_projected|", {
 # The same population is used for all health outcomes, and the confidence interval
 # of the cases is the confidence interval of the rates multiplied by the
 # population
-testthat::test_that("results correct |project_bhd|population_projected|health_outcome|", {
+testthat::test_that("results the same |project_bhd|population_projected|health_outcome|", {
 
   population_projected <- c(104000, 104500, 105000)
 
@@ -836,7 +836,7 @@ testthat::test_that("results correct |project_bhd|population_projected|health_ou
 
 # Without population_projected, the columns of the cases contain the entered
 # values in the observed years and NA in the projected years
-testthat::test_that("results correct |project_bhd|population_projected|not_entered|", {
+testthat::test_that("results the same |project_bhd|population_projected|not_entered|", {
 
   bhd <- seq(800, 870, 10)
   population_observed <- seq(100000, 107000, 1000)
