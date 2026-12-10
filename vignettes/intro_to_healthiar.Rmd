@@ -2294,7 +2294,7 @@ Three models of the time trend are available (argument `trend_model`):
 
 - `"linear"`: $rate_t = a + b \times t$, i.e. the same absolute change per year. Small and falling rates can be projected below 0 (with a warning).
 - `"log_linear"`: $\log(rate_t) = a + b \times t$, i.e. the same relative change per year. Only applicable to rates above 0. The back-transformation from the logarithm is corrected with the smearing estimate [@Duan1983_jasa].
-- `"quasi_poisson"`: $\log(E[bhd_t]) = a + b \times t + \log(population_t)$, i.e. also the same relative change per year, but fitted on the cases. Applicable to data with few cases and zeros. The confidence interval accounts for overdispersion of the cases [@VerHoef2007_e]. It requires `bhd` and `population_observed`.
+- `"quasi_poisson"`: $\log(E[bhd_t]) = a + b \times t + \log(population_t)$, i.e. also the same relative change per year, but fitted on the cases. Applicable to data with few cases and zeros. The confidence interval accounts for overdispersion of the cases [@VerHoef2007_e]. It requires `bhd_observed` and `population_observed`.
 
 where:
 
@@ -2311,7 +2311,7 @@ With `is_anchored = FALSE`, the projection follows the fitted trend. This is les
 
 The confidence interval describes the uncertainty of the trend, not of the rate of a single year. The rates actually observed in the projected years can lie outside of it, because they also vary randomly around the trend. The projection assumes that the trend of the observed years continues in the projected years. The further the projected years lie from the observed years, the more uncertain the projection is [@Moller2003_sm].
 
-To obtain cases, the population of the projected years can be entered in the argument `population_projected`, ideally from official population projections. Each value is then labelled with its year (`year_pop_projected`) and, if the observed data are stratified, its age group and sex (`age_group_pop_projected`, `sex_pop_projected`). The same population is used for all health outcomes. The output columns `population`, `bhd`, `bhd_lower` and `bhd_upper` of `project_bhd()` can then be entered in the arguments `population`, `bhd_central`, `bhd_lower` and `bhd_upper` of *healthiar* functions such as `attribute_health()`. Their confidence interval does not include the uncertainty of the population projection.
+To obtain cases, the population of the projected years can be entered in the argument `population_projected`, ideally from official population projections. Each value is then labelled with its year (`year_projected`) and, if the observed data are stratified, its age group and sex (`age_group_projected`, `sex_projected`). The same population is used for all health outcomes. The output columns `population`, `bhd`, `bhd_lower` and `bhd_upper` of `project_bhd()` can then be entered in the arguments `population`, `bhd_central`, `bhd_lower` and `bhd_upper` of *healthiar* functions such as `attribute_health()`. Their confidence interval does not include the uncertainty of the population projection.
 
 ### Example 1
 
@@ -2322,17 +2322,17 @@ In the example below, we project the deaths of a region in two age groups (0-64 
 ```{r}
 results <- healthiar::project_bhd(
   # Deaths and population of the observed years
-  bhd = c(610, 600, 605, 590, 585, 640, 580, 570,
+  bhd_observed = c(610, 600, 605, 590, 585, 640, 580, 570,
                    5900, 5950, 6000, 6020, 6050, 7100, 6150, 6200),
   population_observed = c(640000, 643000, 646000, 649000, 652000, 655000, 658000, 661000,
                           140000, 143000, 146000, 149000, 152000, 155000, 158000, 161000),
-  age_group = rep(c("0-64", "65+"), each = 8),
-  year = rep(2015:2022, times = 2),
+  age_group_observed = rep(c("0-64", "65+"), each = 8),
+  year_observed = rep(2015:2022, times = 2),
   # Year affected by the COVID-19 pandemic
   years_excluded = 2020,
   # Years to be projected and their population (by age group), to obtain the deaths
-  year_pop_projected = rep(2023:2025, times = 2),
-  age_group_pop_projected = rep(c("0-64", "65+"), each = 3),
+  year_projected = rep(2023:2025, times = 2),
+  age_group_projected = rep(c("0-64", "65+"), each = 3),
   population_projected = c(664000, 667000, 670000,
                            164000, 167000, 170000)
 )

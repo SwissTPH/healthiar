@@ -7,36 +7,36 @@
 #' between the last year with available data and the year of the assessment.
 
 # ARGUMENTS ####################################################################
-#' @param bhd \code{Numeric vector} referring to the observed baseline
+#' @param bhd_observed \code{Numeric vector} referring to the observed baseline
 #' health data as number of cases (e.g. deaths) by year (and age group, sex and
 #' health outcome).
 #' To be entered together with \code{population_observed}, as an alternative to
-#' \code{bhd_rate} and \code{bhd_rate_metric}.
+#' \code{bhd_rate_observed} and \code{bhd_rate_metric_observed}.
 #' @param population_observed \code{Numeric vector} referring to the population
-#' of the observed years (one value per element of \code{bhd}).
-#' @param bhd_rate \code{Numeric vector} referring to the observed
+#' of the observed years (one value per element of \code{bhd_observed}).
+#' @param bhd_rate_observed \code{Numeric vector} referring to the observed
 #' baseline health data expressed as rates by year (and age group, sex and
 #' health outcome).
-#' To be entered together with \code{bhd_rate_metric}, as an
-#' alternative to \code{bhd} and \code{population_observed}.
-#' @param bhd_rate_metric \code{String} or \code{string vector}
-#' specifying the metric of \code{bhd_rate}, e.g.
+#' To be entered together with \code{bhd_rate_metric_observed}, as an
+#' alternative to \code{bhd_observed} and \code{population_observed}.
+#' @param bhd_rate_metric_observed \code{String} or \code{string vector}
+#' specifying the metric of \code{bhd_rate_observed}, e.g.
 #' "cases_per_100k_inhab".
-#' @param year \code{Numeric vector} referring to the year of each
+#' @param year_observed \code{Numeric vector} referring to the year of each
 #' observation.
-#' @param age_group,sex,health_outcome \code{String vector}
+#' @param age_group_observed,sex_observed,health_outcome_observed \code{String vector}
 #' (optional) specifying the age group, sex and health outcome of each
 #' observation, respectively. A separate trend is fitted for each combination
 #' of them. Default: "unspecified", i.e. no stratification.
-#' @param year_pop_projected \code{Numeric vector} specifying the years to be
+#' @param year_projected \code{Numeric vector} specifying the years to be
 #' projected. If \code{population_projected} is entered, the year of each of
 #' its values (i.e. the years are repeated, e.g. for each age group).
 #' @param population_projected \code{Numeric vector} (optional) referring to
 #' the population of the projected years (e.g. from official projections), to
 #' convert the projected rates to cases. The same population is used for all
-#' health outcomes. Only together with \code{bhd} and
+#' health outcomes. Only together with \code{bhd_observed} and
 #' \code{population_observed}.
-#' @param age_group_pop_projected,sex_pop_projected \code{String vector} (optional)
+#' @param age_group_projected,sex_projected \code{String vector} (optional)
 #' specifying the age group and sex of each value of
 #' \code{population_projected}, respectively. They must contain all age groups
 #' and sexes of the observed data. Only together with
@@ -48,7 +48,7 @@
 #' trend. Options: "linear" (default; same absolute change per year),
 #' "log_linear" (same relative change per year; only for rates above 0),
 #' "quasi_poisson" (same relative change per year, fitted on the cases; for
-#' few cases and zeros; only with \code{bhd} and
+#' few cases and zeros; only with \code{bhd_observed} and
 #' \code{population_observed}).
 #' @param is_anchored \code{Boolean} (optional) (TRUE vs. FALSE) specifying
 #' whether the projection is anchored to the last observed year (TRUE, default)
@@ -56,6 +56,11 @@
 
 # DETAILS ######################################################################
 #' @details
+#' \strong{Function arguments}
+#'
+#' Arguments ending in \code{_observed} refer to the observed data, arguments
+#' ending in \code{_projected} to the projected years.
+#'
 #' \strong{Methodology}
 #'
 #' For each combination of age group, sex and health outcome, a time trend is
@@ -83,7 +88,7 @@
 #' rates (column \code{type}) by health_outcome, sex, age group and year, with the
 #' columns \code{bhd_rate}, \code{bhd_rate_lower}, \code{bhd_rate_upper}
 #' (95\% confidence interval of the projected rates), \code{bhd_rate_metric}
-#' and \code{is_year_included_in_model}. If \code{bhd} and
+#' and \code{is_year_included_in_model}. If \code{bhd_observed} and
 #' \code{population_observed} are entered, also with the columns
 #' \code{population}, \code{bhd}, \code{bhd_lower} and \code{bhd_upper}
 #' (cases; in the projected years only if \code{population_projected} is
@@ -96,10 +101,10 @@
 #' @examples
 #' # Goal: Project deaths from 2015-2022 to the years 2023-2025
 #' results <- project_bhd(
-#'   bhd = c(820, 815, 830, 825, 840, 760, 870, 860),
+#'   bhd_observed = c(820, 815, 830, 825, 840, 760, 870, 860),
 #'   population_observed = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
-#'   year = 2015:2022,
-#'   year_pop_projected = 2023:2025,
+#'   year_observed = 2015:2022,
+#'   year_projected = 2023:2025,
 #'   years_excluded = 2020, # e.g. year affected by the COVID-19 pandemic
 #'   # Population of the projected years, to obtain the cases
 #'   population_projected = c(104000, 104500, 105000)
@@ -110,10 +115,10 @@
 #' # Goal: Project mortality rates (per 100 000) from 2015-2022 to 2023-2025
 #' # assuming the same relative change per year
 #' results_rate <- project_bhd(
-#'   bhd_rate = c(820, 811, 822, 813, 824, 741, 845, 831),
-#'   bhd_rate_metric = "cases_per_100k_inhab",
-#'   year = 2015:2022,
-#'   year_pop_projected = 2023:2025,
+#'   bhd_rate_observed = c(820, 811, 822, 813, 824, 741, 845, 831),
+#'   bhd_rate_metric_observed = "cases_per_100k_inhab",
+#'   year_observed = 2015:2022,
+#'   year_projected = 2023:2025,
 #'   years_excluded = 2020, # e.g. year affected by the COVID-19 pandemic
 #'   trend_model = "log_linear"
 #' )
@@ -137,17 +142,19 @@
 
 project_bhd <-
   function(
-    # OBSERVED DATA: bhd + population_observed OR bhd_rate + bhd_rate_metric
-    bhd = NULL, population_observed = NULL,
-    bhd_rate = NULL, bhd_rate_metric = NULL,
-    year,
-    # STRATIFICATION (OPTIONAL)
-    age_group = "unspecified", sex = "unspecified", health_outcome = "unspecified",
-    # PROJECTION
-    year_pop_projected,
-    # PROJECTED POPULATION (OPTIONAL): to obtain the cases
+    # OBSERVED DATA:
+    # bhd_observed + population_observed OR bhd_rate_observed + bhd_rate_metric_observed
+    bhd_observed = NULL, population_observed = NULL,
+    bhd_rate_observed = NULL, bhd_rate_metric_observed = NULL,
+    year_observed,
+    # Stratification (optional)
+    age_group_observed = "unspecified", sex_observed = "unspecified",
+    health_outcome_observed = "unspecified",
+    # PROJECTED DATA
+    year_projected,
+    # Population (optional): to obtain the cases
     population_projected = NULL,
-    age_group_pop_projected = "unspecified", sex_pop_projected = "unspecified",
+    age_group_projected = "unspecified", sex_projected = "unspecified",
     # TREND MODEL (OPTIONAL)
     years_excluded = NULL,
     trend_model = "linear",
@@ -156,10 +163,10 @@ project_bhd <-
     # VALIDATION OF ARGUMENTS ####
 
     # error_if_missing
-    # year and year_pop_projected have no default
-    if (missing(year) || missing(year_pop_projected)) {
+    # year_observed and year_projected have no default
+    if (missing(year_observed) || missing(year_projected)) {
       stop(
-        "year and year_pop_projected must be entered.",
+        "year_observed and year_projected must be entered.",
         call. = FALSE)
     }
 
@@ -178,19 +185,19 @@ project_bhd <-
     # Before the checks below, because they cannot handle text
     validate_args(
       args = input_args_value,
-      arg_names = c("bhd", "bhd_rate", "population_observed",
+      arg_names = c("bhd_observed", "bhd_rate_observed", "population_observed",
                     "population_projected",
-                    "year", "year_pop_projected", "years_excluded"),
+                    "year_observed", "year_projected", "years_excluded"),
       is_valid = is.numeric,
       message = "{arg} must contain numeric value(s).")
 
     ## error_if_na
-    # year and year_pop_projected identify the observations and the
+    # year_observed and year_projected identify the observations and the
     # projected years, so they cannot be missing. population_projected is
     # needed for the cases of each projected year
     validate_args(
       args = input_args_value,
-      arg_names = c("year", "year_pop_projected", "population_projected"),
+      arg_names = c("year_observed", "year_projected", "population_projected"),
       is_valid = function(x){!anyNA(x)},
       message = "The following arguments must not contain NA: {arg}.",
       report = "all")
@@ -198,7 +205,7 @@ project_bhd <-
     ## error_if_not_whole_number
     validate_args(
       args = input_args_value,
-      arg_names = c("year", "year_pop_projected", "years_excluded"),
+      arg_names = c("year_observed", "year_projected", "years_excluded"),
       is_valid = function(x){all(x == floor(x), na.rm = TRUE)},
       message = "{arg} must contain whole numeric value(s).")
 
@@ -206,7 +213,7 @@ project_bhd <-
     # The cases can be zero, the population cannot (see below)
     validate_args(
       args = input_args_value,
-      arg_names = c("bhd", "bhd_rate"),
+      arg_names = c("bhd_observed", "bhd_rate_observed"),
       is_valid = function(x){all(x >= 0, na.rm = TRUE)},
       message = "The value(s) of {arg} must be 0 or higher.")
 
@@ -237,74 +244,74 @@ project_bhd <-
       message = "{arg} must be TRUE or FALSE.")
 
     # Either cases or rates. Not both. Not none.
-    has_cases <- all(c("bhd", "population_observed") %in% available_vars)
-    has_rates <- all(c("bhd_rate", "bhd_rate_metric") %in% available_vars)
+    has_cases <- all(c("bhd_observed", "population_observed") %in% available_vars)
+    has_rates <- all(c("bhd_rate_observed", "bhd_rate_metric_observed") %in% available_vars)
 
     # Already one argument of each pair is too much, because it would
     # otherwise be ignored
-    # (e.g. bhd_rate_metric with bhd and population_observed)
+    # (e.g. bhd_rate_metric_observed with bhd_observed and population_observed)
     is_any_case_arg <-
-      any(c("bhd", "population_observed") %in% available_vars)
+      any(c("bhd_observed", "population_observed") %in% available_vars)
     is_any_rate_arg <-
-      any(c("bhd_rate", "bhd_rate_metric") %in% available_vars)
+      any(c("bhd_rate_observed", "bhd_rate_metric_observed") %in% available_vars)
 
     if (is_any_case_arg && is_any_rate_arg) {
       stop(
         paste0(
-          "Either bhd and population_observed or bhd_rate and ",
-          "bhd_rate_metric must be entered, not both."),
+          "Either bhd_observed and population_observed or bhd_rate_observed and ",
+          "bhd_rate_metric_observed must be entered, not both."),
         call. = FALSE)
     }
 
     if (!has_cases && !has_rates) {
       stop(
         paste0(
-          "Either bhd and population_observed or bhd_rate and ",
-          "bhd_rate_metric must be entered. Both arguments of a pair ",
+          "Either bhd_observed and population_observed or bhd_rate_observed and ",
+          "bhd_rate_metric_observed must be entered. Both arguments of a pair ",
           "are needed, not only one of them."),
         call. = FALSE)
     }
 
     ## error_if_population_projected_without_cases
     # The cases are obtained from the projected rates per 100 000 inhabitants,
-    # whereas bhd_rate can be entered in any metric
+    # whereas bhd_rate_observed can be entered in any metric
     if ("population_projected" %in% available_vars && !has_cases) {
       stop(
         paste0(
-          "population_projected can only be entered together with bhd ",
-          "and population_observed, not with bhd_rate."),
+          "population_projected can only be entered together with bhd_observed ",
+          "and population_observed, not with bhd_rate_observed."),
         call. = FALSE)
     }
 
     ## error_if_projected_labels_without_population_projected
     # Otherwise they would be ignored.
-    # missing() because age_group_pop_projected and sex_pop_projected have a default
+    # missing() because age_group_projected and sex_projected have a default
     if (is.null(population_projected) &&
-        (!missing(age_group_pop_projected) || !missing(sex_pop_projected))) {
+        (!missing(age_group_projected) || !missing(sex_projected))) {
       stop(
         paste0(
-          "age_group_pop_projected and sex_pop_projected can only be entered together ",
+          "age_group_projected and sex_projected can only be entered together ",
           "with population_projected."),
         call. = FALSE)
     }
 
     ## error_if_projected_wrong_length
-    # Only with population_projected: then year_pop_projected contains the year of
+    # Only with population_projected: then year_projected contains the year of
     # each of its values. The same as for the observed data below:
-    # age_group_pop_projected and sex_pop_projected can also have one single value
+    # age_group_projected and sex_projected can also have one single value
     if (!is.null(population_projected)) {
 
       projected_vars <-
-        c("population_projected", "year_pop_projected",
-          "age_group_pop_projected", "sex_pop_projected")
+        c("population_projected", "year_projected",
+          "age_group_projected", "sex_projected")
 
-      # Named vector, e.g. c(population_projected = 6, year_pop_projected = 6, ...)
+      # Named vector, e.g. c(population_projected = 6, year_projected = 6, ...)
       lengths_projected <-
         purrr::map_int(input_args_value[projected_vars], length)
 
       is_valid_length_projected <-
         lengths_projected == length(population_projected) |
-        (projected_vars %in% c("age_group_pop_projected", "sex_pop_projected") &
+        (projected_vars %in% c("age_group_projected", "sex_projected") &
            lengths_projected == 1)
 
       if (!all(is_valid_length_projected)) {
@@ -314,37 +321,37 @@ project_bhd <-
             "same length. Lengths entered: ",
             paste0(projected_vars, " = ", lengths_projected,
                    collapse = ", "),
-            ". age_group_pop_projected and sex_pop_projected can also have ",
+            ". age_group_projected and sex_projected can also have ",
             "one single value."),
           call. = FALSE)
       }
     }
 
     # Compiled row-wise in one tibble below.
-    # bhd_rate_metric excluded: usually one value for all observations
+    # bhd_rate_metric_observed excluded: usually one value for all observations
     observation_vars <-
       intersect(
-        c("year", "age_group", "sex",
-          "health_outcome",
-          "bhd", "population_observed", "bhd_rate"),
+        c("year_observed", "age_group_observed", "sex_observed",
+          "health_outcome_observed",
+          "bhd_observed", "population_observed", "bhd_rate_observed"),
         available_vars)
 
     # The optional arguments can also have one single value, which then
-    # applies to all observations (e.g. the default age_group = "unspecified")
+    # applies to all observations (e.g. the default age_group_observed = "unspecified")
     observation_vars_optional <-
-      c("age_group", "sex", "health_outcome")
+      c("age_group_observed", "sex_observed", "health_outcome_observed")
 
-    # year and bhd and population_observed (or bhd_rate)
+    # year_observed and bhd_observed and population_observed (or bhd_rate_observed)
     observation_vars_required <-
       setdiff(observation_vars, observation_vars_optional)
 
-    # Named vector, e.g. c(year = 8, bhd = 8, age_group = 1)
+    # Named vector, e.g. c(year_observed = 8, bhd_observed = 8, age_group_observed = 1)
     lengths_observation <-
       purrr::map_int(input_args_value[observation_vars], length)
 
     # Number of observations. Only the required arguments define it, because
     # the optional ones can also have one single value
-    # (e.g. age_group = "unspecified")
+    # (e.g. age_group_observed = "unspecified")
     n_observation <-
       max(lengths_observation[observation_vars_required])
 
@@ -367,28 +374,28 @@ project_bhd <-
         call. = FALSE)
     }
 
-    if (!length(bhd_rate_metric) %in% c(0, 1, n_observation)) {
+    if (!length(bhd_rate_metric_observed) %in% c(0, 1, n_observation)) {
       stop(
         paste0(
-          "bhd_rate_metric must have a single value or the same length ",
+          "bhd_rate_metric_observed must have a single value or the same length ",
           "as the other vectors describing the observed data (", n_observation, ")."),
         call. = FALSE)
     }
 
-    ## error_if_year_pop_projected_not_after_observed_years
+    ## error_if_year_projected_not_after_year_observed
     # Otherwise an observed year would also appear as projected, or the trend
     # would be projected backwards from the anchor year
-    # year and year_pop_projected cannot contain NA (checked above)
-    last_observed_year <- max(year)
-    year_pop_projected_too_early <-
-      unique(year_pop_projected[year_pop_projected <= last_observed_year])
+    # year_observed and year_projected cannot contain NA (checked above)
+    last_observed_year <- max(year_observed)
+    year_projected_too_early <-
+      unique(year_projected[year_projected <= last_observed_year])
 
-    if (length(year_pop_projected_too_early) > 0) {
+    if (length(year_projected_too_early) > 0) {
       stop(
         paste0(
-          "year_pop_projected must be after the last observed year (",
+          "year_projected must be after the last observed year (",
           last_observed_year, "), but contains: ",
-          toString(year_pop_projected_too_early), "."),
+          toString(year_projected_too_early), "."),
         call. = FALSE)
     }
 
@@ -399,7 +406,7 @@ project_bhd <-
     # a fixed list of COVID-19 years can be reused for data that start later
     years_excluded_not_observed <-
       unique(years_excluded[!is.na(years_excluded) &
-                              !years_excluded %in% year])
+                              !years_excluded %in% year_observed])
 
     if (length(years_excluded_not_observed) > 0) {
       warning(
@@ -414,27 +421,27 @@ project_bhd <-
       stop(
         paste0(
           "trend_model = \"quasi_poisson\" can only be used together with ",
-          "bhd and population_observed, not with bhd_rate."),
+          "bhd_observed and population_observed, not with bhd_rate_observed."),
         call. = FALSE)
     }
 
     # COMPILE DATA ####
 
-    bhd_projection <- tibble::tibble(year = unique(year_pop_projected))
+    bhd_projection <- tibble::tibble(year = unique(year_projected))
 
     # all observed data
     observed <- tibble::tibble(
       # Compile some of the input data in one tibble
       # tibble and not data frame to remove columns where the value is NULL
       # (age_group, sex and health_outcome are always present, "unspecified" if not entered)
-      year = year,
-      age_group = age_group,
-      sex = sex,
-      health_outcome = health_outcome,
-      bhd = bhd,
+      year = year_observed,
+      age_group = age_group_observed,
+      sex = sex_observed,
+      health_outcome = health_outcome_observed,
+      bhd = bhd_observed,
       population = population_observed,
-      bhd_rate = bhd_rate,
-      bhd_rate_metric = bhd_rate_metric) |>
+      bhd_rate = bhd_rate_observed,
+      bhd_rate_metric = bhd_rate_metric_observed) |>
     dplyr::mutate(
       # Rates per 100 000 inhabitants from the cases, if the cases were entered
       # (if ... else and not ifelse(), because it applies to all rows)
@@ -461,9 +468,9 @@ project_bhd <-
 
       # Projected data as entered, one row per value of population_projected
       projected <- tibble::tibble(
-        age_group = age_group_pop_projected,
-        sex = sex_pop_projected,
-        year = year_pop_projected,
+        age_group = age_group_projected,
+        sex = sex_projected,
+        year = year_projected,
         population = population_projected)
 
       # Combinations for which a projected population is needed: the age
@@ -472,7 +479,7 @@ project_bhd <-
       projected_needed <-
         observed |>
         dplyr::distinct(age_group, sex) |>
-        dplyr::cross_join(tibble::tibble(year = unique(year_pop_projected)))
+        dplyr::cross_join(tibble::tibble(year = unique(year_projected)))
     }
 
     # VALIDATION OF COMPILED DATA ####
@@ -545,7 +552,7 @@ project_bhd <-
 
     if (any(n_metrics_by_group$n_metrics > 1)) {
       stop(
-        paste0("bhd_rate_metric must be the same for all years of the same ",
+        paste0("bhd_rate_metric_observed must be the same for all years of the same ",
                "health outcome, sex and age group."),
         call. = FALSE)
     }
@@ -691,7 +698,7 @@ project_bhd <-
       # population enters the model only as offset. Predicting with a
       # population of 1E5 gives the cases per 100 000 inhabitants, i.e. the rate
       future_data <- tibble::tibble(
-        year = unique(year_pop_projected),
+        year = unique(year_projected),
         population = 1E5
       )
 
@@ -788,7 +795,7 @@ project_bhd <-
         dplyr::mutate(
           .by = dplyr::all_of(grouping_variables),
           # The rates are projected in the metric in which they were entered
-          # (cases_per_100k_inhab if bhd and population_observed were entered).
+          # (cases_per_100k_inhab if bhd_observed and population_observed were entered).
           # Unique within the group (see error_if_several_metrics_in_one_group)
           bhd_rate_metric =
             purrr::map_chr(
@@ -899,7 +906,7 @@ project_bhd <-
         observed,
         projections)
 
-    # With bhd and population_observed, all columns of the cases are present,
+    # With bhd_observed and population_observed, all columns of the cases are present,
     # also if population_projected is not entered (then NA in projected years)
     if (has_cases) {
       for (column in c("bhd_lower", "bhd_upper")) {
@@ -915,7 +922,7 @@ project_bhd <-
         type,
         bhd_rate, bhd_rate_lower, bhd_rate_upper,
         bhd_rate_metric,
-        # Only if bhd and population_observed were entered
+        # Only if bhd_observed and population_observed were entered
         dplyr::any_of(c("population", "bhd", "bhd_lower", "bhd_upper")),
         is_year_included_in_model) |>
       # Age groups in the order of the input, because text such as "5-14"

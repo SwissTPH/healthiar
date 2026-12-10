@@ -5,62 +5,62 @@
 \title{Project baseline health data to future years}
 \usage{
 project_bhd(
-  bhd = NULL,
+  bhd_observed = NULL,
   population_observed = NULL,
-  bhd_rate = NULL,
-  bhd_rate_metric = NULL,
-  year,
-  age_group = "unspecified",
-  sex = "unspecified",
-  health_outcome = "unspecified",
-  year_pop_projected,
+  bhd_rate_observed = NULL,
+  bhd_rate_metric_observed = NULL,
+  year_observed,
+  age_group_observed = "unspecified",
+  sex_observed = "unspecified",
+  health_outcome_observed = "unspecified",
+  year_projected,
   population_projected = NULL,
-  age_group_pop_projected = "unspecified",
-  sex_pop_projected = "unspecified",
+  age_group_projected = "unspecified",
+  sex_projected = "unspecified",
   years_excluded = NULL,
   trend_model = "linear",
   is_anchored = TRUE
 )
 }
 \arguments{
-\item{bhd}{\code{Numeric vector} referring to the observed baseline
+\item{bhd_observed}{\code{Numeric vector} referring to the observed baseline
 health data as number of cases (e.g. deaths) by year (and age group, sex and
 health outcome).
 To be entered together with \code{population_observed}, as an alternative to
-\code{bhd_rate} and \code{bhd_rate_metric}.}
+\code{bhd_rate_observed} and \code{bhd_rate_metric_observed}.}
 
 \item{population_observed}{\code{Numeric vector} referring to the population
-of the observed years (one value per element of \code{bhd}).}
+of the observed years (one value per element of \code{bhd_observed}).}
 
-\item{bhd_rate}{\code{Numeric vector} referring to the observed
+\item{bhd_rate_observed}{\code{Numeric vector} referring to the observed
 baseline health data expressed as rates by year (and age group, sex and
 health outcome).
-To be entered together with \code{bhd_rate_metric}, as an
-alternative to \code{bhd} and \code{population_observed}.}
+To be entered together with \code{bhd_rate_metric_observed}, as an
+alternative to \code{bhd_observed} and \code{population_observed}.}
 
-\item{bhd_rate_metric}{\code{String} or \code{string vector}
-specifying the metric of \code{bhd_rate}, e.g.
+\item{bhd_rate_metric_observed}{\code{String} or \code{string vector}
+specifying the metric of \code{bhd_rate_observed}, e.g.
 "cases_per_100k_inhab".}
 
-\item{year}{\code{Numeric vector} referring to the year of each
+\item{year_observed}{\code{Numeric vector} referring to the year of each
 observation.}
 
-\item{age_group, sex, health_outcome}{\code{String vector}
+\item{age_group_observed, sex_observed, health_outcome_observed}{\code{String vector}
 (optional) specifying the age group, sex and health outcome of each
 observation, respectively. A separate trend is fitted for each combination
 of them. Default: "unspecified", i.e. no stratification.}
 
-\item{year_pop_projected}{\code{Numeric vector} specifying the years to be
+\item{year_projected}{\code{Numeric vector} specifying the years to be
 projected. If \code{population_projected} is entered, the year of each of
 its values (i.e. the years are repeated, e.g. for each age group).}
 
 \item{population_projected}{\code{Numeric vector} (optional) referring to
 the population of the projected years (e.g. from official projections), to
 convert the projected rates to cases. The same population is used for all
-health outcomes. Only together with \code{bhd} and
+health outcomes. Only together with \code{bhd_observed} and
 \code{population_observed}.}
 
-\item{age_group_pop_projected, sex_pop_projected}{\code{String vector} (optional)
+\item{age_group_projected, sex_projected}{\code{String vector} (optional)
 specifying the age group and sex of each value of
 \code{population_projected}, respectively. They must contain all age groups
 and sexes of the observed data. Only together with
@@ -74,7 +74,7 @@ COVID-19 pandemic.}
 trend. Options: "linear" (default; same absolute change per year),
 "log_linear" (same relative change per year; only for rates above 0),
 "quasi_poisson" (same relative change per year, fitted on the cases; for
-few cases and zeros; only with \code{bhd} and
+few cases and zeros; only with \code{bhd_observed} and
 \code{population_observed}).}
 
 \item{is_anchored}{\code{Boolean} (optional) (TRUE vs. FALSE) specifying
@@ -88,7 +88,7 @@ This function returns a \code{list} containing:
 rates (column \code{type}) by health_outcome, sex, age group and year, with the
 columns \code{bhd_rate}, \code{bhd_rate_lower}, \code{bhd_rate_upper}
 (95\% confidence interval of the projected rates), \code{bhd_rate_metric}
-and \code{is_year_included_in_model}. If \code{bhd} and
+and \code{is_year_included_in_model}. If \code{bhd_observed} and
 \code{population_observed} are entered, also with the columns
 \code{population}, \code{bhd}, \code{bhd_lower} and \code{bhd_upper}
 (cases; in the projected years only if \code{population_projected} is
@@ -103,6 +103,11 @@ from observed years to later years by fitting a trend, e.g. to bridge the gap
 between the last year with available data and the year of the assessment.
 }
 \details{
+\strong{Function arguments}
+
+Arguments ending in \code{_observed} refer to the observed data, arguments
+ending in \code{_projected} to the projected years.
+
 \strong{Methodology}
 
 For each combination of age group, sex and health outcome, a time trend is
@@ -125,10 +130,10 @@ More specifically, see chapter:
 \examples{
 # Goal: Project deaths from 2015-2022 to the years 2023-2025
 results <- project_bhd(
-  bhd = c(820, 815, 830, 825, 840, 760, 870, 860),
+  bhd_observed = c(820, 815, 830, 825, 840, 760, 870, 860),
   population_observed = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
-  year = 2015:2022,
-  year_pop_projected = 2023:2025,
+  year_observed = 2015:2022,
+  year_projected = 2023:2025,
   years_excluded = 2020, # e.g. year affected by the COVID-19 pandemic
   # Population of the projected years, to obtain the cases
   population_projected = c(104000, 104500, 105000)
@@ -139,10 +144,10 @@ results$bhd_main
 # Goal: Project mortality rates (per 100 000) from 2015-2022 to 2023-2025
 # assuming the same relative change per year
 results_rate <- project_bhd(
-  bhd_rate = c(820, 811, 822, 813, 824, 741, 845, 831),
-  bhd_rate_metric = "cases_per_100k_inhab",
-  year = 2015:2022,
-  year_pop_projected = 2023:2025,
+  bhd_rate_observed = c(820, 811, 822, 813, 824, 741, 845, 831),
+  bhd_rate_metric_observed = "cases_per_100k_inhab",
+  year_observed = 2015:2022,
+  year_projected = 2023:2025,
   years_excluded = 2020, # e.g. year affected by the COVID-19 pandemic
   trend_model = "log_linear"
 )
