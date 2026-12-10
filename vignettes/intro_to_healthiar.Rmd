@@ -2304,7 +2304,7 @@ where:
 - $population_t$ is the population in year $t$.
 - $a$ and $b$ are the intercept and the slope of the trend.
 
-The output `bhd_detailed` contains the change of the rate per year with 95% confidence interval (column `annual_change`), the figure that trend studies usually report. For `"log_linear"` and `"quasi_poisson"`, it is the annual percentage change, $100 \times (e^{b} - 1)$; for `"linear"`, the absolute change per year, $b$.
+The output `bhd_detailed` contains the change of the rate per year with 95% confidence interval (column `annual_change`), the figure that trend studies usually report. For `"log_linear"` and `"quasi_poisson"`, it is the annual percentage change, $100 \times (e^{b} - 1)$; for `"linear"`, the absolute change per year, $b$; for `"constant"`, 0 without confidence interval, because no change is assumed rather than estimated.
 
 Years that do not follow the usual trend, e.g. the years of the COVID-19 pandemic, can be excluded from the fit with the argument `years_excluded`. Missing values (NA) are not used to fit the trend either.
 

@@ -102,7 +102,8 @@ year with 95\% confidence interval (columns \code{annual_change},
 \code{annual_change_lower}, \code{annual_change_upper} and
 \code{annual_change_metric}): in percent (annual percentage change) for
 \code{"log_linear"} and \code{"quasi_poisson"}, absolute (in the metric of
-the rate) for \code{"linear"} and \code{NA} for \code{"constant"}.
+the rate) for \code{"linear"}. For \code{"constant"}, 0 (assumed, so
+without confidence interval).
 }
 \description{
 This function projects baseline health data, e.g. mortality or incidence,

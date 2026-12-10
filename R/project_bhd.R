@@ -105,7 +105,8 @@
 #' \code{annual_change_lower}, \code{annual_change_upper} and
 #' \code{annual_change_metric}): in percent (annual percentage change) for
 #' \code{"log_linear"} and \code{"quasi_poisson"}, absolute (in the metric of
-#' the rate) for \code{"linear"} and \code{NA} for \code{"constant"}.
+#' the rate) for \code{"linear"}. For \code{"constant"}, 0 (assumed, so
+#' without confidence interval).
 
 # EXAMPLES #####################################################################
 #' @examples
@@ -706,15 +707,16 @@ project_bhd <-
     #   100 x (exp(slope) - 1), because the slope is on the log scale
     # - "linear": the slope itself, i.e. the absolute change per year in the
     #   metric of the rate
-    # - "constant": no slope, so NA
+    # - "constant": 0, because no change is assumed. The confidence interval
+    #   is NA, because the 0 is assumed, not estimated
     # t distribution, as in predict_trend() below
     get_annual_change <- function(model){
       if (trend_model == "constant") {
         return(tibble::tibble(
-          annual_change = NA_real_,
+          annual_change = 0,
           annual_change_lower = NA_real_,
           annual_change_upper = NA_real_,
-          annual_change_metric = NA_character_))
+          annual_change_metric = "absolute"))
       }
 
       slope <- stats::coef(summary(model))["year", "Estimate"]
