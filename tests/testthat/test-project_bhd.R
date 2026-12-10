@@ -223,6 +223,33 @@ testthat::test_that("results correct |project_bhd|quasi_poisson|anchoring|trend_
   )
 })
 
+# Study: Nascimento et al. (2026), Cureus 18(11):e119118,
+# doi:10.7759/cureus.119118 (same input as the test above).
+# Expected: annual percentage change of the quasi-Poisson model with 95%
+# confidence interval, 9.36% (4.57-14.37%) (Table 2 of the study).
+# Tolerance: published with two decimals
+testthat::test_that("results correct |project_bhd|quasi_poisson|annual_change|trend_study|", {
+
+  output <-
+    healthiar::project_bhd(
+      bhd_observed = c(20, 11, 18, 22, 16, 39, 36, 52, 73, 67, 39, 53, 49, 54, 52),
+      population_observed = c(51853, 53053, 52835, 54065, 56548, 56941, 53413,
+                              55846, 56721, 54925, 53767, 52493, 51729, 52187,
+                              49937),
+      year_observed = 2010:2024,
+      year_projected = 2025,
+      trend_model = "quasi_poisson")
+
+  testthat::expect_equal(
+    object =
+      output$bhd_detailed |>
+      dplyr::select(annual_change, annual_change_lower, annual_change_upper) |>
+      unlist(use.names = FALSE),
+    expected = c(9.36, 4.57, 14.37),
+    tolerance = 1E-3
+  )
+})
+
 # The confidence interval of the quasi-Poisson projection uses the
 # t distribution (the dispersion is estimated from the data) on the link
 # scale and is multiplied by the anchoring factor as the projected rate
