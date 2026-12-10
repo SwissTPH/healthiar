@@ -13,7 +13,7 @@ testthat::test_that("results correct |project_bhd|linear|hand_calculation|", {
       bhd = seq(800, 870, 10),
       population_observed = rep(100000, 8),
       year = 2015:2022,
-      years_projected = 2023:2025)
+      year_pop_projected = 2023:2025)
 
   testthat::expect_equal(
     object = output$bhd_main$bhd_rate[output$bhd_main$type == "projected"],
@@ -32,7 +32,7 @@ testthat::test_that("results correct |project_bhd|log_linear|hand_calculation|",
       bhd = 800 * 1.02^(0:7),
       population_observed = rep(100000, 8),
       year = 2015:2022,
-      years_projected = 2023:2025,
+      year_pop_projected = 2023:2025,
       trend_model = "log_linear")
 
   testthat::expect_equal(
@@ -60,7 +60,7 @@ testthat::test_that("results correct |project_bhd|linear|anchoring|", {
         bhd = bhd,
         population_observed = rep(100000, 8),
         year = year,
-        years_projected = 2023:2025)$bhd_main |>
+        year_pop_projected = 2023:2025)$bhd_main |>
       dplyr::filter(type == "projected") |>
       dplyr::pull(bhd_rate),
     expected = expected
@@ -90,7 +90,7 @@ testthat::test_that("results correct |project_bhd|log_linear|anchoring|", {
         bhd = bhd,
         population_observed = rep(100000, 8),
         year = year,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         trend_model = "log_linear")$bhd_main |>
       dplyr::filter(type == "projected") |>
       dplyr::pull(bhd_rate),
@@ -136,7 +136,7 @@ testthat::test_that("results the same |project_bhd|quasi_poisson|", {
         bhd = bhd,
         population_observed = population,
         year = year,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         trend_model = "quasi_poisson")$bhd_main |>
       dplyr::filter(type == "projected") |>
       dplyr::pull(bhd_rate),
@@ -179,7 +179,7 @@ testthat::test_that("results correct |project_bhd|quasi_poisson_confidence_inter
       bhd = bhd,
       population_observed = population,
       year = year,
-      years_projected = 2023:2025,
+      year_pop_projected = 2023:2025,
       trend_model = "quasi_poisson")$bhd_main |>
     dplyr::filter(type == "projected")
 
@@ -222,7 +222,7 @@ testthat::test_that("results correct |project_bhd|log_linear_confidence_interval
       bhd = bhd,
       population_observed = rep(100000, 8),
       year = year,
-      years_projected = 2023:2025,
+      year_pop_projected = 2023:2025,
       trend_model = "log_linear")$bhd_main |>
     dplyr::filter(type == "projected")
 
@@ -248,7 +248,7 @@ testthat::test_that("results correct |project_bhd|quasi_poisson|no_overdispersio
         bhd = c(820, 815, 830, 825, 840, 835, 870, 860), # variance < mean
         population_observed = seq(100000, 107000, 1000),
         year = 2015:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         trend_model = "quasi_poisson")
   )
 })
@@ -281,7 +281,7 @@ testthat::test_that("results correct |project_bhd|quasi_poisson|zeros|", {
         bhd = bhd,
         population_observed = population,
         year = year,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         trend_model = "quasi_poisson")
   )
 
@@ -315,14 +315,14 @@ testthat::test_that("results the same |project_bhd|years_excluded|", {
         bhd = bhd,
         population_observed = rep(100000, 8),
         year = year,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         years_excluded = 2020)),
     expected =
       projected(healthiar::project_bhd(
         bhd = bhd[year != 2020],
         population_observed = rep(100000, 7),
         year = year[year != 2020],
-        years_projected = 2023:2025))
+        year_pop_projected = 2023:2025))
   )
 })
 
@@ -347,14 +347,14 @@ testthat::test_that("results the same |project_bhd|na_in_last_year|", {
           bhd = bhd,
           population_observed = population,
           year = year,
-          years_projected = 2023:2025,
+          year_pop_projected = 2023:2025,
           trend_model = trend_model))),
       expected =
         projected(healthiar::project_bhd(
           bhd = bhd[1:7],
           population_observed = population[1:7],
           year = year[1:7],
-          years_projected = 2023:2025,
+          year_pop_projected = 2023:2025,
           trend_model = trend_model))
     )
   }
@@ -373,14 +373,14 @@ testthat::test_that("results the same |project_bhd|age_group|", {
       population_observed = rep(100000, 16),
       year = rep(2015:2022, 2),
       age_group = rep(c("0-64", "65+"), each = 8),
-      years_projected = 2023:2025)
+      year_pop_projected = 2023:2025)
 
   output_old <-
     healthiar::project_bhd(
       bhd = bhd_old,
       population_observed = rep(100000, 8),
       year = 2015:2022,
-      years_projected = 2023:2025)
+      year_pop_projected = 2023:2025)
 
   testthat::expect_equal(
     object =
@@ -412,7 +412,7 @@ testthat::test_that("results the same |project_bhd|sex_and_health_outcome|", {
         year = rep(2015:2022, 3),
         sex = rep(c("female", "male", "female"), each = 8),
         health_outcome = rep(c("deaths", "deaths", "admissions"), each = 8),
-        years_projected = 2023:2025),
+        year_pop_projected = 2023:2025),
     regexp = paste0(
       "Projected rates below 0 for: health_outcome = deaths, sex = male, ",
       "age_group = unspecified. Consider"),
@@ -424,7 +424,7 @@ testthat::test_that("results the same |project_bhd|sex_and_health_outcome|", {
       bhd = bhd,
       population_observed = rep(100000, 8),
       year = 2015:2022,
-      years_projected = 2023:2025))$bhd_main |>
+      year_pop_projected = 2023:2025))$bhd_main |>
       dplyr::filter(type == "projected") |>
       dplyr::pull(bhd_rate)
   }
@@ -462,7 +462,7 @@ testthat::test_that("results correct |project_bhd|age_group_type|", {
       population_observed = rep(100000, 24),
       year = rep(2015:2022, 3),
       age_group = rep(c(65, 0, 15), each = 8),
-      years_projected = 2023:2025)
+      year_pop_projected = 2023:2025)
 
   testthat::expect_true(
     object = is.numeric(output$bhd_main$age_group)
@@ -490,13 +490,13 @@ testthat::test_that("results the same |project_bhd|bhd_rate|", {
         bhd_rate = bhd / population * 1E5,
         bhd_rate_metric = "cases_per_100k_inhab",
         year = 2015:2022,
-        years_projected = 2023:2025)),
+        year_pop_projected = 2023:2025)),
     expected =
       projected(healthiar::project_bhd(
         bhd = bhd,
         population_observed = population,
         year = 2015:2022,
-        years_projected = 2023:2025))
+        year_pop_projected = 2023:2025))
   )
 })
 
@@ -510,7 +510,7 @@ testthat::test_that("results correct |project_bhd|bhd_rate_metric|", {
       bhd_rate = seq(8.0, 8.7, 0.1),
       bhd_rate_metric = "cases_per_1000_inhab",
       year = 2015:2022,
-      years_projected = 2023:2025)
+      year_pop_projected = 2023:2025)
 
   testthat::expect_equal(
     object = unique(output$bhd_main$bhd_rate_metric),
@@ -527,7 +527,7 @@ testthat::test_that("results correct |project_bhd|default_unspecified|", {
       bhd = seq(800, 870, 10),
       population_observed = rep(100000, 8),
       year = 2015:2022,
-      years_projected = 2023:2025)
+      year_pop_projected = 2023:2025)
 
   testthat::expect_true(
     object =
@@ -548,7 +548,7 @@ testthat::test_that("results correct |project_bhd|confidence_interval|", {
         bhd = c(820, 740, 910, 780, 900, 790, 960, 850),
         population_observed = seq(100000, 107000, 1000),
         year = 2015:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         trend_model = trend_model)$bhd_main |>
       dplyr::filter(type == "projected")
 
@@ -571,7 +571,7 @@ testthat::test_that("results correct |project_bhd|confidence_interval_negative_r
         bhd = c(50, 40, 30, 20, 15, 10, 5, 3),
         population_observed = rep(100000, 8),
         year = 2015:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         trend_model = trend_model))$bhd_main |>
       dplyr::filter(type == "projected")
 
@@ -595,7 +595,7 @@ testthat::test_that("results correct |project_bhd|log_scale_rates_above_0|", {
         bhd = c(50, 40, 30, 20, 15, 10, 5, 3),
         population_observed = rep(100000, 8),
         year = 2015:2022,
-        years_projected = 2023:2027,
+        year_pop_projected = 2023:2027,
         trend_model = trend_model)$bhd_main |>
       dplyr::filter(type == "projected")
 
@@ -616,7 +616,7 @@ testthat::test_that("results correct |project_bhd|real_data|", {
   data <- readRDS(testthat::test_path("testdata", "eurostat_ch_2014_2024.rds"))
 
   years_excluded <- 2020:2022
-  years_projected <- 2025:2027
+  year_pop_projected <- 2025:2027
 
   # Projection of one group by hand
   project_by_hand <- function(group, trend_model){
@@ -626,7 +626,7 @@ testthat::test_that("results correct |project_bhd|real_data|", {
       dplyr::filter(!year %in% years_excluded) |>
       dplyr::mutate(rate = deaths / population * 1E5)
     anchor_rate <- fit_data$rate[fit_data$year == 2024]
-    new_years <- data.frame(year = c(2024, years_projected), population = 1)
+    new_years <- data.frame(year = c(2024, year_pop_projected), population = 1)
 
     if (trend_model == "linear") {
       fit <- stats::lm(rate ~ year, data = fit_data)
@@ -656,7 +656,7 @@ testthat::test_that("results correct |project_bhd|real_data|", {
         sex = data$sex,
         age_group = data$age_group,
         year = data$year,
-        years_projected = years_projected,
+        year_pop_projected = year_pop_projected,
         years_excluded = years_excluded,
         trend_model = trend_model)$bhd_main |>
       dplyr::filter(type == "projected") |>
@@ -721,7 +721,7 @@ testthat::test_that("results correct |project_bhd|not_anchored|", {
         bhd = bhd,
         population_observed = population,
         year = year,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         trend_model = trend_model,
         is_anchored = FALSE)$bhd_main |>
       dplyr::filter(type == "projected")
@@ -745,7 +745,7 @@ testthat::test_that("results correct |project_bhd|not_anchored|no_warning|", {
         bhd = c(820, 740, 910, 780, 900, 790, 960, NA),
         population_observed = seq(100000, 107000, 1000),
         year = 2015:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         is_anchored = FALSE)
   )
 
@@ -756,7 +756,7 @@ testthat::test_that("results correct |project_bhd|not_anchored|no_warning|", {
         bhd = c(5, 4, 4, 3, 2, 2, 1, 0),
         population_observed = rep(100000, 8),
         year = 2015:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         trend_model = "quasi_poisson",
         is_anchored = FALSE)
   )
@@ -789,7 +789,6 @@ testthat::test_that("results correct |project_bhd|population_projected|", {
       sex = rep(c("male", "female"), each = 16),
       age_group = rep(rep(c("65+", "0-64"), each = 8), times = 2),
       year = rep(2015:2022, times = 4),
-      years_projected = 2023:2024,
       population_projected = rev(expected$population),
       year_pop_projected = rev(expected$year),
       age_group_pop_projected = rev(expected$age_group),
@@ -821,7 +820,6 @@ testthat::test_that("results correct |project_bhd|population_projected|health_ou
       population_observed = rep(seq(100000, 107000, 1000), times = 2),
       health_outcome = rep(c("deaths", "hospital_admissions"), each = 8),
       year = rep(2015:2022, times = 2),
-      years_projected = 2023:2025,
       population_projected = population_projected,
       year_pop_projected = 2023:2025)$bhd_main |>
     dplyr::filter(type == "projected")
@@ -848,7 +846,7 @@ testthat::test_that("results correct |project_bhd|population_projected|not_enter
       bhd = bhd,
       population_observed = population_observed,
       year = 2015:2022,
-      years_projected = 2023:2025)$bhd_main
+      year_pop_projected = 2023:2025)$bhd_main
 
   testthat::expect_equal(
     object =
@@ -866,15 +864,15 @@ testthat::test_that("results correct |project_bhd|population_projected|not_enter
 # ERROR OR WARNING ########
 ## ERROR #########
 
-testthat::test_that("error if year or years_projected missing|project_bhd", {
+testthat::test_that("error if year or year_pop_projected missing|project_bhd", {
 
   testthat::expect_error(
     object =
       healthiar::project_bhd(
         bhd = seq(800, 870, 10),
         population_observed = rep(100000, 8),
-        year = 2015:2022), # years_projected missing
-    regexp = "year and years_projected must be entered."
+        year = 2015:2022), # year_pop_projected missing
+    regexp = "year and year_pop_projected must be entered."
   )
 })
 
@@ -886,7 +884,7 @@ testthat::test_that("error if not numeric|project_bhd", {
         bhd = as.character(seq(800, 870, 10)), # should be numeric
         population_observed = rep(100000, 8),
         year = 2015:2022,
-        years_projected = 2023:2025),
+        year_pop_projected = 2023:2025),
     regexp = "bhd must contain numeric value"
   )
 })
@@ -899,13 +897,13 @@ testthat::test_that("error if NA in year|project_bhd", {
         bhd = seq(800, 870, 10),
         population_observed = rep(100000, 8),
         year = c(2015:2021, NA), # NA in year
-        years_projected = c(2023, NA)), # and in years_projected
-    regexp = "The following arguments must not contain NA: year, years_projected.",
+        year_pop_projected = c(2023, NA)), # and in year_pop_projected
+    regexp = "The following arguments must not contain NA: year, year_pop_projected.",
     fixed = TRUE
   )
 })
 
-testthat::test_that("error if years_projected not whole number|project_bhd", {
+testthat::test_that("error if year_pop_projected not whole number|project_bhd", {
 
   testthat::expect_error(
     object =
@@ -913,8 +911,8 @@ testthat::test_that("error if years_projected not whole number|project_bhd", {
         bhd = seq(800, 870, 10),
         population_observed = rep(100000, 8),
         year = 2015:2022,
-        years_projected = 2023.5), # not a whole number
-    regexp = "years_projected must contain whole numeric value"
+        year_pop_projected = 2023.5), # not a whole number
+    regexp = "year_pop_projected must contain whole numeric value"
   )
 })
 
@@ -926,7 +924,7 @@ testthat::test_that("error if bhd lower than 0|project_bhd", {
         bhd = c(-800, seq(810, 870, 10)), # negative value
         population_observed = rep(100000, 8),
         year = 2015:2022,
-        years_projected = 2023:2025),
+        year_pop_projected = 2023:2025),
     regexp = "The value\\(s\\) of bhd must be 0 or higher."
   )
 })
@@ -939,7 +937,7 @@ testthat::test_that("error if population is 0|project_bhd", {
         bhd = seq(800, 870, 10),
         population_observed = c(0, rep(100000, 7)), # 0 should not be there
         year = 2015:2022,
-        years_projected = 2023:2025),
+        year_pop_projected = 2023:2025),
     regexp = "The value\\(s\\) of population_observed must be higher than 0."
   )
 })
@@ -952,7 +950,7 @@ testthat::test_that("error if trend_model not an option|project_bhd", {
         bhd = seq(800, 870, 10),
         population_observed = rep(100000, 8),
         year = 2015:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         trend_model = "quadratic"), # not an option
     regexp = "trend_model must be one of: linear, log_linear, quasi_poisson."
   )
@@ -967,7 +965,6 @@ testthat::test_that("error if population_projected missing for a projected year|
         population_observed = rep(100000, 16),
         age_group = rep(c("0-64", "65+"), each = 8),
         year = rep(2015:2022, times = 2),
-        years_projected = 2023:2025,
         population_projected = rep(100000, 5),
         year_pop_projected = c(2023:2025, 2023:2024), # 65+ without 2025
         age_group_pop_projected = rep(c("0-64", "65+"), times = c(3, 2))),
@@ -986,7 +983,7 @@ testthat::test_that("error if population_projected with bhd_rate|project_bhd", {
         bhd_rate = seq(800, 870, 10),
         bhd_rate_metric = "cases_per_100k_inhab",
         year = 2015:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         population_projected = rep(100000, 3)),
     regexp = paste0(
       "population_projected can only be entered together with bhd ",
@@ -1003,7 +1000,7 @@ testthat::test_that("error if NA in population_projected|project_bhd", {
         bhd = seq(800, 870, 10),
         population_observed = rep(100000, 8),
         year = 2015:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         population_projected = c(100000, NA, 100000)),
     regexp = "The following arguments must not contain NA: population_projected.",
     fixed = TRUE
@@ -1018,7 +1015,7 @@ testthat::test_that("error if population_projected is 0|project_bhd", {
         bhd = seq(800, 870, 10),
         population_observed = rep(100000, 8),
         year = 2015:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         population_projected = c(100000, 0, 100000)),
     regexp = "The value(s) of population_projected must be higher than 0.",
     fixed = TRUE
@@ -1035,7 +1032,7 @@ testthat::test_that("error if is_anchored not TRUE or FALSE|project_bhd", {
           bhd = seq(800, 870, 10),
           population_observed = rep(100000, 8),
           year = 2015:2022,
-          years_projected = 2023:2025,
+          year_pop_projected = 2023:2025,
           is_anchored = is_anchored),
       regexp = "is_anchored must be TRUE or FALSE."
     )
@@ -1052,7 +1049,7 @@ testthat::test_that("error if both cases and rates|project_bhd", {
         bhd_rate = seq(800, 870, 10), # either cases or rates
         bhd_rate_metric = "cases_per_100k_inhab",
         year = 2015:2022,
-        years_projected = 2023:2025),
+        year_pop_projected = 2023:2025),
     regexp = "not both"
   )
 })
@@ -1068,7 +1065,7 @@ testthat::test_that("error if cases and rates mixed|project_bhd", {
         population_observed = rep(100000, 8),
         bhd_rate_metric = "deaths_per_1000_inhab", # would be ignored
         year = 2015:2022,
-        years_projected = 2023:2025),
+        year_pop_projected = 2023:2025),
     regexp = "not both"
   )
 })
@@ -1080,7 +1077,7 @@ testthat::test_that("error if neither cases nor rates|project_bhd", {
       healthiar::project_bhd(
         bhd = seq(800, 870, 10), # population missing
         year = 2015:2022,
-        years_projected = 2023:2025),
+        year_pop_projected = 2023:2025),
     regexp = "Both arguments of a pair are needed"
   )
 })
@@ -1093,7 +1090,7 @@ testthat::test_that("error if different length|project_bhd", {
         bhd = seq(800, 870, 10),
         population_observed = rep(100000, 7), # one value missing
         year = 2015:2022,
-        years_projected = 2023:2025),
+        year_pop_projected = 2023:2025),
     regexp = "The vectors describing the observed data must have the same length"
   )
 })
@@ -1106,7 +1103,7 @@ testthat::test_that("error if quasi_poisson with rates|project_bhd", {
         bhd_rate = seq(800, 870, 10),
         bhd_rate_metric = "cases_per_100k_inhab",
         year = 2015:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         trend_model = "quasi_poisson"), # requires cases
     regexp = "trend_model = \"quasi_poisson\" can only be used together with bhd and population_observed, not with bhd_rate."
   )
@@ -1121,7 +1118,7 @@ testthat::test_that("error if several metrics in one group|project_bhd", {
         bhd_rate_metric = rep(c("cases_per_1000_inhab", "cases_per_100k_inhab"),
                               each = 4), # two metrics in one time series
         year = 2015:2022,
-        years_projected = 2023:2025),
+        year_pop_projected = 2023:2025),
     regexp = "bhd_rate_metric must be the same for all years"
   )
 })
@@ -1134,7 +1131,7 @@ testthat::test_that("error if rate 0 with log_linear|project_bhd", {
         bhd = c(0, 740, 910, 780, 900, 790, 960, 850), # 0 in 2015
         population_observed = seq(100000, 107000, 1000),
         year = 2015:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         trend_model = "log_linear"),
     regexp = "trend_model = \"log_linear\" requires rates above 0, but there are rates of 0 for: health_outcome = unspecified, sex = unspecified, age_group = unspecified.",
     fixed = TRUE
@@ -1149,13 +1146,13 @@ testthat::test_that("error if year duplicated|project_bhd", {
         bhd = c(820, 740, 910, 780, 900, 790, 960, 850, 870),
         population_observed = c(seq(100000, 107000, 1000), 107000),
         year = c(2015:2022, 2022), # 2022 twice
-        years_projected = 2023:2025),
+        year_pop_projected = 2023:2025),
     regexp = "Each year must appear only once for each health outcome, sex and age group. Duplicated years for: health_outcome = unspecified, sex = unspecified, age_group = unspecified (2022).",
     fixed = TRUE
   )
 })
 
-testthat::test_that("error if years_projected not after observed years|project_bhd", {
+testthat::test_that("error if year_pop_projected not after observed years|project_bhd", {
 
   testthat::expect_error(
     object =
@@ -1163,8 +1160,8 @@ testthat::test_that("error if years_projected not after observed years|project_b
         bhd = seq(800, 870, 10),
         population_observed = rep(100000, 8),
         year = 2015:2022,
-        years_projected = 2021:2024), # 2021 and 2022 already observed
-    regexp = "years_projected must be after the last observed year (2022), but contains: 2021, 2022.",
+        year_pop_projected = 2021:2024), # 2021 and 2022 already observed
+    regexp = "year_pop_projected must be after the last observed year (2022), but contains: 2021, 2022.",
     fixed = TRUE
   )
 })
@@ -1177,7 +1174,7 @@ testthat::test_that("error if too few years|project_bhd", {
         bhd = c(820, 740, NA, 780),
         population_observed = seq(100000, 103000, 1000),
         year = 2019:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         years_excluded = 2020), # only 2019 and 2022 left
     regexp = "At least 3 years with a value are needed to fit the trend (excluding years_excluded and NA). Years available for: health_outcome = unspecified, sex = unspecified, age_group = unspecified (2).",
     fixed = TRUE
@@ -1196,7 +1193,7 @@ testthat::test_that("warning if projected rates below 0|project_bhd", {
         bhd = c(10, 8, 7, 5, 3),
         population_observed = rep(100000, 5),
         year = 2018:2022,
-        years_projected = 2023:2025),
+        year_pop_projected = 2023:2025),
     regexp = "Projected rates below 0 for: health_outcome = unspecified, sex = unspecified, age_group = unspecified"
   )
 })
@@ -1209,7 +1206,7 @@ testthat::test_that("warning if last observed year has no value|project_bhd", {
         bhd = c(820, 740, 910, 780, 900, 790, 960, NA), # no value in 2022
         population_observed = seq(100000, 107000, 1000),
         year = 2015:2022,
-        years_projected = 2023:2025),
+        year_pop_projected = 2023:2025),
     regexp = "The last observed year has no value for: health_outcome = unspecified, sex = unspecified, age_group = unspecified (2022, anchored to 2021).",
     fixed = TRUE
   )
@@ -1223,7 +1220,7 @@ testthat::test_that("warning if years_excluded not observed|project_bhd", {
         bhd = seq(800, 870, 10),
         population_observed = rep(100000, 8),
         year = 2015:2022,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         years_excluded = 2002), # typo for 2020
     regexp = "years_excluded contains years that are not observed: 2002. They are ignored.",
     fixed = TRUE
@@ -1250,7 +1247,7 @@ testthat::test_that("warning if rate of anchor year is 0|project_bhd", {
         bhd = bhd,
         population_observed = population,
         year = year,
-        years_projected = 2023:2025,
+        year_pop_projected = 2023:2025,
         trend_model = "quasi_poisson"),
     regexp = "The rate of the anchor year is 0 for: health_outcome = unspecified, sex = unspecified, age_group = unspecified.",
     fixed = TRUE

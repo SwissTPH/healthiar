@@ -28,17 +28,14 @@
 #' (optional) specifying the age group, sex and health outcome of each
 #' observation, respectively. A separate trend is fitted for each combination
 #' of them. Default: "unspecified", i.e. no stratification.
-#' @param years_projected \code{Numeric vector} specifying the years to be
-#' projected.
+#' @param year_pop_projected \code{Numeric vector} specifying the years to be
+#' projected. If \code{population_projected} is entered, the year of each of
+#' its values (i.e. the years are repeated, e.g. for each age group).
 #' @param population_projected \code{Numeric vector} (optional) referring to
 #' the population of the projected years (e.g. from official projections), to
 #' convert the projected rates to cases. The same population is used for all
-#' health outcomes. To be entered together with \code{year_pop_projected}.
-#' Only together with \code{bhd} and \code{population_observed}.
-#' @param year_pop_projected \code{Numeric vector} (optional) referring to the
-#' year of each value of \code{population_projected}. It must contain all
-#' \code{years_projected}. To be entered together with
-#' \code{population_projected}.
+#' health outcomes. Only together with \code{bhd} and
+#' \code{population_observed}.
 #' @param age_group_pop_projected,sex_pop_projected \code{String vector} (optional)
 #' specifying the age group and sex of each value of
 #' \code{population_projected}, respectively. They must contain all age groups
@@ -102,11 +99,10 @@
 #'   bhd = c(820, 815, 830, 825, 840, 760, 870, 860),
 #'   population_observed = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
 #'   year = 2015:2022,
-#'   years_projected = 2023:2025,
+#'   year_pop_projected = 2023:2025,
 #'   years_excluded = 2020, # e.g. year affected by the COVID-19 pandemic
 #'   # Population of the projected years, to obtain the cases
-#'   population_projected = c(104000, 104500, 105000),
-#'   year_pop_projected = 2023:2025
+#'   population_projected = c(104000, 104500, 105000)
 #' )
 #' results$bhd_main
 #'
@@ -117,7 +113,7 @@
 #'   bhd_rate = c(820, 811, 822, 813, 824, 741, 845, 831),
 #'   bhd_rate_metric = "cases_per_100k_inhab",
 #'   year = 2015:2022,
-#'   years_projected = 2023:2025,
+#'   year_pop_projected = 2023:2025,
 #'   years_excluded = 2020, # e.g. year affected by the COVID-19 pandemic
 #'   trend_model = "log_linear"
 #' )
@@ -148,9 +144,9 @@ project_bhd <-
     # STRATIFICATION (OPTIONAL)
     age_group = "unspecified", sex = "unspecified", health_outcome = "unspecified",
     # PROJECTION
-    years_projected,
+    year_pop_projected,
     # PROJECTED POPULATION (OPTIONAL): to obtain the cases
-    population_projected = NULL, year_pop_projected = NULL,
+    population_projected = NULL,
     age_group_pop_projected = "unspecified", sex_pop_projected = "unspecified",
     # TREND MODEL (OPTIONAL)
     years_excluded = NULL,
@@ -160,10 +156,10 @@ project_bhd <-
     # VALIDATION OF ARGUMENTS ####
 
     # error_if_missing
-    # year and years_projected have no default
-    if (missing(year) || missing(years_projected)) {
+    # year and year_pop_projected have no default
+    if (missing(year) || missing(year_pop_projected)) {
       stop(
-        "year and years_projected must be entered.",
+        "year and year_pop_projected must be entered.",
         call. = FALSE)
     }
 
@@ -183,19 +179,18 @@ project_bhd <-
     validate_args(
       args = input_args_value,
       arg_names = c("bhd", "bhd_rate", "population_observed",
-                    "population_projected", "year_pop_projected",
-                    "year", "years_projected", "years_excluded"),
+                    "population_projected",
+                    "year", "year_pop_projected", "years_excluded"),
       is_valid = is.numeric,
       message = "{arg} must contain numeric value(s).")
 
     ## error_if_na
-    # year and years_projected identify the observations and the projected
-    # years, so they cannot be missing. population_projected and its year are
+    # year and year_pop_projected identify the observations and the
+    # projected years, so they cannot be missing. population_projected is
     # needed for the cases of each projected year
     validate_args(
       args = input_args_value,
-      arg_names = c("year", "years_projected",
-                    "population_projected", "year_pop_projected"),
+      arg_names = c("year", "year_pop_projected", "population_projected"),
       is_valid = function(x){!anyNA(x)},
       message = "The following arguments must not contain NA: {arg}.",
       report = "all")
@@ -203,8 +198,7 @@ project_bhd <-
     ## error_if_not_whole_number
     validate_args(
       args = input_args_value,
-      arg_names = c("year", "years_projected", "years_excluded",
-                    "year_pop_projected"),
+      arg_names = c("year", "year_pop_projected", "years_excluded"),
       is_valid = function(x){all(x == floor(x), na.rm = TRUE)},
       message = "{arg} must contain whole numeric value(s).")
 
@@ -282,32 +276,22 @@ project_bhd <-
         call. = FALSE)
     }
 
-    ## error_if_population_projected_without_year
-    # Each value of population_projected is matched by its year (and age group
-    # and sex) to the projected rates
-    if (!is.null(population_projected) && is.null(year_pop_projected)) {
-      stop(
-        "population_projected and year_pop_projected must be entered together.",
-        call. = FALSE)
-    }
-
     ## error_if_projected_labels_without_population_projected
     # Otherwise they would be ignored.
     # missing() because age_group_pop_projected and sex_pop_projected have a default
     if (is.null(population_projected) &&
-        (!is.null(year_pop_projected) ||
-         !missing(age_group_pop_projected) ||
-         !missing(sex_pop_projected))) {
+        (!missing(age_group_pop_projected) || !missing(sex_pop_projected))) {
       stop(
         paste0(
-          "year_pop_projected, age_group_pop_projected and sex_pop_projected ",
-          "can only be entered together with population_projected."),
+          "age_group_pop_projected and sex_pop_projected can only be entered together ",
+          "with population_projected."),
         call. = FALSE)
     }
 
     ## error_if_projected_wrong_length
-    # The same as for the observed data below: age_group_pop_projected and
-    # sex_pop_projected can also have one single value
+    # Only with population_projected: then year_pop_projected contains the year of
+    # each of its values. The same as for the observed data below:
+    # age_group_pop_projected and sex_pop_projected can also have one single value
     if (!is.null(population_projected)) {
 
       projected_vars <-
@@ -391,20 +375,20 @@ project_bhd <-
         call. = FALSE)
     }
 
-    ## error_if_years_projected_not_after_observed_years
+    ## error_if_year_pop_projected_not_after_observed_years
     # Otherwise an observed year would also appear as projected, or the trend
     # would be projected backwards from the anchor year
-    # year and years_projected cannot contain NA (checked above)
+    # year and year_pop_projected cannot contain NA (checked above)
     last_observed_year <- max(year)
-    years_projected_too_early <-
-      years_projected[years_projected <= last_observed_year]
+    year_pop_projected_too_early <-
+      unique(year_pop_projected[year_pop_projected <= last_observed_year])
 
-    if (length(years_projected_too_early) > 0) {
+    if (length(year_pop_projected_too_early) > 0) {
       stop(
         paste0(
-          "years_projected must be after the last observed year (",
+          "year_pop_projected must be after the last observed year (",
           last_observed_year, "), but contains: ",
-          toString(years_projected_too_early), "."),
+          toString(year_pop_projected_too_early), "."),
         call. = FALSE)
     }
 
@@ -436,7 +420,7 @@ project_bhd <-
 
     # COMPILE DATA ####
 
-    bhd_projection <- tibble::tibble(year = years_projected)
+    bhd_projection <- tibble::tibble(year = unique(year_pop_projected))
 
     # all observed data
     observed <- tibble::tibble(
@@ -488,7 +472,7 @@ project_bhd <-
       projected_needed <-
         observed |>
         dplyr::distinct(age_group, sex) |>
-        dplyr::cross_join(tibble::tibble(year = unique(years_projected)))
+        dplyr::cross_join(tibble::tibble(year = unique(year_pop_projected)))
     }
 
     # VALIDATION OF COMPILED DATA ####
@@ -533,7 +517,7 @@ project_bhd <-
 
     ## error_if_projected_missing
     # Otherwise the cases of these projected years could not be obtained.
-    # Additional values (e.g. other years) are not needed and are ignored
+    # Additional age groups and sexes are not needed and are ignored
     if (!is.null(population_projected)) {
 
       projected_missing <-
@@ -707,7 +691,7 @@ project_bhd <-
       # population enters the model only as offset. Predicting with a
       # population of 1E5 gives the cases per 100 000 inhabitants, i.e. the rate
       future_data <- tibble::tibble(
-        year = years_projected,
+        year = unique(year_pop_projected),
         population = 1E5
       )
 

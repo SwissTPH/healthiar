@@ -13,9 +13,8 @@ project_bhd(
   age_group = "unspecified",
   sex = "unspecified",
   health_outcome = "unspecified",
-  years_projected,
+  year_pop_projected,
   population_projected = NULL,
-  year_pop_projected = NULL,
   age_group_pop_projected = "unspecified",
   sex_pop_projected = "unspecified",
   years_excluded = NULL,
@@ -51,19 +50,15 @@ observation.}
 observation, respectively. A separate trend is fitted for each combination
 of them. Default: "unspecified", i.e. no stratification.}
 
-\item{years_projected}{\code{Numeric vector} specifying the years to be
-projected.}
+\item{year_pop_projected}{\code{Numeric vector} specifying the years to be
+projected. If \code{population_projected} is entered, the year of each of
+its values (i.e. the years are repeated, e.g. for each age group).}
 
 \item{population_projected}{\code{Numeric vector} (optional) referring to
 the population of the projected years (e.g. from official projections), to
 convert the projected rates to cases. The same population is used for all
-health outcomes. To be entered together with \code{year_pop_projected}.
-Only together with \code{bhd} and \code{population_observed}.}
-
-\item{year_pop_projected}{\code{Numeric vector} (optional) referring to the
-year of each value of \code{population_projected}. It must contain all
-\code{years_projected}. To be entered together with
-\code{population_projected}.}
+health outcomes. Only together with \code{bhd} and
+\code{population_observed}.}
 
 \item{age_group_pop_projected, sex_pop_projected}{\code{String vector} (optional)
 specifying the age group and sex of each value of
@@ -133,11 +128,10 @@ results <- project_bhd(
   bhd = c(820, 815, 830, 825, 840, 760, 870, 860),
   population_observed = c(100000, 100500, 101000, 101500, 102000, 102500, 103000, 103500),
   year = 2015:2022,
-  years_projected = 2023:2025,
+  year_pop_projected = 2023:2025,
   years_excluded = 2020, # e.g. year affected by the COVID-19 pandemic
   # Population of the projected years, to obtain the cases
-  population_projected = c(104000, 104500, 105000),
-  year_pop_projected = 2023:2025
+  population_projected = c(104000, 104500, 105000)
 )
 results$bhd_main
 
@@ -148,7 +142,7 @@ results_rate <- project_bhd(
   bhd_rate = c(820, 811, 822, 813, 824, 741, 845, 831),
   bhd_rate_metric = "cases_per_100k_inhab",
   year = 2015:2022,
-  years_projected = 2023:2025,
+  year_pop_projected = 2023:2025,
   years_excluded = 2020, # e.g. year affected by the COVID-19 pandemic
   trend_model = "log_linear"
 )

@@ -2330,13 +2330,11 @@ results <- healthiar::project_bhd(
   year = rep(2015:2022, times = 2),
   # Year affected by the COVID-19 pandemic
   years_excluded = 2020,
-  # Years to be projected
-  years_projected = 2023:2025,
-  # Population of the projected years (by age group), to obtain the deaths
-  population_projected = c(664000, 667000, 670000,
-                           164000, 167000, 170000),
+  # Years to be projected and their population (by age group), to obtain the deaths
   year_pop_projected = rep(2023:2025, times = 2),
-  age_group_pop_projected = rep(c("0-64", "65+"), each = 3)
+  age_group_pop_projected = rep(c("0-64", "65+"), each = 3),
+  population_projected = c(664000, 667000, 670000,
+                           164000, 167000, 170000)
 )
 ```
 
