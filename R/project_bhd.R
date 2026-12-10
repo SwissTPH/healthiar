@@ -100,7 +100,12 @@
 #' entered).
 #'
 #' 2) \code{bhd_detailed} (\code{tibble}) containing the fitted models and the
-#' interim results of the projection.
+#' interim results of the projection, including the change of the rate per
+#' year with 95\% confidence interval (columns \code{annual_change},
+#' \code{annual_change_lower}, \code{annual_change_upper} and
+#' \code{annual_change_metric}): in percent (annual percentage change) for
+#' \code{"log_linear"} and \code{"quasi_poisson"}, absolute (in the metric of
+#' the rate) for \code{"linear"} and \code{NA} for \code{"constant"}.
 
 # EXAMPLES #####################################################################
 #' @examples
@@ -695,6 +700,44 @@ project_bhd <-
     # "constant" and "linear" the rate itself
     is_log_scale <- trend_model %in% c("log_linear", "quasi_poisson")
 
+    # Change of the rate per year with 95% confidence interval, i.e. the
+    # figure that trend studies usually report:
+    # - "log_linear" and "quasi_poisson": annual percentage change (APC),
+    #   100 x (exp(slope) - 1), because the slope is on the log scale
+    # - "linear": the slope itself, i.e. the absolute change per year in the
+    #   metric of the rate
+    # - "constant": no slope, so NA
+    # t distribution, as in predict_trend() below
+    get_annual_change <- function(model){
+      if (trend_model == "constant") {
+        return(tibble::tibble(
+          annual_change = NA_real_,
+          annual_change_lower = NA_real_,
+          annual_change_upper = NA_real_,
+          annual_change_metric = NA_character_))
+      }
+
+      slope <- stats::coef(summary(model))["year", "Estimate"]
+      slope_se <- stats::coef(summary(model))["year", "Std. Error"]
+      t_value <- stats::qt(0.975, df = stats::df.residual(model))
+      slope_with_ci <-
+        c(slope, slope - t_value * slope_se, slope + t_value * slope_se)
+
+      if (is_log_scale) {
+        annual_change_with_ci <- 100 * (exp(slope_with_ci) - 1)
+        annual_change_metric <- "percent"
+      } else {
+        annual_change_with_ci <- slope_with_ci
+        annual_change_metric <- "absolute"
+      }
+
+      tibble::tibble(
+        annual_change = annual_change_with_ci[1],
+        annual_change_lower = annual_change_with_ci[2],
+        annual_change_upper = annual_change_with_ci[3],
+        annual_change_metric = annual_change_metric)
+    }
+
     # One model per combination of health_outcome, sex and age group
     models <- training_data |>
       # Create nested tibble
@@ -707,8 +750,11 @@ project_bhd <-
         # set to 1 (no-op) for linear so the same downstream formula works for both
         smear = purrr::map_dbl(model, ~ {
           if (trend_model == "log_linear") mean(exp(stats::residuals(.x))) else 1
-        })
-      )
+        }),
+
+        annual_change = purrr::map(model, get_annual_change)
+      ) |>
+      tidyr::unnest(annual_change)
 
     # PROJECT ####
 

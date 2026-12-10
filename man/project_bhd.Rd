@@ -97,7 +97,12 @@ and \code{is_year_included_in_model}. If \code{bhd_observed} and
 entered).
 
 2) \code{bhd_detailed} (\code{tibble}) containing the fitted models and the
-interim results of the projection.
+interim results of the projection, including the change of the rate per
+year with 95\% confidence interval (columns \code{annual_change},
+\code{annual_change_lower}, \code{annual_change_upper} and
+\code{annual_change_metric}): in percent (annual percentage change) for
+\code{"log_linear"} and \code{"quasi_poisson"}, absolute (in the metric of
+the rate) for \code{"linear"} and \code{NA} for \code{"constant"}.
 }
 \description{
 This function projects baseline health data, e.g. mortality or incidence,
