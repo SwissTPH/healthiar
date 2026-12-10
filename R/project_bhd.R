@@ -667,29 +667,31 @@ project_bhd <-
 
     # FIT TRENDS ####
 
+    # Fit of the trend model to the data of one group
+    fit_trend <- function(training_data_of_group){
+      if (trend_model == "linear") {
+        stats::lm(bhd_rate ~ year, data = training_data_of_group)
+      } else if (trend_model == "log_linear") {
+        stats::lm(log(bhd_rate) ~ year, data = training_data_of_group)
+      } else if (trend_model == "quasi_poisson") {
+        # Quasi-Poisson and not negative binomial regression, because
+        # the latter requires the package MASS and its dispersion
+        # parameter cannot be estimated (warnings) if the cases are
+        # not overdispersed
+        stats::glm(
+          bhd ~ year + offset(log(population)),
+          family = stats::quasipoisson,
+          data = training_data_of_group)
+      }
+    }
+
     # One model per combination of health_outcome, sex and age group
     models <- training_data |>
       # Create nested tibble
       tidyr::nest(
         .by = dplyr::all_of(grouping_variables)) |>
       dplyr::mutate(
-        model = purrr::map(data, ~ {
-          if (trend_model == "log_linear") {
-            stats::lm(log(bhd_rate) ~ year, data = .x)
-          } else if (trend_model == "quasi_poisson") {
-            # Quasi-Poisson and not negative binomial regression, because
-            # the latter requires the package MASS and its dispersion
-            # parameter cannot be estimated (warnings) if the cases are
-            # not overdispersed
-            stats::glm(
-              bhd ~ year + offset(log(population)),
-              family = stats::quasipoisson,
-              data = .x
-            )
-          } else {
-              stats::lm(bhd_rate ~ year, data = .x)
-          }
-          }),
+        model = purrr::map(data, fit_trend),
 
         # Smearing factor (Duan 1983) to correct back-transformation bias for log-linear;
         # set to 1 (no-op) for linear so the same downstream formula works for both
