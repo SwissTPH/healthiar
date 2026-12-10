@@ -486,21 +486,21 @@ project_bhd <-
     # Checks by group (health_outcome, sex and age_group)
 
     # Labels of the groups (e.g.
-    # "health_outcome =  unspecified,
-    # sex =  unspecified,
-    # age_group = 0-64")
-    # to name them in the messages below
+    # "health_outcome = unspecified, sex = unspecified, age_group = 0-64")
+    # to name them in the messages below.
+    # One label per row: the messages below join them with collapse = "; ",
+    # some after adding information to each label (e.g. the years)
     label_groups <- function(df){
       paste0("health_outcome = ", df$health_outcome, ", sex = ", df$sex,
-        ", age_group = ", df$age_group)
+             ", age_group = ", df$age_group)
     }
 
     # Labels of the combinations of age group, sex and year of the projected
     # population (e.g. "age_group = 65+, sex = female, year = 2025")
-    # to name them in the messages below
+    # to name them in the messages below. One label per row, as above
     label_projected <- function(df){
       paste0("age_group = ", df$age_group, ", sex = ", df$sex,
-             ", year = ", df$year, collapse = "; ")
+             ", year = ", df$year)
     }
 
     ## error_if_projected_duplicated
@@ -517,7 +517,7 @@ project_bhd <-
           paste0(
             "population_projected must contain only one value for each age ",
             "group, sex and year. Duplicated for: ",
-            label_projected(projected_duplicated), "."),
+            paste0(label_projected(projected_duplicated), collapse = "; "), "."),
           call. = FALSE)
       }
     }
@@ -536,7 +536,7 @@ project_bhd <-
         stop(
           paste0(
             "population_projected is missing for: ",
-            label_projected(projected_missing), "."),
+            paste0(label_projected(projected_missing), collapse = "; "), "."),
           call. = FALSE)
       }
     }
