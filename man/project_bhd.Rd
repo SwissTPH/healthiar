@@ -15,47 +15,61 @@ project_bhd(
   health_outcome = "unspecified",
   years_projected,
   population_projected = NULL,
+  year_pop_projected = NULL,
+  age_group_pop_projected = "unspecified",
+  sex_pop_projected = "unspecified",
   years_excluded = NULL,
   trend_model = "linear",
   is_anchored = TRUE
 )
 }
 \arguments{
-\item{bhd}{\code{Numeric vector} referring to the observed baseline health
-data as number of cases (e.g. deaths) by year (and age group, sex and
+\item{bhd}{\code{Numeric vector} referring to the observed baseline
+health data as number of cases (e.g. deaths) by year (and age group, sex and
 health outcome).
 To be entered together with \code{population_observed}, as an alternative to
 \code{bhd_rate} and \code{bhd_rate_metric}.}
 
-\item{population_observed}{\code{Numeric vector} referring to the population of the
-observed years (one value per element of \code{bhd}).}
+\item{population_observed}{\code{Numeric vector} referring to the population
+of the observed years (one value per element of \code{bhd}).}
 
-\item{bhd_rate}{\code{Numeric vector} referring to the observed baseline
-health data expressed as rates by year (and age group, sex and outcome).
-To be entered together with \code{bhd_rate_metric}, as an alternative to
-\code{bhd} and \code{population_observed}.}
+\item{bhd_rate}{\code{Numeric vector} referring to the observed
+baseline health data expressed as rates by year (and age group, sex and
+health outcome).
+To be entered together with \code{bhd_rate_metric}, as an
+alternative to \code{bhd} and \code{population_observed}.}
 
-\item{bhd_rate_metric}{\code{String} or \code{string vector} specifying the
-metric of \code{bhd_rate}, e.g. "cases_per_100k_inhab".}
+\item{bhd_rate_metric}{\code{String} or \code{string vector}
+specifying the metric of \code{bhd_rate}, e.g.
+"cases_per_100k_inhab".}
 
-\item{year}{\code{Numeric vector} referring to the year of each observation.}
+\item{year}{\code{Numeric vector} referring to the year of each
+observation.}
 
-\item{age_group, sex, health_outcome}{\code{String vector} (optional) specifying the
-age group, sex and health health_outcome of each observation, respectively. A
-separate trend is fitted for each combination of them. Default: "unspecified",
-i.e. no stratification.}
+\item{age_group, sex, health_outcome}{\code{String vector}
+(optional) specifying the age group, sex and health outcome of each
+observation, respectively. A separate trend is fitted for each combination
+of them. Default: "unspecified", i.e. no stratification.}
 
 \item{years_projected}{\code{Numeric vector} specifying the years to be
 projected.}
 
 \item{population_projected}{\code{Numeric vector} (optional) referring to
-the population of the projected years, e.g. from official population
-projections. If entered, the projected rates are converted to cases. One
-value per combination of age group and sex (the same for all outcomes) and
-projection year: the combinations of age group and sex in the order of their
-first appearance in the observed data and, within each combination, the
-projection years in ascending order. Only together with \code{bhd} and
-\code{population_observed}.}
+the population of the projected years (e.g. from official projections), to
+convert the projected rates to cases. The same population is used for all
+health outcomes. To be entered together with \code{year_pop_projected}.
+Only together with \code{bhd} and \code{population_observed}.}
+
+\item{year_pop_projected}{\code{Numeric vector} (optional) referring to the
+year of each value of \code{population_projected}. It must contain all
+\code{years_projected}. To be entered together with
+\code{population_projected}.}
+
+\item{age_group_pop_projected, sex_pop_projected}{\code{String vector} (optional)
+specifying the age group and sex of each value of
+\code{population_projected}, respectively. They must contain all age groups
+and sexes of the observed data. Only together with
+\code{population_projected}. Default: "unspecified", i.e. no stratification.}
 
 \item{years_excluded}{\code{Numeric vector} (optional) specifying observed
 years that are not used to fit the trend, e.g. years affected by the
@@ -65,7 +79,8 @@ COVID-19 pandemic.}
 trend. Options: "linear" (default; same absolute change per year),
 "log_linear" (same relative change per year; only for rates above 0),
 "quasi_poisson" (same relative change per year, fitted on the cases; for
-few cases and zeros; only with \code{bhd} and \code{population_observed}).}
+few cases and zeros; only with \code{bhd} and
+\code{population_observed}).}
 
 \item{is_anchored}{\code{Boolean} (optional) (TRUE vs. FALSE) specifying
 whether the projection is anchored to the last observed year (TRUE, default)
@@ -120,7 +135,9 @@ results <- project_bhd(
   year = 2015:2022,
   years_projected = 2023:2025,
   years_excluded = 2020, # e.g. year affected by the COVID-19 pandemic
-  population_projected = c(104000, 104500, 105000) # to obtain the cases
+  # Population of the projected years, to obtain the cases
+  population_projected = c(104000, 104500, 105000),
+  year_pop_projected = 2023:2025
 )
 results$bhd_main
 

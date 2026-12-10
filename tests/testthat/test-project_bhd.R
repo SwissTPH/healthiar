@@ -518,8 +518,8 @@ testthat::test_that("results correct |project_bhd|bhd_rate_metric|", {
   )
 })
 
-# Without age_group, sex and health_outcome, the default "unspecified" is used,
-# i.e. no stratification
+# Without age_group, sex and health_outcome, the
+# default "unspecified" is used, i.e. no stratification
 testthat::test_that("results correct |project_bhd|default_unspecified|", {
 
   output <-
@@ -765,13 +765,22 @@ testthat::test_that("results correct |project_bhd|not_anchored|no_warning|", {
 # With population_projected, the projected cases are the projected rates
 # multiplied by the projected population. 4 groups with exactly linear trends
 # (+10 per year), entered by sex (male first) and age group ("65+" first).
-# population_projected follows the order of the first appearance of the
-# groups and, within each group, the projection years, e.g. male, 65+, 2023:
+# population_projected is entered in reverse order: the values are matched by
+# year_pop_projected, age_group_pop_projected and sex_pop_projected, not by
+# position. E.g. male, 65+, 2023:
 #   rate = 100 + 80 = 180, bhd = 180 * 1000 / 100 000 = 1.8
 testthat::test_that("results correct |project_bhd|population_projected|", {
 
   base <- c(100, 800, 200, 900)
-  population_projected <- seq(1000, 8000, 1000)
+
+  expected <-
+    tibble::tibble(
+      sex = rep(c("male", "female"), each = 4),
+      age_group = rep(rep(c("65+", "0-64"), each = 2), times = 2),
+      year = rep(2023:2024, times = 4),
+      population = seq(1000, 8000, 1000),
+      bhd = (rep(base, each = 2) + rep(c(80, 90), times = 4)) *
+        population / 1E5)
 
   output <-
     healthiar::project_bhd(
@@ -781,17 +790,11 @@ testthat::test_that("results correct |project_bhd|population_projected|", {
       age_group = rep(rep(c("65+", "0-64"), each = 8), times = 2),
       year = rep(2015:2022, times = 4),
       years_projected = 2023:2024,
-      population_projected = population_projected)$bhd_main |>
+      population_projected = rev(expected$population),
+      year_pop_projected = rev(expected$year),
+      age_group_pop_projected = rev(expected$age_group),
+      sex_pop_projected = rev(expected$sex))$bhd_main |>
     dplyr::filter(type == "projected")
-
-  expected <-
-    tibble::tibble(
-      sex = rep(c("male", "female"), each = 4),
-      age_group = rep(rep(c("65+", "0-64"), each = 2), times = 2),
-      year = rep(2023:2024, times = 4),
-      population = population_projected,
-      bhd = (rep(base, each = 2) + rep(c(80, 90), times = 4)) *
-        population_projected / 1E5)
 
   testthat::expect_equal(
     object =
@@ -819,7 +822,8 @@ testthat::test_that("results correct |project_bhd|population_projected|health_ou
       health_outcome = rep(c("deaths", "hospital_admissions"), each = 8),
       year = rep(2015:2022, times = 2),
       years_projected = 2023:2025,
-      population_projected = population_projected)$bhd_main |>
+      population_projected = population_projected,
+      year_pop_projected = 2023:2025)$bhd_main |>
     dplyr::filter(type == "projected")
 
   testthat::expect_equal(
@@ -901,7 +905,7 @@ testthat::test_that("error if NA in year|project_bhd", {
   )
 })
 
-testthat::test_that("error if year not whole number|project_bhd", {
+testthat::test_that("error if years_projected not whole number|project_bhd", {
 
   testthat::expect_error(
     object =
@@ -954,7 +958,7 @@ testthat::test_that("error if trend_model not an option|project_bhd", {
   )
 })
 
-testthat::test_that("error if population_projected has wrong length|project_bhd", {
+testthat::test_that("error if population_projected missing for a projected year|project_bhd", {
 
   testthat::expect_error(
     object =
@@ -964,11 +968,12 @@ testthat::test_that("error if population_projected has wrong length|project_bhd"
         age_group = rep(c("0-64", "65+"), each = 8),
         year = rep(2015:2022, times = 2),
         years_projected = 2023:2025,
-        population_projected = rep(100000, 5)), # 2 age groups x 3 years = 6
+        population_projected = rep(100000, 5),
+        year_pop_projected = c(2023:2025, 2023:2024), # 65+ without 2025
+        age_group_pop_projected = rep(c("0-64", "65+"), times = c(3, 2))),
     regexp = paste0(
-      "population_projected must contain one value per combination of age ",
-      "group, sex and projected year, i.e. 6 values (2 combinations of age ",
-      "group and sex x 3 projected years), but contains 5."),
+      "population_projected is missing for: ",
+      "age_group = 65+, sex = unspecified, year = 2025."),
     fixed = TRUE
   )
 })
@@ -984,8 +989,8 @@ testthat::test_that("error if population_projected with bhd_rate|project_bhd", {
         years_projected = 2023:2025,
         population_projected = rep(100000, 3)),
     regexp = paste0(
-      "population_projected can only be entered together with bhd and ",
-      "population_observed, not with bhd_rate."),
+      "population_projected can only be entered together with bhd ",
+      "and population_observed, not with bhd_rate."),
     fixed = TRUE
   )
 })
