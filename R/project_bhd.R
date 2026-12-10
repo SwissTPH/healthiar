@@ -373,27 +373,15 @@ project_bhd <-
       population = population_observed,
       bhd_rate = bhd_rate,
       bhd_rate_metric = bhd_rate_metric) |>
-    # Modify/add bhd_rate and bhd_metric
-    # checking if the arguments were entered by the user
     dplyr::mutate(
-      is_bhd_rate_available = !is.null(bhd_rate),
+      # Rates per 100 000 inhabitants from the cases, if the cases were entered
+      # (if ... else and not ifelse(), because it applies to all rows)
       bhd_rate =
-        ifelse(
-          !is_bhd_rate_available,
-          bhd / population * 1E5,
-          bhd_rate),
+        if (has_rates) bhd_rate else bhd / population * 1E5,
       bhd_rate_metric =
-        ifelse(
-          !is_bhd_rate_available,
-          "cases_per_100k_inhab",
-          bhd_rate_metric),
-      type = "observed") |>
-      # Now is_bhd_rate_available can be deleted (no needed anymore)
-      dplyr::select(-is_bhd_rate_available) |>
-      dplyr::mutate(
-        is_year_included_in_model =
-          !year %in% years_excluded
-      )
+        if (has_rates) bhd_rate_metric else "cases_per_100k_inhab",
+      type = "observed",
+      is_year_included_in_model = !year %in% years_excluded)
 
     ## error_if_population_projected_wrong_length
     # One value per combination of age group and sex (the population does not
