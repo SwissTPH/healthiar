@@ -10,13 +10,13 @@ project_bhd(
   bhd_rate_observed = NULL,
   bhd_rate_metric_observed = NULL,
   year_observed,
-  age_group_observed = "unspecified",
-  sex_observed = "unspecified",
-  health_outcome_observed = "unspecified",
+  age_group_observed = NULL,
+  sex_observed = NULL,
+  health_outcome_observed = NULL,
   year_projected,
   population_projected = NULL,
-  age_group_projected = "unspecified",
-  sex_projected = "unspecified",
+  age_group_projected = NULL,
+  sex_projected = NULL,
   years_excluded = NULL,
   trend_model = "linear",
   is_anchored = TRUE
@@ -48,7 +48,8 @@ observation.}
 \item{age_group_observed, sex_observed, health_outcome_observed}{\code{String vector}
 (optional) specifying the age group, sex and health outcome of each
 observation, respectively. A separate trend is fitted for each combination
-of them. Default: "unspecified", i.e. no stratification.}
+of them. Default: \code{NULL}, i.e. no stratification by this variable (it
+is then not included in the output).}
 
 \item{year_projected}{\code{Numeric vector} specifying the years to be
 projected. If \code{population_projected} is entered, the year of each of
@@ -64,7 +65,9 @@ health outcomes. Only together with \code{bhd_observed} and
 specifying the age group and sex of each value of
 \code{population_projected}, respectively. They must contain all age groups
 and sexes of the observed data. Only together with
-\code{population_projected}. Default: "unspecified", i.e. no stratification.}
+\code{population_projected}. To be entered if and only if
+\code{age_group_observed} and \code{sex_observed}, respectively, are entered.
+Default: \code{NULL}, i.e. no stratification.}
 
 \item{years_excluded}{\code{Numeric vector} (optional) specifying observed
 years that are not used to fit the trend, e.g. years affected by the
@@ -87,7 +90,8 @@ or follows the fitted trend (FALSE).}
 This function returns a \code{list} containing:
 
 1) \code{bhd_main} (\code{tibble}) containing the observed and the projected
-rates (column \code{type}) by health_outcome, sex, age group and year, with the
+rates (column \code{type}) by health_outcome, sex, age group (only those
+entered) and year, with the
 columns \code{bhd_rate}, \code{bhd_rate_lower}, \code{bhd_rate_upper}
 (95\% confidence interval of the projected rates), \code{bhd_rate_metric}
 and \code{is_year_included_in_model}. If \code{bhd_observed} and

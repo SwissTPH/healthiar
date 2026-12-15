@@ -27,7 +27,8 @@
 #' @param age_group_observed,sex_observed,health_outcome_observed \code{String vector}
 #' (optional) specifying the age group, sex and health outcome of each
 #' observation, respectively. A separate trend is fitted for each combination
-#' of them. Default: "unspecified", i.e. no stratification.
+#' of them. Default: \code{NULL}, i.e. no stratification by this variable (it
+#' is then not included in the output).
 #' @param year_projected \code{Numeric vector} specifying the years to be
 #' projected. If \code{population_projected} is entered, the year of each of
 #' its values (i.e. the years are repeated, e.g. for each age group).
@@ -40,7 +41,9 @@
 #' specifying the age group and sex of each value of
 #' \code{population_projected}, respectively. They must contain all age groups
 #' and sexes of the observed data. Only together with
-#' \code{population_projected}. Default: "unspecified", i.e. no stratification.
+#' \code{population_projected}. To be entered if and only if
+#' \code{age_group_observed} and \code{sex_observed}, respectively, are entered.
+#' Default: \code{NULL}, i.e. no stratification.
 #' @param years_excluded \code{Numeric vector} (optional) specifying observed
 #' years that are not used to fit the trend, e.g. years affected by the
 #' COVID-19 pandemic.
@@ -90,7 +93,8 @@
 #' This function returns a \code{list} containing:
 #'
 #' 1) \code{bhd_main} (\code{tibble}) containing the observed and the projected
-#' rates (column \code{type}) by health_outcome, sex, age group and year, with the
+#' rates (column \code{type}) by health_outcome, sex, age group (only those
+#' entered) and year, with the
 #' columns \code{bhd_rate}, \code{bhd_rate_lower}, \code{bhd_rate_upper}
 #' (95\% confidence interval of the projected rates), \code{bhd_rate_metric}
 #' and \code{is_year_included_in_model}. If \code{bhd_observed} and
@@ -159,13 +163,13 @@ project_bhd <-
     bhd_rate_observed = NULL, bhd_rate_metric_observed = NULL,
     year_observed,
     # Stratification (optional)
-    age_group_observed = "unspecified", sex_observed = "unspecified",
-    health_outcome_observed = "unspecified",
+    age_group_observed = NULL, sex_observed = NULL,
+    health_outcome_observed = NULL,
     # PROJECTED DATA
     year_projected,
     # Population (optional): to obtain the cases
     population_projected = NULL,
-    age_group_projected = "unspecified", sex_projected = "unspecified",
+    age_group_projected = NULL, sex_projected = NULL,
     # TREND MODEL (OPTIONAL)
     years_excluded = NULL,
     trend_model = "linear",
@@ -303,10 +307,9 @@ project_bhd <-
     }
 
     ## error_if_projected_labels_without_population_projected
-    # Otherwise they would be ignored.
-    # missing() because age_group_projected and sex_projected have a default
+    # Otherwise they would be ignored
     is_any_projected_label_arg <-
-      !missing(age_group_projected) || !missing(sex_projected)
+      any(c("age_group_projected", "sex_projected") %in% available_vars)
 
     if (!has_population_projected && is_any_projected_label_arg) {
       stop(
@@ -316,15 +319,41 @@ project_bhd <-
         call. = FALSE)
     }
 
+    ## error_if_projected_labels_not_matching_observed_labels
+    # The projected population is joined to the projected rates by age group
+    # and sex. So the population must be stratified by the same variables as
+    # the observed data, e.g. not one population for all ages if the rates are
+    # by age group
+    if (has_population_projected) {
+
+      for (label in c("age_group", "sex")) {
+
+        is_label_observed <- paste0(label, "_observed") %in% available_vars
+        is_label_projected <- paste0(label, "_projected") %in% available_vars
+
+        if (is_label_observed != is_label_projected) {
+          stop(
+            paste0(
+              label, "_projected must be entered if and only if ",
+              label, "_observed is entered."),
+            call. = FALSE)
+        }
+      }
+    }
+
     ## error_if_projected_wrong_length
     # Only with population_projected: then year_projected contains the year of
     # each of its values. The same as for the observed data below:
     # age_group_projected and sex_projected can also have one single value
     if (has_population_projected) {
 
+      # Using intersect() to ignore age_group_projected and sex_projected
+      # if they were not entered
       projected_vars <-
-        c("population_projected", "year_projected",
-          "age_group_projected", "sex_projected")
+        intersect(
+          c("population_projected", "year_projected",
+            "age_group_projected", "sex_projected"),
+          available_vars)
 
       # Named vector, e.g. c(population_projected = 6, year_projected = 6, ...)
       lengths_projected <-
@@ -358,7 +387,7 @@ project_bhd <-
         available_vars)
 
     # The optional arguments can also have one single value, which then
-    # applies to all observations (e.g. the default age_group_observed = "unspecified")
+    # applies to all observations (e.g. sex_observed = "female")
     observation_vars_optional <-
       c("age_group_observed", "sex_observed", "health_outcome_observed")
 
@@ -372,7 +401,7 @@ project_bhd <-
 
     # Number of observations. Only the required arguments define it, because
     # the optional ones can also have one single value
-    # (e.g. age_group_observed = "unspecified")
+    # (e.g. sex_observed = "female")
     n_observation <-
       max(lengths_observation[observation_vars_required])
 
@@ -456,7 +485,7 @@ project_bhd <-
     observed <- tibble::tibble(
       # Compile some of the input data in one tibble
       # tibble and not data frame to remove columns where the value is NULL
-      # (age_group, sex and health_outcome are always present, "unspecified" if not entered)
+      # (e.g. no column age_group if age_group_observed is not entered)
       year = year_observed,
       age_group = age_group_observed,
       sex = sex_observed,
@@ -487,9 +516,16 @@ project_bhd <-
       colnames(observed)
       )
 
+    # Variables that identify a value of population_projected:
+    # age group and sex (only those entered) and year.
+    # The population does not depend on the health_outcome
+    projected_variables <-
+      c(intersect(c("age_group", "sex"), grouping_variables), "year")
+
     if (has_population_projected) {
 
       # Projected data as entered, one row per value of population_projected
+      # tibble removes age_group and sex if they were not entered (NULL)
       projected <- tibble::tibble(
         age_group = age_group_projected,
         sex = sex_projected,
@@ -497,33 +533,38 @@ project_bhd <-
         population = population_projected)
 
       # Combinations for which a projected population is needed: the age
-      # groups and sexes of the observed data x the projected years.
-      # The population does not depend on the health_outcome
+      # groups and sexes of the observed data x the projected years
       projected_needed <-
         observed |>
-        dplyr::distinct(age_group, sex) |>
+        dplyr::select(dplyr::any_of(c("age_group", "sex"))) |>
+        dplyr::distinct() |>
         dplyr::cross_join(tibble::tibble(year = unique(year_projected)))
     }
 
     # VALIDATION OF COMPILED DATA ####
     # Checks by group (health_outcome, sex and age_group)
 
-    # Labels of the groups (e.g.
-    # "health_outcome = unspecified, sex = unspecified, age_group = 0-64")
-    # to name them in the messages below.
+    # Labels of the rows of df to name them in the messages below, made of
+    # the variables entered, e.g. "sex = female, age_group = 0-64" for the
+    # groups or "age_group = 65+, year = 2025" for the projected population.
+    # Without any of these variables (no stratification): "all observations".
     # One label per row: the messages below join them with collapse = "; ",
     # some after adding information to each label (e.g. the years)
-    label_groups <- function(df){
-      paste0("health_outcome = ", df$health_outcome, ", sex = ", df$sex,
-             ", age_group = ", df$age_group)
+    label_rows <- function(df, variables){
+      if (length(variables) == 0) {
+        return(rep("all observations", nrow(df)))
+      }
+      # One "variable = value" vector per variable, pasted row-wise
+      purrr::map(variables, ~ paste0(.x, " = ", df[[.x]])) |>
+        purrr::reduce(~ paste0(.x, ", ", .y))
     }
 
-    # Labels of the combinations of age group, sex and year of the projected
-    # population (e.g. "age_group = 65+, sex = female, year = 2025")
-    # to name them in the messages below. One label per row, as above
+    label_groups <- function(df){
+      label_rows(df, grouping_variables)
+    }
+
     label_projected <- function(df){
-      paste0("age_group = ", df$age_group, ", sex = ", df$sex,
-             ", year = ", df$year)
+      label_rows(df, projected_variables)
     }
 
     ## error_if_projected_duplicated
@@ -533,7 +574,9 @@ project_bhd <-
       projected_duplicated <-
         projected |>
         # Number of values of population_projected per age group, sex and year
-        dplyr::count(age_group, sex, year, name = "n_values") |>
+        dplyr::summarize(
+          .by = dplyr::all_of(projected_variables),
+          n_values = dplyr::n()) |>
         dplyr::filter(n_values > 1)
 
       if (nrow(projected_duplicated) > 0) {
@@ -554,7 +597,7 @@ project_bhd <-
       projected_missing <-
         dplyr::anti_join(
           projected_needed, projected,
-          by = c("age_group", "sex", "year"))
+          by = projected_variables)
 
       if (nrow(projected_missing) > 0) {
         stop(
@@ -586,16 +629,23 @@ project_bhd <-
     ## error_if_duplicated_year
     # A year entered twice (e.g. after joining two data sets) would be counted
     # twice in the fit and make the anchoring ambiguous
-    duplicated_years <-
+    rows_with_duplicated_year <-
       observed |>
       dplyr::filter(
         .by = dplyr::all_of(c(grouping_variables, "year")),
-        dplyr::n() > 1) |>
-      dplyr::summarize(
-        .by = dplyr::all_of(grouping_variables),
-        years = toString(sort(unique(year))))
+        dplyr::n() > 1)
 
-    if (nrow(duplicated_years) > 0) {
+    # Summarized only if there are duplicated years, because without
+    # grouping_variables (no stratification) summarize() returns one row
+    # also for an empty tibble
+    if (nrow(rows_with_duplicated_year) > 0) {
+
+      duplicated_years <-
+        rows_with_duplicated_year |>
+        dplyr::summarize(
+          .by = dplyr::all_of(grouping_variables),
+          years = toString(sort(unique(year))))
+
       stop(
         paste0("Each year must appear only once for each health outcome, sex and ",
                "age group. Duplicated years for: ",
@@ -662,7 +712,8 @@ project_bhd <-
       groups_with_rate_0 <-
         training_data |>
         dplyr::filter(bhd_rate == 0) |>
-        dplyr::distinct(dplyr::across(dplyr::all_of(grouping_variables)))
+        dplyr::select(dplyr::all_of(grouping_variables)) |>
+        dplyr::distinct()
 
       if (nrow(groups_with_rate_0) > 0) {
         stop(
@@ -898,7 +949,8 @@ project_bhd <-
     groups_not_anchored <-
       projections |>
       dplyr::filter(anchor_rate == 0) |>
-      dplyr::distinct(dplyr::across(dplyr::all_of(grouping_variables)))
+      dplyr::select(dplyr::all_of(grouping_variables)) |>
+      dplyr::distinct()
 
     if (is_anchored && is_log_scale && nrow(groups_not_anchored) > 0) {
       warning(
@@ -939,7 +991,7 @@ project_bhd <-
         projections |>
         dplyr::left_join(
           projected,
-          by = c("age_group", "sex", "year"),
+          by = projected_variables,
           relationship = "many-to-one") |>
         dplyr::mutate(
           bhd = bhd_rate * population / 1E5,
@@ -979,10 +1031,13 @@ project_bhd <-
         dplyr::any_of(c("population", "bhd", "bhd_lower", "bhd_upper")),
         is_year_included_in_model) |>
       # Age groups in the order of the input, because text such as "5-14"
-      # would otherwise be sorted after "15-64". The type of age_group is kept
+      # would otherwise be sorted after "15-64". The type of age_group is kept.
+      # any_of() because health_outcome, sex and age_group are only present
+      # if they were entered
       dplyr::arrange(
-        health_outcome, sex,
-        match(age_group, unique(observed$age_group)),
+        dplyr::across(dplyr::any_of(c("health_outcome", "sex"))),
+        dplyr::across(dplyr::any_of("age_group"),
+                      ~ match(.x, unique(observed$age_group))),
         year)
 
 

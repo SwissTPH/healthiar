@@ -551,9 +551,7 @@ testthat::test_that("results the same |project_bhd|sex_and_health_outcome|", {
         sex_observed = rep(c("female", "male", "female"), each = 8),
         health_outcome_observed = rep(c("deaths", "deaths", "admissions"), each = 8),
         year_projected = 2023:2025),
-    regexp = paste0(
-      "Projected rates below 0 for: health_outcome = deaths, sex = male, ",
-      "age_group = unspecified. Consider"),
+    regexp = "Projected rates below 0 for: health_outcome = deaths, sex = male. Consider",
     fixed = TRUE
   )
 
@@ -656,9 +654,9 @@ testthat::test_that("results the same |project_bhd|bhd_rate_metric_observed|", {
   )
 })
 
-# Without age_group_observed, sex_observed and health_outcome_observed, the
-# default "unspecified" is used, i.e. no stratification
-testthat::test_that("results the same |project_bhd|default_unspecified|", {
+# Without age_group_observed, sex_observed and health_outcome_observed (default
+# NULL), there is no stratification and these columns are not in the output
+testthat::test_that("results the same |project_bhd|default_null|", {
 
   output <-
     healthiar::project_bhd(
@@ -667,11 +665,9 @@ testthat::test_that("results the same |project_bhd|default_unspecified|", {
       year_observed = 2015:2022,
       year_projected = 2023:2025)
 
-  testthat::expect_true(
+  testthat::expect_false(
     object =
-      all(output$bhd_main$health_outcome == "unspecified") &&
-      all(output$bhd_main$sex == "unspecified") &&
-      all(output$bhd_main$age_group == "unspecified")
+      any(c("health_outcome", "sex", "age_group") %in% names(output$bhd_main))
   )
 })
 
@@ -1108,7 +1104,23 @@ testthat::test_that("error if population_projected missing for a projected year|
         age_group_projected = rep(c("0-64", "65+"), times = c(3, 2))),
     regexp = paste0(
       "population_projected is missing for: ",
-      "age_group = 65+, sex = unspecified, year = 2025."),
+      "age_group = 65+, year = 2025."),
+    fixed = TRUE
+  )
+})
+
+testthat::test_that("error if age_group_observed without age_group_projected|project_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::project_bhd(
+        bhd_observed = rep(seq(800, 870, 10), times = 2),
+        population_observed = rep(100000, 16),
+        age_group_observed = rep(c("0-64", "65+"), each = 8),
+        year_observed = rep(2015:2022, times = 2),
+        population_projected = rep(200000, 3),
+        year_projected = 2023:2025),
+    regexp = "age_group_projected must be entered if and only if age_group_observed is entered.",
     fixed = TRUE
   )
 })
@@ -1271,7 +1283,7 @@ testthat::test_that("error if rate 0 with log_linear|project_bhd", {
         year_observed = 2015:2022,
         year_projected = 2023:2025,
         trend_model = "log_linear"),
-    regexp = "trend_model = \"log_linear\" requires rates above 0, but there are rates of 0 for: health_outcome = unspecified, sex = unspecified, age_group = unspecified.",
+    regexp = "trend_model = \"log_linear\" requires rates above 0, but there are rates of 0 for: all observations.",
     fixed = TRUE
   )
 })
@@ -1285,7 +1297,7 @@ testthat::test_that("error if year_observed duplicated|project_bhd", {
         population_observed = c(seq(100000, 107000, 1000), 107000),
         year_observed = c(2015:2022, 2022), # 2022 twice
         year_projected = 2023:2025),
-    regexp = "Each year must appear only once for each health outcome, sex and age group. Duplicated years for: health_outcome = unspecified, sex = unspecified, age_group = unspecified (2022).",
+    regexp = "Each year must appear only once for each health outcome, sex and age group. Duplicated years for: all observations (2022).",
     fixed = TRUE
   )
 })
@@ -1314,7 +1326,7 @@ testthat::test_that("error if too few years|project_bhd", {
         year_observed = 2019:2022,
         year_projected = 2023:2025,
         years_excluded = 2020), # only 2019 and 2022 left
-    regexp = "At least 3 years with a value are needed to fit the trend (excluding years_excluded and NA). Years available for: health_outcome = unspecified, sex = unspecified, age_group = unspecified (2).",
+    regexp = "At least 3 years with a value are needed to fit the trend (excluding years_excluded and NA). Years available for: all observations (2).",
     fixed = TRUE
   )
 })
@@ -1332,7 +1344,7 @@ testthat::test_that("warning if projected rates below 0|project_bhd", {
         population_observed = rep(100000, 5),
         year_observed = 2018:2022,
         year_projected = 2023:2025),
-    regexp = "Projected rates below 0 for: health_outcome = unspecified, sex = unspecified, age_group = unspecified"
+    regexp = "Projected rates below 0 for: all observations"
   )
 })
 
@@ -1345,7 +1357,7 @@ testthat::test_that("warning if last observed year has no value|project_bhd", {
         population_observed = seq(100000, 107000, 1000),
         year_observed = 2015:2022,
         year_projected = 2023:2025),
-    regexp = "The last observed year has no value for: health_outcome = unspecified, sex = unspecified, age_group = unspecified (2022, anchored to 2021).",
+    regexp = "The last observed year has no value for: all observations (2022, anchored to 2021).",
     fixed = TRUE
   )
 })
@@ -1387,7 +1399,7 @@ testthat::test_that("warning if rate of anchor year is 0|project_bhd", {
         year_observed = year,
         year_projected = 2023:2025,
         trend_model = "quasi_poisson"),
-    regexp = "The rate of the anchor year is 0 for: health_outcome = unspecified, sex = unspecified, age_group = unspecified.",
+    regexp = "The rate of the anchor year is 0 for: all observations.",
     fixed = TRUE
   )
 
