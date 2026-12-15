@@ -52,7 +52,7 @@ utils::globalVariables(unique(c(
 # summarize_uncertainty: 
 "geo_id_micro", "impact", "impact_rounded", "impact_scen_1", "impact_scen_2", "sim_id", 
 # summarize_uncertainty : 
-"central", "geo_id_micro", "impact", "lower", "sim_id", "simulated", "upper", 
+"central", "geo_id_micro", "geo_id_number", "impact", "lower", "sim_id", "simulated", "upper",
 # validate_input_attribute: 
 "age_group", "is_not_consecutive", 
 # validate_input_attribute : 
