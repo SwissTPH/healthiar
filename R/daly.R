@@ -115,8 +115,16 @@ daly <-
 
     # Store results_raw of yll and yld
     # Shorter and handy to code
-    results_raw_yll <- output_attribute_yll[["health_detailed"]][["results_by_geo_id_micro"]]
-    results_raw_yld <- output_attribute_yld[["health_detailed"]][["results_by_geo_id_micro"]]
+    # The results by geo_id_micro if the user entered geo_id_micro.
+    # Otherwise (one single geographic unit) the results with all
+    # uncertainty combinations, which are summed across the same dimensions
+    if (!is.null(output_attribute_yll[["health_detailed"]][["results_by_geo_id_micro"]])) {
+      results_raw_yll <- output_attribute_yll[["health_detailed"]][["results_by_geo_id_micro"]]
+      results_raw_yld <- output_attribute_yld[["health_detailed"]][["results_by_geo_id_micro"]]
+    } else {
+      results_raw_yll <- output_attribute_yll[["health_detailed"]][["results_all_ci"]]
+      results_raw_yld <- output_attribute_yld[["health_detailed"]][["results_all_ci"]]
+    }
 
     # sex and age_group are set to "total" below, so their collapsed values
     # (e.g. sex_collapsed = "female, male") do not apply anymore.
