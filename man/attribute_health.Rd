@@ -26,10 +26,10 @@ attribute_health(
   bhd_lower = NULL,
   bhd_upper = NULL,
   prop_pop_exp = 1,
-  geo_id_micro = "a",
+  geo_id_micro = NULL,
   geo_id_macro = NULL,
-  age_group = "all",
-  sex = "all",
+  age_group = NULL,
+  sex = NULL,
   dw_central = NULL,
   dw_lower = NULL,
   dw_upper = NULL,
@@ -97,6 +97,7 @@ This function returns a \code{list} containing:
  \item \code{input_table} (\code{tibble}) containing the inputs after preparation
  \item \code{results_raw} (\code{tibble}) containing results for all combinations of input (geo units, uncertainty, age and sex specific data...)
  \item \code{results_by_...} (\code{tibble}) containing results stratified by each geographic unit, age or sex.
+ \item \code{results_all_ci} (\code{tibble}) containing the results summed as in \code{health_main} but with all combinations of central, lower and upper estimates (\code{health_main} keeps only the central estimates, apart from the exposure-response function)
 }
 
 Collapsed columns: if a row of the results merges several values of a column (e.g. the exposure categories of an exposure distribution or the age groups summed in \code{health_main}), the column is \code{NA} in that row and its values are pasted as text in a new column \code{<column name>_collapsed}, e.g. \code{exp = NA} and \code{exp_collapsed = "8, 9, 10"}. Here \code{NA} means "several values" and not "missing value". In this way each column keeps its type and the results of different assessments can be combined (e.g. with \code{dplyr::bind_rows()}).

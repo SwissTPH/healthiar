@@ -23,7 +23,7 @@ for the attributable health impacts obtained through Monte Carlo simulation;
 2) \code{uncertainty_detailed} (\code{list}) containing detailed (and interim) results.
 \itemize{
  \item \code{impact_by_sim} (\code{tibble}) containing the results for each simulation
- \item \code{uncertainty_by_geo_id_micro} (\code{tibble}) containing results for each geographic unit under analysis (specified in \code{geo_id_micro} argument in the preceding \code{attribute_health} call)
+ \item \code{uncertainty_by_geo_id_micro} (\code{tibble}) containing results for each geographic unit under analysis (specified in \code{geo_id_micro} argument in the preceding \code{attribute_health} call). Only available if \code{geo_id_micro} was entered.
  }
  The two results elements are added to the existing output.
 }
