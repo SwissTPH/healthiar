@@ -1303,6 +1303,29 @@ testthat::test_that("error if values by row have incompatible length", {
   )
 })
 
+testthat::test_that("error if different values by row in one single assessment", {
+
+  # No geo_id_micro entered: one single geographic unit,
+  # so the values by row cannot be assigned to different rows of the results
+  output_attribute <- healthiar::attribute_health(
+    exp_central = 8.85,
+    cutoff_central = 5,
+    rr_central = 1.369,
+    rr_increment = 10,
+    erf_shape = "log_linear",
+    bhd_central = c(15000, 16000),
+    sex = c("male", "female"))
+
+  testthat::expect_error(
+    object =
+      healthiar::monetize(
+        output_attribute = output_attribute,
+        valuation = c(50000, 60000)
+      ),
+    regexp = "must have one single value per geographic unit and dimension entered in main_results_by"
+  )
+})
+
 
 testthat::test_that("errof if different year of analysis", {
 
