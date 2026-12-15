@@ -126,22 +126,33 @@ daly <-
       results_raw_yld <- output_attribute_yld[["health_detailed"]][["results_all_ci"]]
     }
 
-    # sex and age_group are set to "total" below, so their collapsed values
-    # (e.g. sex_collapsed = "female, male") do not apply anymore.
-    # Removed before capturing the column names, so that they are not used
-    # to join the years of life lost and the years lived with disability
-    results_raw_yll <- results_raw_yll |>
-      dplyr::select(-dplyr::any_of(c("sex_collapsed", "age_group_collapsed")))
-    results_raw_yld <- results_raw_yld |>
-      dplyr::select(-dplyr::any_of(c("sex_collapsed", "age_group_collapsed")))
+    # sex and age_group are only kept if both assessments have values in them
+    # (e.g. both assessments only for females).
+    # They are removed (together with their collapsed values) if any of the
+    # assessments does not have them (not entered) or has summed them up
+    # (NA and e.g. sex_collapsed = "female, male"), e.g. the ages of the life table.
+    # Otherwise they could not be used to join the years of life lost
+    # and the years lived with disability
+    for (col in c("sex", "age_group")) {
+
+      is_col_in_both <-
+        col %in% names(results_raw_yll) &&
+        col %in% names(results_raw_yld) &&
+        !anyNA(results_raw_yll[[col]]) &&
+        !anyNA(results_raw_yld[[col]])
+
+      if (!is_col_in_both) {
+        results_raw_yll <- results_raw_yll |>
+          dplyr::select(-dplyr::any_of(c(col, paste0(col, "_collapsed"))))
+        results_raw_yld <- results_raw_yld |>
+          dplyr::select(-dplyr::any_of(c(col, paste0(col, "_collapsed"))))
+      }
+    }
 
     # Capture all column names
     # They should be the same for yll and yld but just in case
     column_names_results_raw <-
       unique(c(names(results_raw_yll), names(results_raw_yld)))
-
-    results_raw_yll[, c("sex", "age_group")] <- "total"
-    results_raw_yld[, c("sex", "age_group")] <- "total"
 
 
     # Identify the columns names using keywords
