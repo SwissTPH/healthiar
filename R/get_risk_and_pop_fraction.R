@@ -81,6 +81,8 @@ get_risk_and_pop_fraction <-
     grouping_cols <-
       c(ci_cols,
         "geo_id_micro", "exp_name", "sex", "age_group", "erf_eq",
+        # sim_id: one risk per simulation in summarize_uncertainty()
+        "sim_id",
         info_cols)
 
     grouping_cols_available <-
