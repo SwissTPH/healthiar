@@ -107,6 +107,7 @@ get_output <-
       intersect(c("geo_id_macro", "geo_id_micro"),
                       id_cols_available)
 
+    # NA if the user did not enter any geo_id (one single geographic unit)
     larger_geo_id_available <- geo_id_available[1]
 
 
@@ -178,10 +179,8 @@ get_output <-
       # Summing impacts across one category does not bring anything and
       # and makes the code slower
       intersect(cols_with_multiple_values) |>
-      # Add all available geo_ids
-      # They are needed in any case
-      # because at leaset results_by_geo_id_micro must be available
-      # for other healthiar functions
+      # Add the geo_ids entered by the user, also if they have one single value,
+      # so that the results by geographic unit are always available if entered
       union(geo_id_available)
     
     # Name of the results in the detailed output
