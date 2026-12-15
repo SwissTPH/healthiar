@@ -533,10 +533,10 @@ monetize <- function(output_attribute = NULL,
 
   # Outputs of e.g. multiexpose() or daly() store the outputs they combine
   # and not the arguments of the attribute function
-  # (geo_id_micro is always available after the attribute functions)
+  # (exp_central is always entered in the attribute functions)
   has_args_attribute <-
     !is.null(output_attribute) &&
-    !is.null(input_args_attribute$geo_id_micro)
+    !is.null(input_args_attribute$exp_central)
 
   # NULL if there are no arguments of the attribute function
   # (main_results_by is also used to select the columns of monetization_main)
@@ -576,10 +576,16 @@ monetize <- function(output_attribute = NULL,
     # Columns that are not entered (e.g. exp_category) cannot be keys
     value_by_row_keys <- intersect(value_by_row_keys, names(rows_attribute))
 
-    n_assessments <-
-      rows_attribute |>
-      dplyr::distinct(dplyr::across(dplyr::all_of(value_by_row_keys))) |>
-      nrow()
+    # Without keys (no geo_id and no main_results_by entered)
+    # the attribute function contains one single assessment
+    if (length(value_by_row_keys) == 0) {
+      n_assessments <- 1
+    } else {
+      n_assessments <-
+        rows_attribute |>
+        dplyr::distinct(dplyr::across(dplyr::all_of(value_by_row_keys))) |>
+        nrow()
+    }
 
     # If one single assessment, a vector by row contains the same value in all rows.
     # It is reduced to this single value. Otherwise it would be read
@@ -678,7 +684,14 @@ monetize <- function(output_attribute = NULL,
       dplyr::distinct()
 
     ## Error if more than one value per row of the main results ####
-    if(anyDuplicated(value_by_row[value_by_row_keys]) > 0){
+    # Without keys (one single assessment), value_by_row must have one single row
+    if (length(value_by_row_keys) == 0) {
+      has_multiple_values_by_row <- nrow(value_by_row) > 1
+    } else {
+      has_multiple_values_by_row <- anyDuplicated(value_by_row[value_by_row_keys]) > 0
+    }
+
+    if(has_multiple_values_by_row){
       stop(
         paste0("valuation, discount_rate, discount_shape and real_growth_rate ",
                "must have one single value ",
@@ -720,11 +733,17 @@ monetize <- function(output_attribute = NULL,
       # Values by row are joined to the rows they belong to
       # Otherwise one single value for all rows
       if(is_value_by_row){
-        df_with_input <- 
-          dplyr::left_join(
-            df,
-            value_by_row,
-            by = value_by_row_keys)
+        # Without keys (one single assessment), value_by_row has one single row
+        # (see error above) that applies to all rows of the results
+        if (length(value_by_row_keys) == 0) {
+          df_with_input <- dplyr::cross_join(df, value_by_row)
+        } else {
+          df_with_input <-
+            dplyr::left_join(
+              df,
+              value_by_row,
+              by = value_by_row_keys)
+        }
 
         ## Error if rows without value ####
         # A row of the results without match in value_by_row would get NA
