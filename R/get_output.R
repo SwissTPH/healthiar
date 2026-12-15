@@ -318,23 +318,43 @@ get_output <-
 
 
 
-    # At least result_by_geo_id_micro is to be calculated
-    # so no if statement here
-    output$health_detailed[results_by_names] <-
-      purrr::map(.x = results_by_vars_to_be_used,
-                 .f = sum_round_and_relative_impact)
+    # There are no results_by tables if no geo_id was entered
+    # and no other dimension has multiple values
+    if (length(results_by_vars_to_be_used) > 0) {
+      output$health_detailed[results_by_names] <-
+        purrr::map(.x = grouping_cols_for_results_by,
+                   .f = sum_round_and_relative_impact)
+    }
+
+
+    # Results with all uncertainty combinations ###########
+    # Summed across all dimensions except the larger geo_id and the dimensions
+    # entered in main_results_by, i.e. the main results before keeping
+    # only the central estimates (see below).
+    # If a geo_id was entered, they are the results by the larger geo_id,
+    # which are already available.
+    # If no geo_id was entered (one single geographic unit),
+    # they are summed with the same grouping as the results by geo_id_micro
+    if (!is.na(larger_geo_id_available)) {
+      results_all_ci <-
+        output$health_detailed[[paste0("results_by_", larger_geo_id_available)]]
+    } else {
+      results_all_ci <-
+        sum_round_and_relative_impact(
+          group_col_names =
+            setdiff(id_cols_available,
+                    setdiff(results_by_vars_and_excluded_cols[["geo_id_micro"]],
+                            main_results_by)))
+    }
+
+    output$health_detailed[["results_all_ci"]] <- results_all_ci
 
 
     # Keep only the ci central in main output ###########
 
-    results_by_larger_geo_id_available <-
-      paste0("results_by_", larger_geo_id_available)
-
-
     # Store the last output in health main before starting the loop
     output[["health_main"]] <-
-      # Take the larger geo_id
-      output$health_detailed[[results_by_larger_geo_id_available]] |>
+      results_all_ci |>
       # Keep only central estimates
       # grepl instead of %in% because it needs
       # to be flexible to also accept the central_*id_ass* in the
