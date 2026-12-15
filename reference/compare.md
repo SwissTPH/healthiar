@@ -54,7 +54,11 @@ from the comparison.
 
 - `results_by_geo_id_micro` (`tibble`) containing comparison results for
   each geographic unit under analysis (specified in `geo_id_micro`
-  argument)
+  argument). Only available if `geo_id_micro` was entered
+
+- `results_all_ci` (`tibble`) containing the comparison results summed
+  as in `health_main` but with all combinations of central, lower and
+  upper estimates
 
 - `results_by_geo_id_macro` (`tibble`) containing comparison results for
   each aggregated geographic unit under analysis (specified in

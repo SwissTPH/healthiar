@@ -31,8 +31,8 @@ attribute_master(
   prop_pop_exp = NULL,
   geo_id_micro = NULL,
   geo_id_macro = NULL,
-  age_group = "all",
-  sex = "all",
+  age_group = NULL,
+  sex = NULL,
   population = NULL,
   info = NULL,
   main_results_by = NULL,
@@ -298,6 +298,11 @@ results.
 
 - `results_by_...` (`tibble`) containing results stratified by each
   geographic unit, age or sex.
+
+- `results_all_ci` (`tibble`) containing the results summed as in
+  `health_main` but with all combinations of central, lower and upper
+  estimates (`health_main` keeps only the central estimates, apart from
+  the exposure-response function)
 
 Collapsed columns: if a row of the results merges several values of a
 column (e.g. the exposure categories of an exposure distribution or the

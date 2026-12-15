@@ -162,6 +162,22 @@ but using different prefixes. E.g., `social_` in
 and `monetization_` in
 [`monetize()`](https://swisstph.github.io/healthiar/reference/monetize.md).
 
+##### Columns of the results
+
+The columns of the results tables depend on the arguments that you
+enter: arguments that describe the assessment (`geo_id_micro`,
+`geo_id_macro`, `sex`, `age_group` and `info`) only appear as columns if
+you enter them. E.g. if you do not enter `sex`, the results contain no
+column `sex`. The same applies to the tables by dimension in
+`health_detailed`: e.g. `results_by_sex` only exists if you enter
+different values in `sex`, and `results_by_geo_id_micro` only if you
+enter `geo_id_micro`.
+
+`health_main` contains the central estimates (and the lower and upper
+bounds of the exposure-response function). The results with all
+combinations of central, lower and upper estimates are available in
+`health_detailed$results_all_ci`.
+
 In other `healthiar` functions you can find a similar output structure
 but using different prefixes. E.g., `social_`in
 [`socialize()`](https://swisstph.github.io/healthiar/reference/socialize.md)
@@ -359,15 +375,14 @@ results_pm_copd <- attribute_health(
 ``` r
 
 results_pm_copd$health_main
-#> # A tibble: 1 × 24
-#>   geo_id_micro erf_ci  exp_ci  bhd_ci  cutoff_ci exp_category sex   age_group
-#>   <chr>        <chr>   <chr>   <chr>   <chr>            <int> <chr> <chr>    
-#> 1 a            central central central central              1 all   all      
-#> # ℹ 16 more variables: impact <dbl>, impact_rounded <dbl>, approach_risk <chr>,
-#> #   rr_increment <dbl>, erf_shape <chr>, prop_pop_exp <dbl>, exp_length <int>,
-#> #   exp_type <chr>, exp <dbl>, bhd <dbl>, cutoff <dbl>, rr <dbl>,
-#> #   is_lifetable <lgl>, pop_fraction_type <chr>, rr_at_exp <dbl>,
-#> #   pop_fraction <dbl>
+#> # A tibble: 1 × 21
+#>   erf_ci  exp_ci  bhd_ci  cutoff_ci exp_category impact impact_rounded
+#>   <chr>   <chr>   <chr>   <chr>            <int>  <dbl>          <dbl>
+#> 1 central central central central              1  3502.           3502
+#> # ℹ 14 more variables: approach_risk <chr>, rr_increment <dbl>,
+#> #   erf_shape <chr>, prop_pop_exp <dbl>, exp_length <int>, exp_type <chr>,
+#> #   exp <dbl>, bhd <dbl>, cutoff <dbl>, rr <dbl>, is_lifetable <lgl>,
+#> #   pop_fraction_type <chr>, rr_at_exp <dbl>, pop_fraction <dbl>
 ```
 
 It is a table of the format `tibble` of 3 rows and 23 columns. Be aware
@@ -935,11 +950,11 @@ Two lists (“folders”) are added:
 results_pm_copd_summarized$uncertainty_main
 ```
 
-| geo_id_micro | impact_ci        |   impact | impact_rounded |
-|:-------------|:-----------------|---------:|---------------:|
-| a            | central_estimate | 3530.588 |           3531 |
-| a            | lower_estimate   | 1394.460 |           1394 |
-| a            | upper_estimate   | 6027.056 |           6027 |
+| impact_ci        |   impact | impact_rounded |
+|:-----------------|---------:|---------------:|
+| central_estimate | 3530.588 |           3531 |
+| lower_estimate   | 1394.460 |           1394 |
+| upper_estimate   | 6027.056 |           6027 |
 
 ##### Detailed results
 
@@ -955,18 +970,18 @@ source of uncertainty component used for that simulation (in the first
 results_pm_copd_summarized$uncertainty_detailed$impact_by_sim
 ```
 
-| geo_id_micro | erf_ci | exp_ci | bhd_ci | cutoff_ci | exp_category | sex | age_group | sim_id | impact | impact_rounded | approach_risk | rr_increment | erf_shape | prop_pop_exp | exp_length | exp_type | cutoff | is_lifetable | rr | exp | bhd | pop_fraction_type | rr_at_exp | pop_fraction |
-|:---|:---|:---|:---|:---|---:|:---|:---|---:|---:|---:|:---|---:|:---|---:|---:|:---|---:|:---|---:|---:|---:|:---|---:|---:|
-| a | central | central | central | central | 1 | all | all | 1 | 1935.156 | 1935 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.251826 | 7.933793 | 30345.91 | paf | 1.068113 | 0.0637699 |
-| a | central | central | central | central | 1 | all | all | 2 | 4698.352 | 4698 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.430184 | 9.609612 | 30900.10 | paf | 1.179315 | 0.1520498 |
-| a | central | central | central | central | 1 | all | all | 3 | 3722.356 | 3722 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.414326 | 8.826146 | 29967.05 | paf | 1.141833 | 0.1242150 |
-| a | central | central | central | central | 1 | all | all | 4 | 6061.313 | 6061 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.570019 | 9.745453 | 31454.46 | paf | 1.238699 | 0.1927012 |
-| a | central | central | central | central | 1 | all | all | 5 | 4045.348 | 4045 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.479048 | 8.715480 | 29889.41 | paf | 1.156529 | 0.1353439 |
-| a | central | central | central | central | 1 | all | all | 6 | 1756.592 | 1757 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.143280 | 9.464298 | 30272.57 | paf | 1.061600 | 0.0580259 |
-| a | central | central | central | central | 1 | all | all | 7 | 5447.089 | 5447 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.728913 | 8.440255 | 31728.81 | paf | 1.207258 | 0.1716765 |
-| a | central | central | central | central | 1 | all | all | 8 | 2354.822 | 2355 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.202089 | 9.210268 | 31579.59 | paf | 1.080576 | 0.0745678 |
-| a | central | central | central | central | 1 | all | all | 9 | 1699.985 | 1700 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.169202 | 8.728108 | 30028.39 | paf | 1.060010 | 0.0566126 |
-| a | central | central | central | central | 1 | all | all | 10 | 3659.699 | 3660 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.345132 | 9.222098 | 31103.05 | paf | 1.133355 | 0.1176637 |
+| erf_ci | exp_ci | bhd_ci | cutoff_ci | exp_category | sim_id | impact | impact_rounded | approach_risk | rr_increment | erf_shape | prop_pop_exp | exp_length | exp_type | cutoff | is_lifetable | rr | exp | bhd | pop_fraction_type | rr_at_exp | pop_fraction |
+|:---|:---|:---|:---|---:|---:|---:|---:|:---|---:|:---|---:|---:|:---|---:|:---|---:|---:|---:|:---|---:|---:|
+| central | central | central | central | 1 | 1 | 1935.156 | 1935 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.251826 | 7.933793 | 30345.91 | paf | 1.068113 | 0.0637699 |
+| central | central | central | central | 1 | 2 | 4698.352 | 4698 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.430184 | 9.609612 | 30900.10 | paf | 1.179315 | 0.1520498 |
+| central | central | central | central | 1 | 3 | 3722.356 | 3722 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.414326 | 8.826146 | 29967.05 | paf | 1.141833 | 0.1242150 |
+| central | central | central | central | 1 | 4 | 6061.313 | 6061 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.570019 | 9.745453 | 31454.46 | paf | 1.238699 | 0.1927012 |
+| central | central | central | central | 1 | 5 | 4045.348 | 4045 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.479048 | 8.715480 | 29889.41 | paf | 1.156529 | 0.1353439 |
+| central | central | central | central | 1 | 6 | 1756.592 | 1757 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.143280 | 9.464298 | 30272.57 | paf | 1.061600 | 0.0580259 |
+| central | central | central | central | 1 | 7 | 5447.089 | 5447 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.728913 | 8.440255 | 31728.81 | paf | 1.207258 | 0.1716765 |
+| central | central | central | central | 1 | 8 | 2354.822 | 2355 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.202089 | 9.210268 | 31579.59 | paf | 1.080576 | 0.0745678 |
+| central | central | central | central | 1 | 9 | 1699.985 | 1700 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.169202 | 8.728108 | 30028.39 | paf | 1.060010 | 0.0566126 |
+| central | central | central | central | 1 | 10 | 3659.699 | 3660 | relative_risk | 10 | log_linear | 1 | 1 | population_weighted_mean | 5 | FALSE | 1.345132 | 9.222098 | 31103.05 | paf | 1.133355 | 0.1176637 |
 
 #### Notes
 

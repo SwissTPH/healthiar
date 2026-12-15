@@ -29,7 +29,7 @@ duration (duration_...)
 
     <a class="navbar-brand me-2" href="../index.html">healthiar</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1835</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1836</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -100,7 +100,7 @@ using a Monte Carlo simulation.</p>
 summary uncertainty central estimate and corresponding lower and upper confidence intervals
 for the attributable health impacts obtained through Monte Carlo simulation;</p>
 <p>2) <code>uncertainty_detailed</code> (<code>list</code>) containing detailed (and interim) results.</p><ul><li><p><code>impact_by_sim</code> (<code>tibble</code>) containing the results for each simulation</p></li>
-<li><p><code>uncertainty_by_geo_id_micro</code> (<code>tibble</code>) containing results for each geographic unit under analysis (specified in <code>geo_id_micro</code> argument in the preceding <code>attribute_health</code> call)</p></li>
+<li><p><code>uncertainty_by_geo_id_micro</code> (<code>tibble</code>) containing results for each geographic unit under analysis (specified in <code>geo_id_micro</code> argument in the preceding <code>attribute_health</code> call). Only available if <code>geo_id_micro</code> was entered.</p></li>
 </ul><p>The two results elements are added to the existing output.</p>
     </div>
     <div class="section level2">

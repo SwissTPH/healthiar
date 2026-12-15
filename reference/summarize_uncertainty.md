@@ -61,7 +61,8 @@ results.
 
 - `uncertainty_by_geo_id_micro` (`tibble`) containing results for each
   geographic unit under analysis (specified in `geo_id_micro` argument
-  in the preceding `attribute_health` call)
+  in the preceding `attribute_health` call). Only available if
+  `geo_id_micro` was entered.
 
 The two results elements are added to the existing output.
 

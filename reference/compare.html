@@ -9,7 +9,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">healthiar</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1835</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1836</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,7 +78,8 @@
 <li><p><code>impact_scen_2</code> (<code>numeric</code> column) attributable health impact of scenario 2</p></li>
 <li><p>And many more</p></li>
 </ul><p>2) <code>health_detailed</code> (<code>list</code>) containing detailed (and interim) results from the comparison.</p><ul><li><p><code>results_raw</code> (<code>tibble</code>) containing comparison results for each combination of input uncertainty for both scenario 1 and 2</p></li>
-<li><p><code>results_by_geo_id_micro</code> (<code>tibble</code>) containing comparison results for each geographic unit under analysis (specified in <code>geo_id_micro</code> argument)</p></li>
+<li><p><code>results_by_geo_id_micro</code> (<code>tibble</code>) containing comparison results for each geographic unit under analysis (specified in <code>geo_id_micro</code> argument). Only available if <code>geo_id_micro</code> was entered</p></li>
+<li><p><code>results_all_ci</code> (<code>tibble</code>) containing the comparison results summed as in <code>health_main</code> but with all combinations of central, lower and upper estimates</p></li>
 <li><p><code>results_by_geo_id_macro</code> (<code>tibble</code>) containing comparison results for each aggregated geographic unit under analysis (specified in <code>geo_id_macro</code> argument))</p></li>
 <li><p><code>input_table</code> (<code>list</code>) containing the inputs to each relevant argument for both scenario 1 and 2</p></li>
 <li><p><code>input_args</code> (<code>list</code>) containing all the argument inputs for both scenario 1 and 2 used in the background</p></li>

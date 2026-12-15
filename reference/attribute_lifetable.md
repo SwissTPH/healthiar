@@ -38,7 +38,7 @@ attribute_lifetable(
   rr_increment = NULL,
   erf_shape = NULL,
   prop_pop_exp = 1,
-  geo_id_micro = "a",
+  geo_id_micro = NULL,
   geo_id_macro = NULL,
   info = NULL,
   main_results_by = NULL
@@ -253,6 +253,11 @@ results.
 
 - `results_by_...` (`tibble`) containing results stratified by each
   geographic unit, age or sex.
+
+- `results_all_ci` (`tibble`) containing the results summed as in
+  `health_main` but with all combinations of central, lower and upper
+  estimates (`health_main` keeps only the central estimates, apart from
+  the exposure-response function)
 
 Collapsed columns: if a row of the results merges several values of a
 column (e.g. the exposure categories of an exposure distribution or the

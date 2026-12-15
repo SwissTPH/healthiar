@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">healthiar</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1835</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1836</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -204,6 +204,24 @@ additional info about the assessment.</p></li>
 structure but using different prefixes. E.g., <code>social_</code> in
 <code><a href="../reference/socialize.html">socialize()</a></code> and <code>monetization_</code> in
 <code><a href="../reference/monetize.html">monetize()</a></code>.</p>
+</div>
+<div class="section level5">
+<h5 id="columns-of-the-results">Columns of the results<a class="anchor" aria-label="anchor" href="#columns-of-the-results"></a>
+</h5>
+<p>The columns of the results tables depend on the arguments that you
+enter: arguments that describe the assessment
+(<code>geo_id_micro</code>, <code>geo_id_macro</code>, <code>sex</code>,
+<code>age_group</code> and <code>info</code>) only appear as columns if
+you enter them. E.g. if you do not enter <code>sex</code>, the results
+contain no column <code>sex</code>. The same applies to the tables by
+dimension in <code>health_detailed</code>:
+e.g. <code>results_by_sex</code> only exists if you enter different
+values in <code>sex</code>, and <code>results_by_geo_id_micro</code>
+only if you enter <code>geo_id_micro</code>.</p>
+<p><code>health_main</code> contains the central estimates (and the
+lower and upper bounds of the exposure-response function). The results
+with all combinations of central, lower and upper estimates are
+available in <code>health_detailed$results_all_ci</code>.</p>
 <p>In other <code>healthiar</code> functions you can find a similar
 output structure but using different prefixes. E.g.,
 <code>social_</code>in <code><a href="../reference/socialize.html">socialize()</a></code> and
@@ -382,15 +400,14 @@ PM2.5 exposure in a country, using the example data
 </h5>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">results_pm_copd</span><span class="op">$</span><span class="va">health_main</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 24</span></span></span>
-<span><span class="co">#&gt;   geo_id_micro erf_ci  exp_ci  bhd_ci  cutoff_ci exp_category sex   age_group</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> a            central central central central              1 all   all      </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 16 more variables: impact &lt;dbl&gt;, impact_rounded &lt;dbl&gt;, approach_risk &lt;chr&gt;,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;">#   rr_increment &lt;dbl&gt;, erf_shape &lt;chr&gt;, prop_pop_exp &lt;dbl&gt;, exp_length &lt;int&gt;,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;">#   exp_type &lt;chr&gt;, exp &lt;dbl&gt;, bhd &lt;dbl&gt;, cutoff &lt;dbl&gt;, rr &lt;dbl&gt;,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;">#   is_lifetable &lt;lgl&gt;, pop_fraction_type &lt;chr&gt;, rr_at_exp &lt;dbl&gt;,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #949494;">#   pop_fraction &lt;dbl&gt;</span></span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 21</span></span></span>
+<span><span class="co">#&gt;   erf_ci  exp_ci  bhd_ci  cutoff_ci exp_category impact impact_rounded</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> central central central central              1  <span style="text-decoration: underline;">3</span>502.           <span style="text-decoration: underline;">3</span>502</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 14 more variables: approach_risk &lt;chr&gt;, rr_increment &lt;dbl&gt;,</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;">#   erf_shape &lt;chr&gt;, prop_pop_exp &lt;dbl&gt;, exp_length &lt;int&gt;, exp_type &lt;chr&gt;,</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;">#   exp &lt;dbl&gt;, bhd &lt;dbl&gt;, cutoff &lt;dbl&gt;, rr &lt;dbl&gt;, is_lifetable &lt;lgl&gt;,</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;">#   pop_fraction_type &lt;chr&gt;, rr_at_exp &lt;dbl&gt;, pop_fraction &lt;dbl&gt;</span></span></span></code></pre></div>
 <p>It is a table of the format <code>tibble</code> of 3 rows and 23
 columns. Be aware that this main output contains input data, some
 intermediate steps and the final results in different formats.</p>
@@ -1127,26 +1144,22 @@ simulations of the Monte Carlo assessment.</p></li>
 <code class="sourceCode R"><span><span class="va">results_pm_copd_summarized</span><span class="op">$</span><span class="va">uncertainty_main</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
-<th align="left">geo_id_micro</th>
 <th align="left">impact_ci</th>
 <th align="right">impact</th>
 <th align="right">impact_rounded</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left">a</td>
 <td align="left">central_estimate</td>
 <td align="right">3530.588</td>
 <td align="right">3531</td>
 </tr>
 <tr class="even">
-<td align="left">a</td>
 <td align="left">lower_estimate</td>
 <td align="right">1394.460</td>
 <td align="right">1394</td>
 </tr>
 <tr class="odd">
-<td align="left">a</td>
 <td align="left">upper_estimate</td>
 <td align="right">6027.056</td>
 <td align="right">6027</td>
@@ -1167,41 +1180,35 @@ simulations, all use central estimates).</p>
 <code class="sourceCode R"><span><span class="va">results_pm_copd_summarized</span><span class="op">$</span><span class="va">uncertainty_detailed</span><span class="op">$</span><span class="va">impact_by_sim</span></span></code></pre></div>
 <table class="table">
 <colgroup>
-<col width="4%">
-<col width="2%">
-<col width="2%">
-<col width="2%">
 <col width="3%">
-<col width="4%">
-<col width="1%">
 <col width="3%">
+<col width="3%">
+<col width="3%">
+<col width="5%">
 <col width="2%">
 <col width="3%">
 <col width="5%">
 <col width="5%">
+<col width="5%">
 <col width="4%">
-<col width="3%">
+<col width="5%">
 <col width="4%">
-<col width="3%">
-<col width="8%">
+<col width="9%">
 <col width="2%">
-<col width="4%">
+<col width="5%">
 <col width="3%">
 <col width="3%">
 <col width="3%">
-<col width="6%">
+<col width="7%">
 <col width="3%">
-<col width="4%">
+<col width="5%">
 </colgroup>
 <thead><tr class="header">
-<th align="left">geo_id_micro</th>
 <th align="left">erf_ci</th>
 <th align="left">exp_ci</th>
 <th align="left">bhd_ci</th>
 <th align="left">cutoff_ci</th>
 <th align="right">exp_category</th>
-<th align="left">sex</th>
-<th align="left">age_group</th>
 <th align="right">sim_id</th>
 <th align="right">impact</th>
 <th align="right">impact_rounded</th>
@@ -1222,14 +1229,11 @@ simulations, all use central estimates).</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left">a</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="right">1</td>
-<td align="left">all</td>
-<td align="left">all</td>
 <td align="right">1</td>
 <td align="right">1935.156</td>
 <td align="right">1935</td>
@@ -1249,14 +1253,11 @@ simulations, all use central estimates).</p>
 <td align="right">0.0637699</td>
 </tr>
 <tr class="even">
-<td align="left">a</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="right">1</td>
-<td align="left">all</td>
-<td align="left">all</td>
 <td align="right">2</td>
 <td align="right">4698.352</td>
 <td align="right">4698</td>
@@ -1276,14 +1277,11 @@ simulations, all use central estimates).</p>
 <td align="right">0.1520498</td>
 </tr>
 <tr class="odd">
-<td align="left">a</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="right">1</td>
-<td align="left">all</td>
-<td align="left">all</td>
 <td align="right">3</td>
 <td align="right">3722.356</td>
 <td align="right">3722</td>
@@ -1303,14 +1301,11 @@ simulations, all use central estimates).</p>
 <td align="right">0.1242150</td>
 </tr>
 <tr class="even">
-<td align="left">a</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="right">1</td>
-<td align="left">all</td>
-<td align="left">all</td>
 <td align="right">4</td>
 <td align="right">6061.313</td>
 <td align="right">6061</td>
@@ -1330,14 +1325,11 @@ simulations, all use central estimates).</p>
 <td align="right">0.1927012</td>
 </tr>
 <tr class="odd">
-<td align="left">a</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="right">1</td>
-<td align="left">all</td>
-<td align="left">all</td>
 <td align="right">5</td>
 <td align="right">4045.348</td>
 <td align="right">4045</td>
@@ -1357,14 +1349,11 @@ simulations, all use central estimates).</p>
 <td align="right">0.1353439</td>
 </tr>
 <tr class="even">
-<td align="left">a</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="right">1</td>
-<td align="left">all</td>
-<td align="left">all</td>
 <td align="right">6</td>
 <td align="right">1756.592</td>
 <td align="right">1757</td>
@@ -1384,14 +1373,11 @@ simulations, all use central estimates).</p>
 <td align="right">0.0580259</td>
 </tr>
 <tr class="odd">
-<td align="left">a</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="right">1</td>
-<td align="left">all</td>
-<td align="left">all</td>
 <td align="right">7</td>
 <td align="right">5447.089</td>
 <td align="right">5447</td>
@@ -1411,14 +1397,11 @@ simulations, all use central estimates).</p>
 <td align="right">0.1716765</td>
 </tr>
 <tr class="even">
-<td align="left">a</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="right">1</td>
-<td align="left">all</td>
-<td align="left">all</td>
 <td align="right">8</td>
 <td align="right">2354.822</td>
 <td align="right">2355</td>
@@ -1438,14 +1421,11 @@ simulations, all use central estimates).</p>
 <td align="right">0.0745678</td>
 </tr>
 <tr class="odd">
-<td align="left">a</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="right">1</td>
-<td align="left">all</td>
-<td align="left">all</td>
 <td align="right">9</td>
 <td align="right">1699.985</td>
 <td align="right">1700</td>
@@ -1465,14 +1445,11 @@ simulations, all use central estimates).</p>
 <td align="right">0.0566126</td>
 </tr>
 <tr class="even">
-<td align="left">a</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="left">central</td>
 <td align="right">1</td>
-<td align="left">all</td>
-<td align="left">all</td>
 <td align="right">10</td>
 <td align="right">3659.699</td>
 <td align="right">3660</td>
