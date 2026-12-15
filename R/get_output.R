@@ -231,7 +231,7 @@ get_output <-
     # Create function to aggregate impacts
     # To be used multiple times below
 
-    sum_round_and_relative_impact <- function(var){
+    sum_round_and_relative_impact <- function(group_col_names){
 
       # Collapse the columns with multiple values within a group and
       # sum the impacts, obtaining one row per group.
@@ -242,7 +242,7 @@ get_output <-
       impact_agg <-
         collapse_df_by_group(
           df = results_raw_to_aggregate,
-          group_col_names = grouping_cols_for_results_by[[var]],
+          group_col_names = group_col_names,
           sum_col_names = setdiff(cols_to_be_summed, "population"),
           # This last argument could be obtained within the function,
           # but it is entered because it is the same for all results_by vars
@@ -275,7 +275,7 @@ get_output <-
         population_shared_by <- c("exp_category", "exp_name")
 
         grouping_cols_for_population <-
-          setdiff(grouping_cols_for_results_by[[var]], population_shared_by)
+          setdiff(group_col_names, population_shared_by)
 
         population_agg <- results_raw_to_aggregate |>
           dplyr::distinct(
