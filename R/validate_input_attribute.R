@@ -567,14 +567,14 @@ validate_input_attribute <-
         purrr::keep(
           ~ age_table |>
             dplyr::summarise(
-              .by = c(geo_id_micro, sex, age_group),
+              .by = dplyr::any_of(c("geo_id_micro", "sex", "age_group")),
               n_info_values = dplyr::n_distinct(dplyr::pick(dplyr::all_of(.x)))) |>
             dplyr::pull(n_info_values) |>
             max() > 1)
 
       lifetables_not_consecutive <- age_table |>
         dplyr::summarise(
-          .by = dplyr::all_of(c("geo_id_micro", "sex", info_id_cols)),
+          .by = dplyr::any_of(c("geo_id_micro", "sex", info_id_cols)),
           is_not_consecutive = {
             # Only the distinct values, because the age groups are repeated
             # for each exposure category
