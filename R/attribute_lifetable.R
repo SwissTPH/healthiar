@@ -249,7 +249,7 @@ attribute_lifetable <-
     erf_shape = NULL,
     prop_pop_exp = 1,
     # ITERATION (OPTIONAL)
-    geo_id_micro = "a", geo_id_macro = NULL,
+    geo_id_micro = NULL, geo_id_macro = NULL,
     # META (OPTIONAL)
     info = NULL,
     main_results_by = NULL

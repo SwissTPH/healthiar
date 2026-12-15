@@ -24,7 +24,8 @@ This function returns a \code{list} containing:
 2) \code{health_detailed} (\code{list}) containing detailed (and interim) results.
 \itemize{
  \item \code{results_raw} (\code{tibble}) containing results for each combination of input uncertainty
- \item \code{results_by_geo_id_micro} (\code{tibble}) containing results for each geographic unit under analysis (specified in \code{geo_id_micro} argument)
+ \item \code{results_by_geo_id_micro} (\code{tibble}) containing results for each geographic unit under analysis (specified in \code{geo_id_micro} argument). Only available if \code{geo_id_micro} was entered
+ \item \code{results_all_ci} (\code{tibble}) containing the results summed as in \code{health_main} but with all combinations of central, lower and upper estimates
  \item \code{input_args} (\code{list}) containing all the argument inputs used in the background
  }
 }

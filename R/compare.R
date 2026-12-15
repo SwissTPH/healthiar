@@ -77,7 +77,8 @@
 #' 2) \code{health_detailed} (\code{list}) containing detailed (and interim) results from the comparison.
 #' \itemize{
 #'  \item \code{results_raw} (\code{tibble}) containing comparison results for each combination of input uncertainty for both scenario 1 and 2
-#'  \item \code{results_by_geo_id_micro} (\code{tibble}) containing comparison results for each geographic unit under analysis (specified in \code{geo_id_micro} argument)
+#'  \item \code{results_by_geo_id_micro} (\code{tibble}) containing comparison results for each geographic unit under analysis (specified in \code{geo_id_micro} argument). Only available if \code{geo_id_micro} was entered
+#'  \item \code{results_all_ci} (\code{tibble}) containing the comparison results summed as in \code{health_main} but with all combinations of central, lower and upper estimates
 #'  \item \code{results_by_geo_id_macro} (\code{tibble}) containing comparison results for each aggregated geographic unit under analysis (specified in \code{geo_id_macro} argument))
 #'  \item \code{input_table} (\code{list}) containing the inputs to each relevant argument for both scenario 1 and 2
 #'  \item \code{input_args} (\code{list}) containing all the argument inputs for both scenario 1 and 2 used in the background

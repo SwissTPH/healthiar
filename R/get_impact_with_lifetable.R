@@ -149,7 +149,9 @@ get_impact_with_lifetable <-
     # If they identified the life tables, they would split one life table
     # into pieces and the cohorts would not get older from one piece to the next
     lifetable_id_cols_without_info <-
-      c(intersect(c("geo_id_macro", "geo_id_micro", "exp_name", "sex"),
+      c(intersect(c("geo_id_macro", "geo_id_micro", "exp_name", "sex",
+                    # One life table per simulation in summarize_uncertainty()
+                    "sim_id"),
                   names(lifetable_calculation)),
         grep("_ci$", names(lifetable_calculation), value = TRUE))
 

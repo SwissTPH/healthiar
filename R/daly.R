@@ -39,7 +39,8 @@
 #' 2) \code{health_detailed} (\code{list}) containing detailed (and interim) results.
 #' \itemize{
 #'  \item \code{results_raw} (\code{tibble}) containing results for each combination of input uncertainty
-#'  \item \code{results_by_geo_id_micro} (\code{tibble}) containing results for each geographic unit under analysis (specified in \code{geo_id_micro} argument)
+#'  \item \code{results_by_geo_id_micro} (\code{tibble}) containing results for each geographic unit under analysis (specified in \code{geo_id_micro} argument). Only available if \code{geo_id_micro} was entered
+#'  \item \code{results_all_ci} (\code{tibble}) containing the results summed as in \code{health_main} but with all combinations of central, lower and upper estimates
 #'  \item \code{input_args} (\code{list}) containing all the argument inputs used in the background
 #'  }
 
@@ -113,27 +114,62 @@ daly <-
         environment = environment(),
         call = match.call())
 
+    # Error if geo_id_micro was entered in only one of the two assessments.
+    # Their results could not be joined, because one assessment is by
+    # geographic unit and the other one refers to one single geographic unit
+    has_geo_id_micro_yll <-
+      !is.null(output_attribute_yll[["health_detailed"]][["results_by_geo_id_micro"]])
+    has_geo_id_micro_yld <-
+      !is.null(output_attribute_yld[["health_detailed"]][["results_by_geo_id_micro"]])
+
+    if (has_geo_id_micro_yll != has_geo_id_micro_yld) {
+      stop(
+        paste0(
+          "geo_id_micro must be entered in both assessments ",
+          "(years of life lost and years lived with disability) or in none of them."),
+        call. = FALSE)
+    }
+
     # Store results_raw of yll and yld
     # Shorter and handy to code
-    results_raw_yll <- output_attribute_yll[["health_detailed"]][["results_by_geo_id_micro"]]
-    results_raw_yld <- output_attribute_yld[["health_detailed"]][["results_by_geo_id_micro"]]
+    # The results by geo_id_micro if the user entered geo_id_micro.
+    # Otherwise (one single geographic unit) the results with all
+    # uncertainty combinations, which are summed across the same dimensions
+    if (has_geo_id_micro_yll) {
+      results_raw_yll <- output_attribute_yll[["health_detailed"]][["results_by_geo_id_micro"]]
+      results_raw_yld <- output_attribute_yld[["health_detailed"]][["results_by_geo_id_micro"]]
+    } else {
+      results_raw_yll <- output_attribute_yll[["health_detailed"]][["results_all_ci"]]
+      results_raw_yld <- output_attribute_yld[["health_detailed"]][["results_all_ci"]]
+    }
 
-    # sex and age_group are set to "total" below, so their collapsed values
-    # (e.g. sex_collapsed = "female, male") do not apply anymore.
-    # Removed before capturing the column names, so that they are not used
-    # to join the years of life lost and the years lived with disability
-    results_raw_yll <- results_raw_yll |>
-      dplyr::select(-dplyr::any_of(c("sex_collapsed", "age_group_collapsed")))
-    results_raw_yld <- results_raw_yld |>
-      dplyr::select(-dplyr::any_of(c("sex_collapsed", "age_group_collapsed")))
+    # sex and age_group are only kept if both assessments have values in them
+    # (e.g. both assessments only for females).
+    # They are removed (together with their collapsed values) if any of the
+    # assessments does not have them (not entered) or has summed them up
+    # (NA and e.g. sex_collapsed = "female, male"), e.g. the ages of the life table.
+    # Otherwise they could not be used to join the years of life lost
+    # and the years lived with disability
+    for (col in c("sex", "age_group")) {
+
+      is_col_in_both <-
+        col %in% names(results_raw_yll) &&
+        col %in% names(results_raw_yld) &&
+        !anyNA(results_raw_yll[[col]]) &&
+        !anyNA(results_raw_yld[[col]])
+
+      if (!is_col_in_both) {
+        results_raw_yll <- results_raw_yll |>
+          dplyr::select(-dplyr::any_of(c(col, paste0(col, "_collapsed"))))
+        results_raw_yld <- results_raw_yld |>
+          dplyr::select(-dplyr::any_of(c(col, paste0(col, "_collapsed"))))
+      }
+    }
 
     # Capture all column names
     # They should be the same for yll and yld but just in case
     column_names_results_raw <-
       unique(c(names(results_raw_yll), names(results_raw_yld)))
-
-    results_raw_yll[, c("sex", "age_group")] <- "total"
-    results_raw_yld[, c("sex", "age_group")] <- "total"
 
 
     # Identify the columns names using keywords

@@ -77,11 +77,14 @@ get_output <-
     ci_cols <- c("erf_ci","exp_ci", "bhd_ci", "cutoff_ci", "dw_ci", "duration_ci")
 
     # ID columns
+    # sim_id is only available in the simulations of summarize_uncertainty().
+    # As an id column, the impacts of different simulations are never summed up
     id_cols <- c("geo_id_macro", "geo_id_micro",
                  "exp_name",
                  ci_cols,
                  "year", "exp_category", "sex", "age_group",
-                 info_cols)
+                 info_cols,
+                 "sim_id")
 
     # Store those id_columns that are present in results_raw
     id_cols_available <-
@@ -104,6 +107,7 @@ get_output <-
       intersect(c("geo_id_macro", "geo_id_micro"),
                       id_cols_available)
 
+    # NA if the user did not enter any geo_id (one single geographic unit)
     larger_geo_id_available <- geo_id_available[1]
 
 
@@ -175,10 +179,8 @@ get_output <-
       # Summing impacts across one category does not bring anything and
       # and makes the code slower
       intersect(cols_with_multiple_values) |>
-      # Add all available geo_ids
-      # They are needed in any case
-      # because at leaset results_by_geo_id_micro must be available
-      # for other healthiar functions
+      # Add the geo_ids entered by the user, also if they have one single value,
+      # so that the results by geographic unit are always available if entered
       union(geo_id_available)
     
     # Name of the results in the detailed output
@@ -229,7 +231,7 @@ get_output <-
     # Create function to aggregate impacts
     # To be used multiple times below
 
-    sum_round_and_relative_impact <- function(var){
+    sum_round_and_relative_impact <- function(group_col_names){
 
       # Collapse the columns with multiple values within a group and
       # sum the impacts, obtaining one row per group.
@@ -240,7 +242,7 @@ get_output <-
       impact_agg <-
         collapse_df_by_group(
           df = results_raw_to_aggregate,
-          group_col_names = grouping_cols_for_results_by[[var]],
+          group_col_names = group_col_names,
           sum_col_names = setdiff(cols_to_be_summed, "population"),
           # This last argument could be obtained within the function,
           # but it is entered because it is the same for all results_by vars
@@ -273,7 +275,7 @@ get_output <-
         population_shared_by <- c("exp_category", "exp_name")
 
         grouping_cols_for_population <-
-          setdiff(grouping_cols_for_results_by[[var]], population_shared_by)
+          setdiff(group_col_names, population_shared_by)
 
         population_agg <- results_raw_to_aggregate |>
           dplyr::distinct(
@@ -316,23 +318,43 @@ get_output <-
 
 
 
-    # At least result_by_geo_id_micro is to be calculated
-    # so no if statement here
-    output$health_detailed[results_by_names] <-
-      purrr::map(.x = results_by_vars_to_be_used,
-                 .f = sum_round_and_relative_impact)
+    # There are no results_by tables if no geo_id was entered
+    # and no other dimension has multiple values
+    if (length(results_by_vars_to_be_used) > 0) {
+      output$health_detailed[results_by_names] <-
+        purrr::map(.x = grouping_cols_for_results_by,
+                   .f = sum_round_and_relative_impact)
+    }
+
+
+    # Results with all uncertainty combinations ###########
+    # Summed across all dimensions except the larger geo_id and the dimensions
+    # entered in main_results_by, i.e. the main results before keeping
+    # only the central estimates (see below).
+    # If a geo_id was entered, they are the results by the larger geo_id,
+    # which are already available.
+    # If no geo_id was entered (one single geographic unit),
+    # they are summed with the same grouping as the results by geo_id_micro
+    if (!is.na(larger_geo_id_available)) {
+      results_all_ci <-
+        output$health_detailed[[paste0("results_by_", larger_geo_id_available)]]
+    } else {
+      results_all_ci <-
+        sum_round_and_relative_impact(
+          group_col_names =
+            setdiff(id_cols_available,
+                    setdiff(results_by_vars_and_excluded_cols[["geo_id_micro"]],
+                            main_results_by)))
+    }
+
+    output$health_detailed[["results_all_ci"]] <- results_all_ci
 
 
     # Keep only the ci central in main output ###########
 
-    results_by_larger_geo_id_available <-
-      paste0("results_by_", larger_geo_id_available)
-
-
     # Store the last output in health main before starting the loop
     output[["health_main"]] <-
-      # Take the larger geo_id
-      output$health_detailed[[results_by_larger_geo_id_available]] |>
+      results_all_ci |>
       # Keep only central estimates
       # grepl instead of %in% because it needs
       # to be flexible to also accept the central_*id_ass* in the

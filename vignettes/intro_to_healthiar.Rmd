@@ -156,6 +156,12 @@ The output of the *healthiar* functions `attribute_health()` and `attribute_life
 
 In other *healthiar* functions you can find a similar output structure but using different prefixes. E.g., `social_` in `socialize()` and `monetization_` in `monetize()`.
 
+#### Columns of the results
+
+The columns of the results tables depend on the arguments that you enter: arguments that describe the assessment (`geo_id_micro`, `geo_id_macro`, `sex`, `age_group` and `info`) only appear as columns if you enter them. E.g. if you do not enter `sex`, the results contain no column `sex`. The same applies to the tables by dimension in `health_detailed`: e.g. `results_by_sex` only exists if you enter different values in `sex`, and `results_by_geo_id_micro` only if you enter `geo_id_micro`.
+
+`health_main` contains the central estimates (and the lower and upper bounds of the exposure-response function). The results with all combinations of central, lower and upper estimates are available in `health_detailed$results_all_ci`.
+
 In other `healthiar` functions you can find a similar output structure
 but using different prefixes. E.g., `social_`in `socialize()` and
 `monetization_`in `monetitize()`.
