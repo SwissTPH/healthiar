@@ -6,16 +6,16 @@
 \usage{
 downscale_bhd(
   age_group_pop_macro,
-  sex_pop_macro = "unspecified",
+  sex_pop_macro = NULL,
   population_macro,
   age_group_bhd_macro,
-  sex_bhd_macro = "unspecified",
+  sex_bhd_macro = NULL,
   bhd_macro,
-  health_outcome_bhd_macro = "unspecified",
+  health_outcome_bhd_macro = NULL,
   age_group_micro,
-  sex_micro = "unspecified",
+  sex_micro = NULL,
   population_micro,
-  geo_id_micro = "unspecified",
+  geo_id_micro = NULL,
   info_pop_macro = NULL,
   info_bhd_macro = NULL,
   info_micro = NULL
@@ -29,8 +29,9 @@ respectively. The three data sets can have different age groups
 
 \item{sex_pop_macro, sex_bhd_macro, sex_micro}{\code{String vector} referring to the sex of
 \code{population_macro}, \code{bhd_macro} and \code{population_micro},
-respectively. Default: "unspecified", i.e. no stratification by sex.
-If entered, all three have to be entered. \emph{Optional arguments.}}
+respectively. If not entered, no stratification by sex (and no column
+\code{sex} in the results). If entered, all three have to be entered.
+\emph{Optional arguments.}}
 
 \item{population_macro, population_micro}{\code{Numeric vector} referring to
 the population at macro level and micro level, respectively,
@@ -41,13 +42,14 @@ by age group (and optionally by sex).}
 
 \item{health_outcome_bhd_macro}{\code{String vector} specifying the health outcome of each
 value of \code{bhd_macro}. It enables the downscaling of several health
-outcomes at once with the same population data. Default: "unspecified",
-i.e. one single health outcome. \emph{Optional argument.}}
+outcomes at once with the same population data. If not entered, one single
+health outcome (and no column \code{health_outcome} in the results).
+\emph{Optional argument.}}
 
 \item{geo_id_micro}{\code{Numeric vector} or \code{string vector} specifying
 the unique ID codes of each micro unit (one value per element of
-\code{population_micro}). Default: "unspecified", i.e. one single micro
-unit. \emph{Optional argument.}}
+\code{population_micro}). If not entered, one single micro unit (and no
+column \code{geo_id_micro} in the results). \emph{Optional argument.}}
 
 \item{info_pop_macro, info_bhd_macro, info_micro}{\code{Vector} or
 \code{data frame} providing information about \code{population_macro},
@@ -71,8 +73,8 @@ This function returns a \code{tibble} containing the columns:
  \item \code{bhd_rate_macro} (\code{numeric}) containing the rate
  \code{bhd_macro / population_macro} applied to the micro units
  \item and more columns containing input data or results, e.g.
- \code{health_outcome}, \code{geo_id_micro}, \code{age_group_range} and
- the \code{info} columns (if entered)
+ \code{age_group_range} and, if entered, \code{health_outcome},
+ \code{geo_id_micro}, \code{sex} and the \code{info} columns
 }
 }
 \description{
@@ -97,8 +99,7 @@ sex_pop_macro = c("female", "female", "male", "male")
 population_macro = c(400000, 150000, 400000, 100000)
 }
 Optional arguments can also be entered as one single value, which then
-applies to all elements (e.g. the default
-\code{sex_pop_macro = "unspecified"}).
+applies to all elements (e.g. \code{geo_id_micro = "a"}).
 
 \strong{Different age groups}
 

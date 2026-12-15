@@ -2314,7 +2314,7 @@ Several micro units can be downscaled at once with the argument `geo_id_micro` a
 
 Further sub-groups (e.g. several years or regions) can be downscaled at once with the arguments `info_pop_macro`, `info_bhd_macro` and `info_micro`. The micro data of each sub-group then get the rates of the macro data of the same sub-group, e.g. the population of a municipality in 2023 gets the rates of the region in 2023. Either all three arguments or none of them have to be entered, in the same way (e.g. all as data frames with a column `year`), because the macro and micro data are matched by these columns. As in `attribute_health()`, the columns get the prefix `info_` in the output (e.g. `info_year`). The arguments can also be entered as vectors, which result in one single column `info`.
 
-The output columns `population_for_attribute` and `bhd_for_attribute` of `downscale_bhd()` can be entered in the arguments `population` and `bhd_central` of *healthiar* functions such as `attribute_health()`, together with the columns `geo_id_micro`, `sex` and `age_group_range`.
+The output columns `population_for_attribute` and `bhd_for_attribute` of `downscale_bhd()` can be entered in the arguments `population` and `bhd_central` of *healthiar* functions such as `attribute_health()`, together with the columns `age_group_range` and, if entered, `geo_id_micro` and `sex`. The columns of the optional arguments that are not entered (e.g. `sex_micro`) are not created.
 
 ### Example 1: several micro units
 

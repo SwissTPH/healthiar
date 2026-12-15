@@ -517,8 +517,26 @@ testthat::test_that("error if sex categories of micro do not match|downscale_bhd
         sex_bhd_macro = c("female", "male"),
         bhd_macro = c(10, 10),
         age_group_micro = 0,
-        population_micro = 100), # sex_micro missing, i.e. "unspecified"
+        sex_micro = "other", # not in sex_pop_macro
+        population_micro = 100),
     regexp = "sex_micro must only contain categories of sex_pop_macro"
+  )
+})
+
+testthat::test_that("error if sex is not entered in all data sets|downscale_bhd", {
+
+  testthat::expect_error(
+    object =
+      healthiar::downscale_bhd(
+        age_group_pop_macro = c(0, 0),
+        sex_pop_macro = c("female", "male"),
+        population_macro = c(1000, 1000),
+        age_group_bhd_macro = c(0, 0),
+        sex_bhd_macro = c("female", "male"),
+        bhd_macro = c(10, 10),
+        age_group_micro = 0,
+        population_micro = 100), # sex_micro missing
+    regexp = "sex_pop_macro, sex_bhd_macro and sex_micro must be either all entered or none"
   )
 })
 

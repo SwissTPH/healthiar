@@ -17,8 +17,9 @@
 #' @param sex_pop_macro,sex_bhd_macro,sex_micro
 #' \code{String vector} referring to the sex of
 #' \code{population_macro}, \code{bhd_macro} and \code{population_micro},
-#' respectively. Default: "unspecified", i.e. no stratification by sex.
-#' If entered, all three have to be entered. \emph{Optional arguments.}
+#' respectively. If not entered, no stratification by sex (and no column
+#' \code{sex} in the results). If entered, all three have to be entered.
+#' \emph{Optional arguments.}
 #' @param population_macro,population_micro \code{Numeric vector} referring to
 #' the population at macro level and micro level, respectively,
 #' by age group (and optionally by sex).
@@ -26,12 +27,13 @@
 #' (e.g. deaths) at macro level by age group (and optionally by sex).
 #' @param health_outcome_bhd_macro \code{String vector} specifying the health outcome of each
 #' value of \code{bhd_macro}. It enables the downscaling of several health
-#' outcomes at once with the same population data. Default: "unspecified",
-#' i.e. one single health outcome. \emph{Optional argument.}
+#' outcomes at once with the same population data. If not entered, one single
+#' health outcome (and no column \code{health_outcome} in the results).
+#' \emph{Optional argument.}
 #' @param geo_id_micro \code{Numeric vector} or \code{string vector} specifying
 #' the unique ID codes of each micro unit (one value per element of
-#' \code{population_micro}). Default: "unspecified", i.e. one single micro
-#' unit. \emph{Optional argument.}
+#' \code{population_micro}). If not entered, one single micro unit (and no
+#' column \code{geo_id_micro} in the results). \emph{Optional argument.}
 #' @param info_pop_macro,info_bhd_macro,info_micro \code{Vector} or
 #' \code{data frame} providing information about \code{population_macro},
 #' \code{bhd_macro} and \code{population_micro}, respectively
@@ -61,8 +63,7 @@
 #' population_macro = c(400000, 150000, 400000, 100000)
 #' }
 #' Optional arguments can also be entered as one single value, which then
-#' applies to all elements (e.g. the default
-#' \code{sex_pop_macro = "unspecified"}).
+#' applies to all elements (e.g. \code{geo_id_micro = "a"}).
 #'
 #' \strong{Different age groups}
 #'
@@ -101,8 +102,8 @@
 #'  \item \code{bhd_rate_macro} (\code{numeric}) containing the rate
 #'  \code{bhd_macro / population_macro} applied to the micro units
 #'  \item and more columns containing input data or results, e.g.
-#'  \code{health_outcome}, \code{geo_id_micro}, \code{age_group_range} and
-#'  the \code{info} columns (if entered)
+#'  \code{age_group_range} and, if entered, \code{health_outcome},
+#'  \code{geo_id_micro}, \code{sex} and the \code{info} columns
 #' }
 
 # EXAMPLES #####################################################################
@@ -164,11 +165,11 @@
 #' @export
 
 downscale_bhd <- function(
-  age_group_pop_macro, sex_pop_macro = "unspecified", population_macro,
-  age_group_bhd_macro, sex_bhd_macro = "unspecified", bhd_macro,
-  health_outcome_bhd_macro = "unspecified",
-  age_group_micro, sex_micro = "unspecified", population_micro,
-  geo_id_micro = "unspecified",
+  age_group_pop_macro, sex_pop_macro = NULL, population_macro,
+  age_group_bhd_macro, sex_bhd_macro = NULL, bhd_macro,
+  health_outcome_bhd_macro = NULL,
+  age_group_micro, sex_micro = NULL, population_micro,
+  geo_id_micro = NULL,
   info_pop_macro = NULL, info_bhd_macro = NULL, info_micro = NULL){
 
   # DATA VALIDATION: ARGUMENTS ######
@@ -218,7 +219,8 @@ downscale_bhd <- function(
   ## error_if_different_length
   # Within each data set, all arguments must have the same length as its
   # age groups. The optional arguments can also have one single value,
-  # which then applies to all rows (e.g. the default sex = "unspecified").
+  # which then applies to all rows (e.g. geo_id_micro = "a").
+  # validate_args() skips the optional arguments that are not entered (NULL).
   # The required arguments cannot: one single population for several
   # age groups would be silently repeated
 
@@ -288,6 +290,17 @@ downscale_bhd <- function(
     is_valid = function(x){x == floor(x)},
     message = "{arg} must contain whole numeric value(s).")
 
+  ## error_if_sex_not_entered_in_all
+  # The sex columns are used to join the macro and micro data below,
+  # so they are needed in all three data sets or in none
+  is_sex_entered <-
+    c(!is.null(sex_pop_macro), !is.null(sex_bhd_macro), !is.null(sex_micro))
+
+  if (any(is_sex_entered) && !all(is_sex_entered)) {
+    stop("sex_pop_macro, sex_bhd_macro and sex_micro must be either all entered or none.",
+         call. = FALSE)
+  }
+
   ## error_if_sex_categories_do_not_match (micro)
   # Otherwise a sex of population_micro would have no macro data to be
   # downscaled from, and the join below would fail with an unclear message
@@ -306,18 +319,21 @@ downscale_bhd <- function(
   # - before the checks of the tables, because these combine several
   #   arguments (e.g. sex and age group), which the tables already do.
   #   Otherwise, each check would have to build the same tables again.
-  # tibble() repeats the optional arguments entered as one single value
+  # tibble() repeats the optional arguments entered as one single value.
+  # The optional arguments that are not entered are NULL and
+  # tibble() does not create their columns (e.g. no column sex)
 
   macro_input_pop <- tibble::tibble(
-    sex = as.character(sex_pop_macro),
+    sex = if (!is.null(sex_pop_macro)) as.character(sex_pop_macro),
     age_group = age_group_pop_macro,
     population_macro = population_macro) |>
     # Columns with the prefix info_ (or one column info if a vector is entered)
     add_info(info = info_pop_macro)
 
   macro_input_bhd <- tibble::tibble(
-    health_outcome = as.character(health_outcome_bhd_macro),
-    sex = as.character(sex_bhd_macro),
+    health_outcome =
+      if (!is.null(health_outcome_bhd_macro)) as.character(health_outcome_bhd_macro),
+    sex = if (!is.null(sex_bhd_macro)) as.character(sex_bhd_macro),
     age_group = age_group_bhd_macro,
     bhd_macro = bhd_macro) |>
     add_info(info = info_bhd_macro)
@@ -326,10 +342,20 @@ downscale_bhd <- function(
     # droplevels(): unused levels of a factor would create empty micro units
     geo_id_micro =
       if (is.factor(geo_id_micro)) droplevels(geo_id_micro) else geo_id_micro,
-    sex = as.character(sex_micro),
+    sex = if (!is.null(sex_micro)) as.character(sex_micro),
     age_group = age_group_micro,
     population_micro = population_micro) |>
     add_info(info = info_micro)
+
+  # Column to join the macro and micro data by (apart from info and age_group).
+  # NULL if sex is not entered (then c() of the join columns below ignores it)
+  sex_column_name <- if (!is.null(sex_micro)) "sex"
+
+  # One table per health outcome, e.g. one for deaths and one for asthma.
+  # One single table if health_outcome_bhd_macro is not entered
+  bhd_macro_by_health_outcome <- dplyr::group_split(
+    macro_input_bhd,
+    dplyr::across(dplyr::any_of("health_outcome")))
 
   # DATA VALIDATION: TABLES ######
   # The checks below combine several arguments, so they use the compiled tables
@@ -357,14 +383,18 @@ downscale_bhd <- function(
   }
 
   ## error_if_duplicated
-  # Otherwise the values of the same age group would be silently summed below
+  # Otherwise the values of the same age group would be silently summed below.
+  # any_of() because the optional columns only exist if entered
   id_columns_by_table <- list(
     population_macro = dplyr::select(
-      macro_input_pop, dplyr::contains("info"), sex, age_group),
+      macro_input_pop, dplyr::contains("info"),
+      dplyr::any_of("sex"), age_group),
     bhd_macro = dplyr::select(
-      macro_input_bhd, dplyr::contains("info"), health_outcome, sex, age_group),
+      macro_input_bhd, dplyr::contains("info"),
+      dplyr::any_of(c("health_outcome", "sex")), age_group),
     population_micro = dplyr::select(
-      micro_input, dplyr::contains("info"), geo_id_micro, sex, age_group))
+      micro_input, dplyr::contains("info"),
+      dplyr::any_of(c("geo_id_micro", "sex")), age_group))
 
   tables_with_duplicates <-
     names(purrr::keep(id_columns_by_table, \(id_columns) anyDuplicated(id_columns) > 0))
@@ -380,14 +410,18 @@ downscale_bhd <- function(
   ## error_if_sex_categories_do_not_match (bhd)
   # Otherwise the joins below would fail with a message that does not
   # mention the arguments concerned.
-  # The categories are compared for each health outcome
-  is_same_sex_categories_by_health_outcome <- macro_input_bhd |>
+  # The categories are compared for each health outcome.
+  # Only if sex is entered
+  is_same_sex_categories_by_health_outcome <-
+    is.null(sex_bhd_macro) ||
+    macro_input_bhd |>
     dplyr::summarize(
-      .by = c(health_outcome, dplyr::contains("info")),
+      .by = c(dplyr::any_of("health_outcome"), dplyr::contains("info")),
       is_same_sex_categories = setequal(sex, macro_input_pop$sex)) |>
-    dplyr::pull(is_same_sex_categories)
+    dplyr::pull(is_same_sex_categories) |>
+    all()
 
-  if (!all(is_same_sex_categories_by_health_outcome)) {
+  if (!is_same_sex_categories_by_health_outcome) {
     stop(
       paste0("sex_bhd_macro must contain the same categories as sex_pop_macro ",
              "(for each health_outcome_bhd_macro): ", toString(unique(sex_pop_macro)), "."),
@@ -397,22 +431,19 @@ downscale_bhd <- function(
   ## error_if_info_micro_not_in_macro
   # Otherwise the micro data of a sub-group (e.g. the year 2020) would have
   # no macro data to be downscaled from and would silently disappear in the
-  # join below. Joined also by sex, so that "by" is not empty if no info is
-  # entered (after the sex checks, which give a more specific message)
-
-  # The info (and sex) of the micro data that each health outcome needs,
-  # e.g. 2020 and 2021 for both deaths and asthma
-  micro_info_by_health_outcome <- tidyr::crossing(
-    dplyr::distinct(macro_input_bhd, health_outcome),
-    dplyr::distinct(micro_input, dplyr::pick(dplyr::contains("info"), sex)))
-
+  # join below. Only if info is entered. Joined also by sex (if entered),
+  # after the sex checks, which give a more specific message.
   # bhd_macro is checked for each health outcome, e.g. an error if asthma
   # is only available for 2020
   is_info_micro_not_in_macro <-
-    nrow(dplyr::anti_join(micro_input, macro_input_pop,
-                          by = c(info_column_names, "sex"))) > 0 ||
-    nrow(dplyr::anti_join(micro_info_by_health_outcome, macro_input_bhd,
-                          by = c("health_outcome", info_column_names, "sex"))) > 0
+    length(info_column_names) > 0 &&
+    (nrow(dplyr::anti_join(micro_input, macro_input_pop,
+                           by = c(info_column_names, sex_column_name))) > 0 ||
+       purrr::some(
+         bhd_macro_by_health_outcome,
+         \(bhd_macro_this_outcome) nrow(dplyr::anti_join(
+           micro_input, bhd_macro_this_outcome,
+           by = c(info_column_names, sex_column_name))) > 0))
 
   if (is_info_micro_not_in_macro) {
     stop(paste0("The values of info_micro must also be in info_pop_macro and ",
@@ -424,7 +455,7 @@ downscale_bhd <- function(
 
   # age_table_pop contains the population of the macro and the micro units in
   # one table. data_set says where each row comes from ("macro" or "micro").
-  # geo_id_micro is NA in the rows of population_macro
+  # geo_id_micro (if entered) is NA in the rows of population_macro
   age_table_pop <- dplyr::bind_rows(
     macro = macro_input_pop,
     micro = micro_input,
@@ -438,7 +469,8 @@ downscale_bhd <- function(
   # or c(0, 0, 5, 0, 0, 0) if the females of one micro unit start at 5 (error)
   is_different_start_age_pop <- age_table_pop |>
     dplyr::summarize(
-      .by = c(data_set, geo_id_micro, sex, dplyr::contains("info")),
+      .by = c(data_set, dplyr::any_of(c("geo_id_micro", "sex")),
+              dplyr::contains("info")),
       start_age = min(age_group)) |>
     dplyr::pull(start_age) |>
     dplyr::n_distinct() > 1
@@ -464,11 +496,8 @@ downscale_bhd <- function(
   #   "deaths"        "male"    30, 35, 40, ...
   #   "asthma"        "female"  0, 15, 65
   #   "asthma"        "male"    0, 15, 65
-  for (this_health_outcome in unique(macro_input_bhd$health_outcome)) {
-
-    # e.g. only the rows of "deaths" in the table above
-    bhd_macro_this_outcome <-
-      dplyr::filter(macro_input_bhd, health_outcome == this_health_outcome)
+  # bhd_macro_this_outcome is e.g. only the rows of "deaths" in the table above
+  for (bhd_macro_this_outcome in bhd_macro_by_health_outcome) {
 
     ## error_if_bhd_starts_at_different_ages
 
@@ -476,7 +505,7 @@ downscale_bhd <- function(
     # or c(30, 25) if males start at 25 (error)
     is_different_start_age_bhd_macro <- bhd_macro_this_outcome |>
       dplyr::summarize(
-        .by = c(sex, dplyr::contains("info")),
+        .by = c(dplyr::any_of("sex"), dplyr::contains("info")),
         start_age = min(age_group)) |>
       dplyr::pull(start_age) |>
       dplyr::n_distinct() > 1
@@ -518,7 +547,8 @@ downscale_bhd <- function(
       # but TRUE for age groups 0, 15, 25, 35, ... (30 is within 25-34)
       is_pop_age_group_split_by_bhd <- age_table_pop |>
         dplyr::summarize(
-          .by = c(data_set, geo_id_micro, sex, dplyr::contains("info")),
+          .by = c(data_set, dplyr::any_of(c("geo_id_micro", "sex")),
+                  dplyr::contains("info")),
           is_split = !(start_age_this_outcome %in% age_group)) |>
         dplyr::pull(is_split) |>
         any()
@@ -564,12 +594,9 @@ downscale_bhd <- function(
   # The downscaling is done for each health outcome separately, because each
   # health outcome can have its own age groups (e.g. hospital admissions only
   # for c(0, 65)), which must not make the age groups of the others coarser
-  downscale_one_health_outcome <- function(this_health_outcome){
+  downscale_one_health_outcome <- function(bhd_macro_this_outcome){
 
-    # All tables and values below refer to this_health_outcome only
-
-    bhd_macro_this_outcome <-
-      dplyr::filter(macro_input_bhd, health_outcome == this_health_outcome)
+    # All tables and values below refer to this health outcome only
 
     ## Drop the population younger than bhd_macro ####
     # e.g. bhd_macro from 30: population 0-29 not used
@@ -586,7 +613,7 @@ downscale_bhd <- function(
     # → common age groups c(0, 15, 65)
 
     # All data in one table. data_set says where each row comes from.
-    # geo_id_micro is NA in the rows of pop_macro and bhd_macro
+    # geo_id_micro (if entered) is NA in the rows of pop_macro and bhd_macro
     age_table <- dplyr::bind_rows(
       pop_macro = pop_macro_this_outcome,
       bhd_macro = bhd_macro_this_outcome,
@@ -598,7 +625,8 @@ downscale_bhd <- function(
     n_combinations <- age_table |>
       dplyr::summarize(
         n_combinations = dplyr::n_distinct(
-          dplyr::pick(data_set, geo_id_micro, sex, dplyr::contains("info")))) |>
+          dplyr::pick(data_set, dplyr::any_of(c("geo_id_micro", "sex")),
+                      dplyr::contains("info")))) |>
       dplyr::pull(n_combinations)
 
     # For each age group: is it found in all combinations?
@@ -608,7 +636,8 @@ downscale_bhd <- function(
       dplyr::summarize(
         .by = age_group,
         n_combinations_by_age_group = dplyr::n_distinct(
-          dplyr::pick(data_set, geo_id_micro, sex, dplyr::contains("info")))) |>
+          dplyr::pick(data_set, dplyr::any_of(c("geo_id_micro", "sex")),
+                      dplyr::contains("info")))) |>
       dplyr::mutate(
         is_in_all_combinations =
           n_combinations_by_age_group == n_combinations) |>
@@ -642,7 +671,7 @@ downscale_bhd <- function(
     macro_table <- dplyr::inner_join(
       pop_macro_this_outcome,
       bhd_macro_this_outcome,
-      by = c(info_column_names, "sex", "age_group"))
+      by = c(info_column_names, sex_column_name, "age_group"))
 
     ## Downscale ####
     # The rate of the macro unit is applied to the population of each micro
@@ -651,9 +680,10 @@ downscale_bhd <- function(
     dplyr::inner_join(
       pop_micro_this_outcome,
       macro_table,
-      by = c(info_column_names, "sex", "age_group")) |>
-      dplyr::arrange(dplyr::pick(dplyr::contains("info")),
-                     geo_id_micro, sex, age_group) |>
+      by = c(info_column_names, sex_column_name, "age_group")) |>
+      dplyr::arrange(dplyr::pick(dplyr::contains("info"),
+                                 dplyr::any_of(c("geo_id_micro", "sex"))),
+                     age_group) |>
       dplyr::mutate(
         # Rate at macro level (e.g. deaths per inhabitant)
         bhd_rate_macro = bhd_macro / population_macro,
@@ -667,11 +697,11 @@ downscale_bhd <- function(
   downscaled_bhd <-
     # All results in one data frame
     purrr::map(
-      unique(macro_input_bhd$health_outcome),
+      bhd_macro_by_health_outcome,
       downscale_one_health_outcome) |>
     dplyr::bind_rows() |>
-    # Put column health_outcome first, then the info columns
-    dplyr::relocate(health_outcome, dplyr::contains("info")) |>
+    # Put column health_outcome (if entered) first, then the info columns
+    dplyr::relocate(dplyr::any_of("health_outcome"), dplyr::contains("info")) |>
     # Copy columns to indicate which ones are to be used in attribute_... functions
     # (as in prepare_lifetable())
     dplyr::mutate(
