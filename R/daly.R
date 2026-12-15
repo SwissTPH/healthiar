@@ -114,12 +114,28 @@ daly <-
         environment = environment(),
         call = match.call())
 
+    # Error if geo_id_micro was entered in only one of the two assessments.
+    # Their results could not be joined, because one assessment is by
+    # geographic unit and the other one refers to one single geographic unit
+    has_geo_id_micro_yll <-
+      !is.null(output_attribute_yll[["health_detailed"]][["results_by_geo_id_micro"]])
+    has_geo_id_micro_yld <-
+      !is.null(output_attribute_yld[["health_detailed"]][["results_by_geo_id_micro"]])
+
+    if (has_geo_id_micro_yll != has_geo_id_micro_yld) {
+      stop(
+        paste0(
+          "geo_id_micro must be entered in both assessments ",
+          "(years of life lost and years lived with disability) or in none of them."),
+        call. = FALSE)
+    }
+
     # Store results_raw of yll and yld
     # Shorter and handy to code
     # The results by geo_id_micro if the user entered geo_id_micro.
     # Otherwise (one single geographic unit) the results with all
     # uncertainty combinations, which are summed across the same dimensions
-    if (!is.null(output_attribute_yll[["health_detailed"]][["results_by_geo_id_micro"]])) {
+    if (has_geo_id_micro_yll) {
       results_raw_yll <- output_attribute_yll[["health_detailed"]][["results_by_geo_id_micro"]]
       results_raw_yld <- output_attribute_yld[["health_detailed"]][["results_by_geo_id_micro"]]
     } else {

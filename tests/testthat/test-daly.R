@@ -543,4 +543,34 @@ testthat::test_that("error if the two assessments of daly() are not comparable",
     regexp = "must be identical in the assessment of years of life lost")
 })
 
+testthat::test_that("error if geo_id_micro is entered in only one assessment of daly()", {
+
+  output_attribute_yll <- healthiar::attribute_health(
+    exp_central = 10,
+    cutoff_central = 5,
+    bhd_central = 1000,
+    erf_shape = "log_linear",
+    rr_central = 1.05,
+    rr_increment = 10,
+    geo_id_micro = "a")
+
+  # Without geo_id_micro
+  output_attribute_yld <- healthiar::attribute_health(
+    exp_central = 10,
+    cutoff_central = 5,
+    bhd_central = 1000,
+    erf_shape = "log_linear",
+    rr_central = 1.05,
+    rr_increment = 10,
+    dw_central = 0.1,
+    duration_central = 2)
+
+  testthat::expect_error(
+    object =
+      healthiar::daly(
+        output_attribute_yll = output_attribute_yll,
+        output_attribute_yld = output_attribute_yld),
+    regexp = "geo_id_micro must be entered in both assessments")
+})
+
 ## WARNING #########
