@@ -471,6 +471,39 @@ testthat::test_that("results the same |pathway_daly|impact_per_100k_inhab|", {
 })
 
 # ERROR OR WARNING ########
+testthat::test_that("sex kept if both assessments are only for females |pathway_daly|", {
+
+  # sex is only kept in the results of daly() if both assessments have values
+  # in it. Before, sex was always set to "total"
+  output_attribute_yll <- healthiar::attribute_health(
+    exp_central = 10,
+    cutoff_central = 5,
+    bhd_central = 1000,
+    erf_shape = "log_linear",
+    rr_central = 1.05,
+    rr_increment = 10,
+    sex = "female")
+
+  output_attribute_yld <- healthiar::attribute_health(
+    exp_central = 10,
+    cutoff_central = 5,
+    bhd_central = 1000,
+    erf_shape = "log_linear",
+    rr_central = 1.05,
+    rr_increment = 10,
+    dw_central = 0.1,
+    duration_central = 2,
+    sex = "female")
+
+  testthat::expect_equal(
+    object =
+      healthiar::daly(
+        output_attribute_yll = output_attribute_yll,
+        output_attribute_yld = output_attribute_yld
+      )$health_main$sex,
+    expected = "female")
+})
+
 ## ERROR #########
 
 testthat::test_that("error if the two assessments of daly() are not comparable", {
