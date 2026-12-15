@@ -1234,7 +1234,7 @@ testthat::test_that("error if age_group is not a 1-year consecutive sequence in 
         bhd_central = data$deaths,
         population = data$midyear_population,
         year_of_analysis = 2019),
-    regexp = "This is not the case in: geo_id_micro = a, sex = male.",
+    regexp = "This is not the case in: geo_id_micro = unspecified, sex = male.",
     fixed = TRUE)
 })
 
