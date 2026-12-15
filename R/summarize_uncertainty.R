@@ -74,7 +74,7 @@
 #' 2) \code{uncertainty_detailed} (\code{list}) containing detailed (and interim) results.
 #' \itemize{
 #'  \item \code{impact_by_sim} (\code{tibble}) containing the results for each simulation
-#'  \item \code{uncertainty_by_geo_id_micro} (\code{tibble}) containing results for each geographic unit under analysis (specified in \code{geo_id_micro} argument in the preceding \code{attribute_health} call)
+#'  \item \code{uncertainty_by_geo_id_micro} (\code{tibble}) containing results for each geographic unit under analysis (specified in \code{geo_id_micro} argument in the preceding \code{attribute_health} call). Only available if \code{geo_id_micro} was entered.
 #'  }
 #'  The two results elements are added to the existing output.
 
@@ -169,16 +169,15 @@ summarize_uncertainty <- function(
   exp_type <- unique(input_table_to_check$exp_type)
 
   # Determine number of geographic units (n_geo)
-  if(is_one_case) {
-    # Let's use here unique() and input_table instead of input_args
-    # because in some cases the users do not enter the geo_id.
-    # In that cases compile_input() provide a geo_id and it is shown in results_raw
-    n_geo <- length(unique(input_table$geo_id_micro))
+  # If the user did not enter geo_id_micro, there is one single geographic unit
+  # (input_table_to_check: same for scen_1 and scen_2 in a comparison)
+  is_geo_id_micro_entered <- "geo_id_micro" %in% names(input_table_to_check)
 
-    } else {
-      # Same for scen_1 and scen_2 so just take one of them
-      n_geo <- length(unique(input_table$input_table_scen_1$geo_id_micro))
-    }
+  if (is_geo_id_micro_entered) {
+    n_geo <- length(unique(input_table_to_check$geo_id_micro))
+  } else {
+    n_geo <- 1
+  }
 
 
 
@@ -634,18 +633,21 @@ summarize_uncertainty <- function(
 
 
   ## Template and simulations #####
-  # Number of each geo unit to select its stream in stream_map
-  sim_template <- input_table |>
-    dplyr::select(geo_id_micro) |>
-    unique()|>
-    dplyr::mutate(geo_id_number = 1:n_geo)
-
   # Rows of the input table with the central estimates only.
   # The lower and upper estimates are not used in the summary of uncertainty
   # but the simulated values (see below)
   input_table_central <- input_table |>
     dplyr::filter(dplyr::if_all(.cols = dplyr::all_of(var_names_with_ci_in_name),
                                 .fns = ~ .x == "central"))
+
+  # Number of the geo unit of each row, to select its stream in stream_map.
+  # The geo units are numbered in order of appearance (.by keeps that order).
+  # If the user did not enter geo_id_micro, all rows belong to geo unit 1
+  geo_id_number_by_row <- input_table_central |>
+    dplyr::mutate(
+      .by = dplyr::any_of("geo_id_micro"),
+      geo_id_number = dplyr::cur_group_id()) |>
+    dplyr::pull(geo_id_number)
 
 
   # Define the mapping between variable names and their distributions
@@ -687,7 +689,7 @@ summarize_uncertainty <- function(
 
     estimates_by_row <-
       tibble::tibble(
-        geo_id_micro = input_table_central$geo_id_micro,
+        geo_id_number = geo_id_number_by_row,
         central = input_table_central[[var]],
         lower = input_table_var[[var]][var_ci == "lower"],
         upper = input_table_var[[var]][var_ci == "upper"])
@@ -703,7 +705,7 @@ summarize_uncertainty <- function(
     # IDENTICAL in all of them
     estimate_cols <-
       if (var %in% var_names_with_ci_geo_different) {
-        c("geo_id_micro", "central", "lower", "upper")
+        c("geo_id_number", "central", "lower", "upper")
       } else {
         c("central", "lower", "upper")
       }
@@ -739,18 +741,17 @@ summarize_uncertainty <- function(
     if(var %in% var_names_with_ci_geo_different){
 
       simulations <-
-        purrr::map2(
-          sim_template$geo_id_micro,
-          sim_template$geo_id_number,
-          function(geo_id, geo_id_number) {
+        purrr::map(
+          seq_len(n_geo),
+          function(geo_unit) {
 
             # assign full .Random.seed stream if available for this var & geo
             if (!is.null(stream_map)) {
-              assign(".Random.seed", stream_map[[var]][[geo_id_number]], envir = .GlobalEnv)
+              assign(".Random.seed", stream_map[[var]][[geo_unit]], envir = .GlobalEnv)
             }
 
             estimates |>
-              dplyr::filter(geo_id_micro == geo_id) |>
+              dplyr::filter(geo_id_number == geo_unit) |>
               simulate_estimates()
           }) |>
         dplyr::bind_rows()
@@ -804,11 +805,7 @@ summarize_uncertainty <- function(
     dplyr::bind_cols(tibble::as_tibble(sim[var_names_with_ci])) |>
     dplyr::mutate(sim_id = list(1:n_sim)) |>
     # Unnest to have table layout, i.e. one row per row of input_table_central and simulation
-    tidyr::unnest(dplyr::all_of(c("sim_id", var_names_with_ci))) |>
-    # Change the name of geo_id_micro adding the sim_id
-    # Important: This is a trick to be able to get the output with impacts by simulation
-    # To be removed below when impacts by geo_id_micro have to be obtained
-    dplyr::mutate(geo_id_micro = paste0(geo_id_micro, "_sim_", sim_id))
+    tidyr::unnest(dplyr::all_of(c("sim_id", var_names_with_ci)))
 
   # Call get_impact taking benefit of the vectorized structure
   # impact by row no matter what you enter (e.g. multiple rr by geo_id_micro)
@@ -817,19 +814,25 @@ summarize_uncertainty <- function(
                pop_fraction_type = "paf")
 
   # Get output
-  output_sim <-
-    get_output(results_raw = impact_sim$results_raw)[["health_detailed"]][["results_by_geo_id_micro"]]
+  # sim_id is an id column in get_output(), so the impacts are summed
+  # within each simulation and never across simulations.
+  # By geo_id_micro if the user entered it.
+  # Otherwise (one single geographic unit) the results with all uncertainty
+  # combinations, which are summed across the same dimensions
+  output_sim <- get_output(results_raw = impact_sim$results_raw)
 
+  if (is_geo_id_micro_entered) {
+    impact_by_sim <- output_sim$health_detailed$results_by_geo_id_micro
+  } else {
+    impact_by_sim <- output_sim$health_detailed$results_all_ci
+  }
 
-  impact_by_sim <- output_sim |>
-    # Bring back the original geo_id_micro after using the trick of adding the sim_id
-    # We need the original names to be able to sum impacts below
-    dplyr::mutate(geo_id_micro = gsub("_sim_.*", "", geo_id_micro))|>
-    # Put column sim_id closer to sim_id
-    # get_output reorder columns but ignores sim_id
+  impact_by_sim <- impact_by_sim |>
+    # Put column sim_id closer to impact
     dplyr::relocate(sim_id, .before = impact)
 
   # Get summary (uncertainty) for each geo_id_micro
+  # (or for the single geographic unit if the user did not enter geo_id_micro)
   summary_by_geo_id_micro <-
     get_summary(attribute = impact_by_sim)
 
@@ -844,12 +847,18 @@ summarize_uncertainty <- function(
 
   # Store the results in a list keeping consistency in the structure with
   # other healthiar functions
+  uncertainty_detailed <- list(impact_by_sim = impact_by_sim)
+
+  # The results by geo_id_micro only if the user entered geo_id_micro
+  # (as the results_by tables of the attribute functions)
+  if (is_geo_id_micro_entered) {
+    uncertainty_detailed$uncertainty_by_geo_id_micro <- summary_by_geo_id_micro
+  }
+
   uncertainty <-
     list(
       uncertainty_main = uncertainty_main,
-      uncertainty_detailed =
-        list(impact_by_sim = impact_by_sim,
-                   uncertainty_by_geo_id_micro = summary_by_geo_id_micro))
+      uncertainty_detailed = uncertainty_detailed)
 
   return(uncertainty)
     }
@@ -937,28 +946,29 @@ summarize_uncertainty <- function(
 
       impact_sim_both_scen <-
         get_impact(
-          input_table =
-            output_both_scen |>
-            # Change the name of geo_id_micro adding the sim_id
-            # Same trick as in summarize_uncertainty_based_on_input() above:
-            # get_output() below aggregates by geo_id_micro and ignores
-            # sim_id, so without this the simulations would be summed up
-            dplyr::mutate(geo_id_micro =
-                            paste0(geo_id_micro, "_sim_", sim_id)),
+          input_table = output_both_scen,
           pop_fraction_type = "pif")
 
+      # As in summarize_uncertainty_based_on_input() above:
+      # sim_id is an id column in get_output(), so the simulations are not summed up.
+      # By geo_id_micro if the user entered it, otherwise all uncertainty combinations
       output_sim_both_scen <-
-        get_output(results_raw = impact_sim_both_scen$results_raw)[["health_detailed"]][["results_by_geo_id_micro"]]
+        get_output(results_raw = impact_sim_both_scen$results_raw)
 
-      impact_by_sim <- output_sim_both_scen|>
-        # Bring back the original geo_id_micro after using the trick above
-        dplyr::mutate(geo_id_micro = gsub("_sim_.*", "", geo_id_micro))|>
+      if (is_geo_id_micro_entered) {
+        impact_by_sim <- output_sim_both_scen$health_detailed$results_by_geo_id_micro
+      } else {
+        impact_by_sim <- output_sim_both_scen$health_detailed$results_all_ci
+      }
+
+      impact_by_sim <- impact_by_sim |>
         dplyr::relocate(impact, impact_rounded,
                         .after = sim_id)
 
     }
 
   # Get summary (uncertainty) for each geo_id_micro
+  # (or for the single geographic unit if the user did not enter geo_id_micro)
   summary_by_geo_id_micro <-
     get_summary(attribute = impact_by_sim)
 
@@ -974,14 +984,18 @@ summarize_uncertainty <- function(
 
     # Store the results in a list keeping consistency in the structure with
     # other healthiar functions
+    uncertainty_detailed <- list(impact_by_sim = impact_by_sim)
+
+    # The results by geo_id_micro only if the user entered geo_id_micro
+    if (is_geo_id_micro_entered) {
+      uncertainty_detailed$uncertainty_by_geo_id_micro <- summary_by_geo_id_micro
+    }
 
     uncertainty <-
       c(output_attribute,
         list(
           uncertainty_main = uncertainty_main,
-          uncertainty_detailed =
-            list(impact_by_sim = impact_by_sim,
-                       uncertainty_by_geo_id_micro = summary_by_geo_id_micro)))
+          uncertainty_detailed = uncertainty_detailed))
 
   }
 
