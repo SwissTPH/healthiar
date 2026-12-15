@@ -137,8 +137,8 @@ attribute_master <-
     prop_pop_exp = NULL,
     # ITERATION (OPTIONAL)
     geo_id_micro = NULL, geo_id_macro = NULL,
-    age_group = "all",
-    sex = "all",
+    age_group = NULL,
+    sex = NULL,
     # META (OPTIONAL)
     population = NULL,
     info = NULL,
@@ -159,6 +159,14 @@ attribute_master <-
     input_args = NULL){
 
 
+
+    # geo_id_micro is the unit that the impacts are calculated and summed by
+    # (e.g. results_by_geo_id_micro, summarize_uncertainty(), monetize()),
+    # so it is needed even if the user does not enter it (one single geo unit).
+    # sex and age_group are not needed: if not entered, their columns are not created
+    if (is.null(input_args$value$geo_id_micro)) {
+      input_args$value$geo_id_micro <- "unspecified"
+    }
 
     # Check input data
    validate_input_attribute(

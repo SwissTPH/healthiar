@@ -224,9 +224,9 @@ attribute_health <-
     bhd_central = NULL, bhd_lower = NULL, bhd_upper = NULL,
     prop_pop_exp = 1,
     # ITERATION (OPTIONAL)
-    geo_id_micro = "a", geo_id_macro = NULL,
-    age_group = "all",
-    sex = "all",
+    geo_id_micro = NULL, geo_id_macro = NULL,
+    age_group = NULL,
+    sex = NULL,
     ## YLD (OPTIONAL)
     dw_central = NULL, dw_lower = NULL, dw_upper = NULL,
     duration_central = NULL, duration_lower = NULL, duration_upper = NULL,
