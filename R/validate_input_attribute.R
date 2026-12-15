@@ -288,13 +288,15 @@ validate_input_attribute <-
       length_args[names(length_args) %in%
                     c("geo_id_micro", "exp_central", "sex", "age_group")]
     # Get length that all arguments should have (apart from 0 or 1)
-    # If all relevant lengths are 1, then 1
-    if(all(relevant_length_args == 1)){
+    # The length 0 is the one of the arguments that were not entered (NULL),
+    # e.g. sex in an assessment that is not stratified by sex
+    # If all relevant lengths are 0 or 1, then 1
+    if(all(relevant_length_args %in% c(0, 1))){
       required_length <- 1
       # Otherwise
     } else {
-      # Otherwise, the unique length that is not 1
-      required_length <- unique(setdiff(relevant_length_args, 1))
+      # Otherwise, the unique length that is not 0 or 1
+      required_length <- unique(setdiff(relevant_length_args, c(0, 1)))
     }
 
     # Get the names
