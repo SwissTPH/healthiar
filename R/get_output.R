@@ -77,11 +77,14 @@ get_output <-
     ci_cols <- c("erf_ci","exp_ci", "bhd_ci", "cutoff_ci", "dw_ci", "duration_ci")
 
     # ID columns
+    # sim_id is only available in the simulations of summarize_uncertainty().
+    # As an id column, the impacts of different simulations are never summed up
     id_cols <- c("geo_id_macro", "geo_id_micro",
                  "exp_name",
                  ci_cols,
                  "year", "exp_category", "sex", "age_group",
-                 info_cols)
+                 info_cols,
+                 "sim_id")
 
     # Store those id_columns that are present in results_raw
     id_cols_available <-
