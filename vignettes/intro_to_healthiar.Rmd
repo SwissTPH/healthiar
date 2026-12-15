@@ -156,6 +156,14 @@ The output of the *healthiar* functions `attribute_health()` and `attribute_life
 
 In other *healthiar* functions you can find a similar output structure but using different prefixes. E.g., `social_` in `socialize()` and `monetization_` in `monetize()`.
 
+#### Columns of the results
+
+The columns of the results tables depend on the arguments that you enter:
+
+-   Arguments that describe the assessment (`geo_id_macro`, `sex`, `age_group` and `info`) only appear as columns if you enter them. E.g. if you do not enter `sex`, the results contain no column `sex`.
+
+-   `geo_id_micro` always appears, because the results are always organised by geographic unit (e.g. `results_by_geo_id_micro`). If you do not enter it, the assessment is treated as one single geographic unit with the value `"unspecified"`.
+
 In other `healthiar` functions you can find a similar output structure
 but using different prefixes. E.g., `social_`in `socialize()` and
 `monetization_`in `monetitize()`.
