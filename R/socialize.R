@@ -81,28 +81,33 @@
 #' # be attributed to differences in deprivation between the geographic
 #' # units under analysis
 #'
+#' ## Use the first 1000 geographic units of the example data
+#' ## to keep the example short
+#' exdat_socialize_subset <- exdat_socialize |>
+#'   dplyr::filter(geo_unit %in% unique(geo_unit)[1:1000])
+#'
 #' ## Create assessments for multiple geographic units for the age group
 #' ## 40 years and younger
 #' results_age_groups <-
 #'    healthiar::attribute_health(
-#'      age_group = exdat_socialize$age_group,
-#'      exp_central = exdat_socialize$pm25_mean,
+#'      age_group = exdat_socialize_subset$age_group,
+#'      exp_central = exdat_socialize_subset$pm25_mean,
 #'      cutoff_central = 0,
-#'      rr_central = exdat_socialize$rr,
+#'      rr_central = exdat_socialize_subset$rr,
 #'      erf_shape = "log_linear",
 #'      rr_increment = 10,
-#'      bhd_central = exdat_socialize$mortality,
-#'      population = exdat_socialize$population,
-#'      geo_id_micro = exdat_socialize$geo_unit)
+#'      bhd_central = exdat_socialize_subset$mortality,
+#'      population = exdat_socialize_subset$population,
+#'      geo_id_micro = exdat_socialize_subset$geo_unit)
 #'
 #' ## Difference in attributable impacts between geographic units
 #' ## that is attributable to differences in deprivation
 #' results <- socialize(
 #'   output_attribute = results_age_groups,
-#'   age_group = exdat_socialize$age_group, # The same as in attribute_health()
-#'   ref_prop_pop = exdat_socialize$ref_prop_pop,
-#'   geo_id_micro = exdat_socialize$geo_unit,
-#'   social_indicator = exdat_socialize$score,
+#'   age_group = exdat_socialize_subset$age_group, # The same as in attribute_health()
+#'   ref_prop_pop = exdat_socialize_subset$ref_prop_pop,
+#'   geo_id_micro = exdat_socialize_subset$geo_unit,
+#'   social_indicator = exdat_socialize_subset$score,
 #'   n_quantile = 10,
 #'   increasing_deprivation = TRUE)
 #'
