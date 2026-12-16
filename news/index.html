@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">healthiar</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.3.0.1836</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,6 +37,35 @@
       <small>Source: <a href="https://github.com/SwissTPH/healthiar/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.0" id="healthiar-v040">healthiar v0.4.0<a class="anchor" aria-label="anchor" href="#healthiar-v040"></a></h2><p class="text-muted">CRAN release: 2026-12-16</p>
+<ul><li>15 December 2026</li>
+</ul><div class="section level3">
+<h3 id="breaking-changes-0-4-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-4-0"></a></h3>
+<ul><li>geo_id_micro, age_group and sex are NULL by default in attribute_health() and attribute_lifetable() (before “a”, “all” and “all” respectively). Arguments that describe the assessment (geo_id_micro, geo_id_macro, sex, age_group and info) only appear as columns in the results if they are entered. results_by_geo_id_micro (and uncertainty_by_geo_id_micro in summarize_uncertainty()) is only available if geo_id_micro is entered.</li>
+<li>If a row of the results merges several values of a column (e.g. the exposure categories of an exposure distribution or the age groups summed in health_main), the column is NA in that row and its values are pasted as text in a new column <column name>_collapsed (e.g. exp = NA and exp_collapsed = “8, 9, 10”). Before, the values were pasted in the column itself, which changed its type (e.g. from numeric to text). Now the results of different assessments can be combined (e.g. with dplyr::bind_rows()).</column></li>
+<li>daly() keeps sex and age_group only if both assessments (years of life lost and years lived with disability) have values in them. Before, they were set to “total”. geo_id_micro must be entered in both assessments or in none of them; otherwise an error is shown.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-0-4-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-4-0"></a></h3>
+<ul><li>New output results_all_ci in health_detailed of the attribute functions, compare() and daly(): the results summed as in health_main but with all combinations of central, lower and upper estimates.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-4-0">Bug Fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-4-0"></a></h3>
+<ul><li>monetize() read real_growth_rate entered by row as year-specific rates if output_attribute contained one single assessment with several rows. If n_years was larger than the number of rows, monetize() stopped with an error referring to inflation_rate. Otherwise, the monetized impact was correct, but real_growth_rate was shown as text in the results. Now a vector with the same value in all rows is used as one single rate, constant over the years.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-4-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-4-0"></a></h3>
+<ul><li>intro_to_healthiar vignette: new sections on the columns of the results and on merged values in a column (<column name>_collapsed).</column></li>
+<li>Removed duplicated heading of the sub-group analysis in the intro_to_healthiar vignette.</li>
+<li>Explicit documentation of n_years in get_discount_factor() and get_inflation_factor() (inherited documentation failed).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="testing-0-4-0">Testing<a class="anchor" aria-label="anchor" href="#testing-0-4-0"></a></h3>
+<ul><li>4 additional internal tests. Now a total of 479 tests.</li>
+<li>New tests for monetize() (real_growth_rate and values by row in one single assessment) and daly() (sex kept with female-only assessments).</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="healthiar-v030">healthiar v0.3.0<a class="anchor" aria-label="anchor" href="#healthiar-v030"></a></h2><p class="text-muted">CRAN release: 2026-11-17</p>
 <ul><li>17 November 2026</li>

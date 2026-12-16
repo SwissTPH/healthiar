@@ -1,5 +1,64 @@
 # Changelog
 
+## healthiar v0.4.0
+
+CRAN release: 2026-12-16
+
+- 15 December 2026
+
+### Breaking changes
+
+- geo_id_micro, age_group and sex are NULL by default in
+  attribute_health() and attribute_lifetable() (before “a”, “all” and
+  “all” respectively). Arguments that describe the assessment
+  (geo_id_micro, geo_id_macro, sex, age_group and info) only appear as
+  columns in the results if they are entered. results_by_geo_id_micro
+  (and uncertainty_by_geo_id_micro in summarize_uncertainty()) is only
+  available if geo_id_micro is entered.
+- If a row of the results merges several values of a column (e.g. the
+  exposure categories of an exposure distribution or the age groups
+  summed in health_main), the column is NA in that row and its values
+  are pasted as text in a new column \_collapsed (e.g. exp = NA and
+  exp_collapsed = “8, 9, 10”). Before, the values were pasted in the
+  column itself, which changed its type (e.g. from numeric to text). Now
+  the results of different assessments can be combined (e.g. with
+  dplyr::bind_rows()).
+- daly() keeps sex and age_group only if both assessments (years of life
+  lost and years lived with disability) have values in them. Before,
+  they were set to “total”. geo_id_micro must be entered in both
+  assessments or in none of them; otherwise an error is shown.
+
+### New features
+
+- New output results_all_ci in health_detailed of the attribute
+  functions, compare() and daly(): the results summed as in health_main
+  but with all combinations of central, lower and upper estimates.
+
+### Bug Fixes
+
+- monetize() read real_growth_rate entered by row as year-specific rates
+  if output_attribute contained one single assessment with several rows.
+  If n_years was larger than the number of rows, monetize() stopped with
+  an error referring to inflation_rate. Otherwise, the monetized impact
+  was correct, but real_growth_rate was shown as text in the results.
+  Now a vector with the same value in all rows is used as one single
+  rate, constant over the years.
+
+### Documentation
+
+- intro_to_healthiar vignette: new sections on the columns of the
+  results and on merged values in a column (\_collapsed).
+- Removed duplicated heading of the sub-group analysis in the
+  intro_to_healthiar vignette.
+- Explicit documentation of n_years in get_discount_factor() and
+  get_inflation_factor() (inherited documentation failed).
+
+### Testing
+
+- 4 additional internal tests. Now a total of 479 tests.
+- New tests for monetize() (real_growth_rate and values by row in one
+  single assessment) and daly() (sex kept with female-only assessments).
+
 ## healthiar v0.3.0
 
 CRAN release: 2026-11-17

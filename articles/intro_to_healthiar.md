@@ -276,8 +276,7 @@ PAF = \frac{\sum prop\_pop\_exp_i \times (rr\_at\_exp_i - 1)}{\sum prop\_pop\_ex
 ```
 
 *healthiar* uses this second form, which is the one published as Formula
-3 in [ETC HE Report
-2023/11](https://www.eionet.europa.eu/etcs/etc-he/products/etc-he-products/etc-he-reports/etc-he-report-2023-11-environmental-noise-health-risk-assessment-methodology-for-assessing-health-risks-using-data-reported-under-the-environmental-noise-directive).
+3 in [ETC HE Report 2023/11](https://doi.org/10.5281/zenodo.15641306).
 Note that $`prop\_pop\_exp_i`$ is the proportion of the *total*
 population in the exposure category $`i`$, so the $`prop\_pop\_exp_i`$
 do *not* have to add up to 1: the part of the population that they do
@@ -4014,8 +4013,7 @@ Vienneau, Eulàlia Peris, and Martin Röösli. 2025. *Environmental Noise
 Health Risk Assessment: Methodology for Assessing Health Risks Using
 Data Reported Under the Environmental Noise Directive*. ETC HE Report
 2023/11. European Topic Centre on Human Health; the Environment (ETC
-HE).
-<https://www.eionet.europa.eu/etcs/etc-he/products/etc-he-products/etc-he-reports/etc-he-report-2023-11-environmental-noise-health-risk-assessment-methodology-for-assessing-health-risks-using-data-reported-under-the-environmental-noise-directive>.
+HE). <https://doi.org/10.5281/zenodo.15641306>.
 
 Frederick, Shane, George Loewenstein, and Ted O’Donoghue. 2002. “Time
 Discounting and Time Preference: A Critical Review.” *Journal of
